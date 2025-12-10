@@ -1,0 +1,39 @@
+/* TailwindCSS Directives */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Frontend Events Display Styles */
+
+/* Main container - minimal styling since we use TailwindCSS classes */
+.nb-events-display {
+    /* Container for the events display */
+}
+
+/* Line clamp utilities - these can't be handled by TailwindCSS */
+.nb-line-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.nb-line-clamp-3 {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* Responsive adjustments for mobile */
+@media (max-width: 640px) {
+    .nb-events-display .nb-flex-wrap {
+        justify-content: flex-start;
+        overflow-x: auto;
+        padding-bottom: 0.5rem;
+    }
+    
+    .nb-events-display .nb-whitespace-nowrap {
+        white-space: nowrap;
+    }
+} 

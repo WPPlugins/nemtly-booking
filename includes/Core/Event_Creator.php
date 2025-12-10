@@ -1,0 +1,343 @@
+<?php
+/**
+ * Event Creator
+ *
+ * Handles event creation with recurrence patterns and custom status
+ *
+ * @package NemtlyBooking
+ */
+
+namespace NemtlyBooking\Core;
+
+use WP_Error;
+use NemtlyBooking\Services\Event_Validator;
+
+/**
+ * Event Creator class
+ *
+ * @since PBUKING_SINCE
+ */
+class Event_Creator {
+
+    /**
+     * Meta field constants
+     */
+    const META_EVENT_DATE         = 'nemtly_event_date';
+    const META_EVENT_TIME         = 'nemtly_event_time';
+    const META_EVENT_DURATION     = 'nemtly_event_duration';
+    const META_LOCATION           = 'nemtly_location';
+    const META_MAX_ATTENDEES      = 'nemtly_max_attendees';
+    const META_BOOKING_CUTOFF     = 'nemtly_booking_cutoff';
+    const META_ALLOW_WAITLIST     = 'nemtly_allow_waitlist';
+    const META_RECURRENCE_PATTERN = 'nemtly_recurrence_pattern';
+    const META_RECURRENCE_COUNT   = 'nemtly_recurrence_count';
+    const META_RECURRENCE_END     = 'nemtly_recurrence_end';
+    const META_PARENT_EVENT_ID    = 'nemtly_parent_event_id';
+    const META_IS_RECURRING       = 'nemtly_is_recurring';
+
+
+    /**
+     * Create a new event
+     *
+     * @param array $event_data Event data array.
+     *
+     * @return int|WP_Error Post ID on success, WP_Error on failure.
+     */
+    public function create_event( $event_data ) {
+        // Validate using centralized validator
+        $validation_result = Event_Validator::validate_event_data( $event_data );
+        if ( is_wp_error( $validation_result ) ) {
+            return $validation_result;
+        }
+        // Sanitize data
+        $sanitized_data = $this->sanitize_event_data( $event_data );
+        // Create the main event post
+        $post_id = $this->create_event_post( $sanitized_data );
+        if ( is_wp_error( $post_id ) ) {
+            return $post_id;
+        }
+        // Save event meta data
+        $this->save_event_meta( $post_id, $sanitized_data );
+
+        // Handle featured image using WordPress native functions
+        if ( ! empty( $sanitized_data['featured_image'] ) ) {
+            $this->set_featured_image( $post_id, $sanitized_data['featured_image'] );
+        }
+
+        // Note: Recurrence is now handled via virtual instances, not by creating multiple posts
+        // The recurrence pattern is stored in meta and calculated dynamically
+
+        return $post_id;
+    }
+
+
+
+    /**
+     * Sanitize event data
+     *
+     * @param array $event_data Raw event data.
+     *
+     * @return array Sanitized event data.
+     */
+    private function sanitize_event_data( $event_data ) {
+        return [
+            'title'              => sanitize_text_field( $event_data['title'] ?? '' ),
+            'description'        => wp_kses_post( $event_data['description'] ?? '' ),
+            'event_date'         => sanitize_text_field( $event_data['event_date'] ?? '' ),
+            'event_time'         => sanitize_text_field( $event_data['event_time'] ?? '' ),
+            'event_duration'     => absint( $event_data['event_duration'] ?? 60 ),
+            'location'           => sanitize_text_field( $event_data['location'] ?? '' ),
+            'max_attendees'      => absint( $event_data['max_attendees'] ?? 0 ),
+            'booking_cutoff'     => absint( $event_data['booking_cutoff'] ?? 0 ),
+            'allow_waitlist'     => (bool) ( $event_data['allow_waitlist'] ?? false ),
+            'recurrence_pattern' => sanitize_text_field( $event_data['recurrence_pattern'] ?? 'none' ),
+            'recurrence_count'   => absint( $event_data['recurrence_count'] ?? 1 ),
+            'recurrence_end'     => sanitize_text_field( $event_data['recurrence_end'] ?? '' ),
+            'is_recurring'       => (bool) ( $event_data['is_recurring'] ?? false ),
+            'post_status'        => sanitize_text_field( $event_data['post_status'] ?? 'draft' ),
+            // featured_image can be an attachment ID, external URL or base64 data URL.
+            // Don't run sanitize_url() here because data URLs will be stripped — validation/handling
+            // is performed in the image handling methods.
+            'featured_image'     => $event_data['featured_image'] ?? '',
+        ];
+    }
+
+    /**
+     * Create the main event post
+     *
+     * @param array $event_data Sanitized event data.
+     *
+     * @return int|WP_Error Post ID on success, WP_Error on failure.
+     */
+    private function create_event_post( $event_data ) {
+        $post_args = [
+            'post_title'   => $event_data['title'],
+            'post_content' => $event_data['description'],
+            'post_type'    => 'nemtly_event',
+            'post_status'  => $event_data['post_status'],
+            'post_author'  => get_current_user_id(),
+        ];
+        $post_id   = wp_insert_post( $post_args );
+        if ( is_wp_error( $post_id ) ) {
+            return $post_id;
+        }
+        if ( 0 === $post_id ) {
+            return new \WP_Error( 'event_creation_failed', __( 'Failed to create event.', 'nemtly-booking' ) );
+        }
+
+        return $post_id;
+    }
+
+    /**
+     * Save event meta data
+     *
+     * @param int   $post_id    Post ID.
+     * @param array $event_data Event data.
+     */
+    private function save_event_meta( $post_id, $event_data ) {
+        $meta_fields = [
+            self::META_EVENT_DATE         => $event_data['event_date'],
+            self::META_EVENT_TIME         => $event_data['event_time'],
+            self::META_EVENT_DURATION     => $event_data['event_duration'],
+            self::META_LOCATION           => $event_data['location'],
+            self::META_MAX_ATTENDEES      => $event_data['max_attendees'],
+            self::META_BOOKING_CUTOFF     => $event_data['booking_cutoff'],
+            self::META_ALLOW_WAITLIST     => $event_data['allow_waitlist'],
+            self::META_RECURRENCE_PATTERN => $event_data['recurrence_pattern'],
+            self::META_RECURRENCE_COUNT   => $event_data['recurrence_count'],
+            self::META_RECURRENCE_END     => $event_data['recurrence_end'],
+            self::META_IS_RECURRING       => $event_data['is_recurring'],
+        ];
+
+        foreach ( $meta_fields as $meta_key => $meta_value ) {
+            update_post_meta( $post_id, $meta_key, $meta_value );
+        }
+    }
+
+    /**
+     * Create recurrence rule for master event
+     *
+     * @since PBUKING_SINCE
+     *
+     * @param array $event_data Event data with recurrence settings.
+     *
+     * @return string Recurrence rule string for storage.
+     */
+    private function create_recurrence_rule( $event_data ) {
+        if ( empty( $event_data['recurrence_pattern'] ) || 'none' === $event_data['recurrence_pattern'] ) {
+            return '';
+        }
+
+        // Simple pattern conversion - can be enhanced later
+        return strtoupper( $event_data['recurrence_pattern'] );
+    }
+
+    /**
+     * Combine date and time for WordPress post_date
+     *
+     * @param string $date Date in Y-m-d format.
+     * @param string $time Time in H:i format.
+     *
+     * @return string Combined datetime in Y-m-d H:i:s format.
+     */
+    private function combine_date_time( $date, $time ) {
+        return $date . ' ' . $time . ':00';
+    }
+
+    /**
+     * Get supported recurrence patterns
+     *
+     * @return array Recurrence patterns.
+     */
+    public static function get_recurrence_patterns() {
+        return Event_Validator::get_recurrence_patterns();
+    }
+
+    /**
+     * Set featured image for an event using WordPress native functions
+     *
+     * @param int    $post_id       Post ID.
+     * @param string $image_url_or_id Image URL or attachment ID.
+     *
+     * @return bool|WP_Error True on success, WP_Error on failure.
+     */
+    private function set_featured_image( $post_id, $image_url_or_id ) {
+        // If it's already an attachment ID
+        if ( is_numeric( $image_url_or_id ) ) {
+            $attachment_id = (int) $image_url_or_id;
+        } else {
+            // If it's a URL, we need to handle it
+            // For now, we'll assume it's a base64 data URL or external URL
+            // In a production environment, you'd want to download and attach the image
+            $attachment_id = $this->handle_image_url( $image_url_or_id );
+        }
+
+        if ( is_wp_error( $attachment_id ) ) {
+            return $attachment_id;
+        }
+
+        if ( $attachment_id ) {
+            return set_post_thumbnail( $post_id, $attachment_id );
+        }
+
+        return false;
+    }
+
+    /**
+     * Handle image URL and convert to attachment
+     *
+     * @param string $image_url Image URL (can be base64 data URL).
+     *
+     * @return int|WP_Error Attachment ID on success, WP_Error on failure.
+     */
+    private function handle_image_url( $image_url ) {
+        // For base64 data URLs, we need to decode and save as attachment
+        if ( strpos( $image_url, 'data:image' ) === 0 ) {
+            return $this->handle_base64_image( $image_url );
+        }
+
+        // For external URLs, we could download and attach
+        // For now, we'll return an error
+        return new \WP_Error( 'unsupported_image_url', __( 'External image URLs are not supported. Please upload the image through the media library.', 'nemtly-booking' ) );
+    }
+
+    /**
+     * Handle base64 image data and convert to attachment
+     *
+     * @param string $base64_data Base64 image data.
+     *
+     * @return int|WP_Error Attachment ID on success, WP_Error on failure.
+     */
+    private function handle_base64_image( $base64_data ) {
+        // Only users who can upload files should be allowed to create attachments.
+        if ( ! current_user_can( 'upload_files' ) && ! current_user_can( 'manage_options' ) ) {
+            return new \WP_Error( 'forbidden', __( 'You do not have permission to upload files.', 'nemtly-booking' ), [ 'status' => 403 ] );
+        }
+
+        // Parse data URL: data:{mime};base64,{data}
+        if ( ! preg_match( '#^data:(image/[a-z0-9.+-]+);base64,(.+)$#i', $base64_data, $matches ) ) {
+            return new \WP_Error( 'invalid_base64', __( 'Invalid base64 image data.', 'nemtly-booking' ) );
+        }
+
+        $mime       = strtolower( $matches[1] );
+        $b64        = $matches[2];
+        $image_data = base64_decode( $b64 );
+
+        if ( false === $image_data ) {
+            return new \WP_Error( 'invalid_base64', __( 'Invalid base64 image data.', 'nemtly-booking' ) );
+        }
+
+        // Allowed image MIME types
+        $allowed_mimes = [ 'image/jpeg', 'image/png', 'image/gif', 'image/webp' ];
+        if ( ! in_array( $mime, $allowed_mimes, true ) ) {
+            return new \WP_Error( 'invalid_mime', __( 'Unsupported image type.', 'nemtly-booking' ) );
+        }
+
+        // Enforce upload size limits
+        if ( function_exists( 'wp_max_upload_size' ) ) {
+            $max_bytes = wp_max_upload_size();
+        } else {
+            $max_bytes = 2 * 1024 * 1024; // 2MB fallback
+        }
+
+        if ( strlen( $image_data ) > $max_bytes ) {
+            return new \WP_Error( 'image_too_large', __( 'Image exceeds the maximum upload size.', 'nemtly-booking' ) );
+        }
+
+        // Prepare filename and write via WP API
+        $upload_dir = wp_upload_dir();
+        if ( ! isset( $upload_dir['path'] ) ) {
+            return new \WP_Error( 'upload_dir_error', __( 'Unable to determine upload directory.', 'nemtly-booking' ) );
+        }
+
+        // Ensure directory exists
+        if ( ! wp_mkdir_p( $upload_dir['path'] ) ) {
+            return new \WP_Error( 'upload_dir_error', __( 'Unable to create upload directory.', 'nemtly-booking' ) );
+        }
+
+        $ext_map  = [
+			'image/jpeg' => 'jpg',
+			'image/png'  => 'png',
+			'image/gif'  => 'gif',
+			'image/webp' => 'webp',
+		];
+        $ext      = isset( $ext_map[ $mime ] ) ? $ext_map[ $mime ] : 'jpg';
+        $filename = 'nemtly-event-' . wp_unique_filename( $upload_dir['path'], uniqid() . '.' . $ext );
+
+        // Use wp_upload_bits so WP handles file creation safely
+        $file = wp_upload_bits( $filename, null, $image_data );
+        if ( $file['error'] ) {
+            return new \WP_Error( 'file_save_failed', $file['error'] );
+        }
+
+        $file_path = $file['file'];
+
+        // Double-check file type and extension
+        $checked = wp_check_filetype_and_ext( $file_path, $filename );
+        if ( empty( $checked['ext'] ) || empty( $checked['type'] ) ) {
+            wp_delete_file( $file_path );
+            return new \WP_Error( 'invalid_file', __( 'Uploaded file type could not be verified.', 'nemtly-booking' ) );
+        }
+
+        // Prepare attachment
+        $attachment = [
+            'post_mime_type' => $checked['type'],
+            'post_title'     => sanitize_file_name( pathinfo( $filename, PATHINFO_FILENAME ) ),
+            'post_content'   => '',
+            'post_status'    => 'inherit',
+        ];
+
+        // Insert attachment into the media library
+        $attachment_id = wp_insert_attachment( $attachment, $file_path );
+        if ( is_wp_error( $attachment_id ) ) {
+            wp_delete_file( $file_path );
+            return $attachment_id;
+        }
+
+        require_once ABSPATH . 'wp-admin/includes/image.php';
+        $attachment_data = wp_generate_attachment_metadata( $attachment_id, $file_path );
+        wp_update_attachment_metadata( $attachment_id, $attachment_data );
+
+        return $attachment_id;
+    }
+}

@@ -1,0 +1,189 @@
+/**
+ * Bookings List Styles
+ *
+ * Specific styles for the bookings list and table components
+ */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Bookings List Container */
+.nb-bookings-list {
+    @apply nb-space-y-6;
+}
+
+/* Bookings Table */
+.nb-bookings-table {
+    @apply nb-min-w-full nb-divide-y nb-divide-gray-300;
+}
+
+.nb-bookings-table thead {
+    @apply nb-bg-gray-50;
+}
+
+.nb-bookings-table thead th {
+    @apply nb-px-3 nb-py-3.5 nb-text-left nb-text-sm nb-font-semibold nb-text-gray-900;
+}
+
+.nb-bookings-table tbody {
+    @apply nb-divide-y nb-divide-gray-200 nb-bg-white;
+}
+
+.nb-bookings-table tbody td {
+    @apply nb-whitespace-nowrap nb-px-3 nb-py-4 nb-text-sm nb-text-gray-500;
+}
+
+/* Table Row Hover Effects */
+.nb-bookings-table tbody tr:hover {
+    @apply nb-bg-gray-50;
+}
+
+/* Booking ID Column */
+.nb-booking-id {
+    @apply nb-font-mono nb-text-sm;
+}
+
+/* Customer Information */
+.nb-customer-info {
+    @apply nb-space-y-1;
+}
+
+.nb-customer-info strong {
+    @apply nb-text-gray-900 nb-font-medium;
+}
+
+.nb-customer-info a {
+    @apply nb-text-indigo-600 hover:nb-text-indigo-900 nb-transition-colors;
+}
+
+.nb-customer-info small {
+    @apply nb-text-gray-500 nb-text-xs;
+}
+
+/* Event Information */
+.nb-event-info a {
+    @apply nb-text-indigo-600 hover:nb-text-indigo-900 nb-transition-colors;
+}
+
+.nb-event-info .nb-deleted-event {
+    @apply nb-text-gray-400 nb-italic;
+}
+
+/* Booking Date */
+.nb-booking-date {
+    @apply nb-font-medium nb-text-gray-900;
+}
+
+/* Booking Actions */
+.nb-booking-actions {
+    @apply nb-flex nb-gap-2 nb-justify-end;
+}
+
+.nb-booking-actions button {
+    @apply nb-transition-all nb-duration-200;
+}
+
+.nb-booking-actions button:hover {
+    @apply nb-transform nb-scale-105;
+}
+
+/* Status Badge */
+.nb-status-badge {
+    @apply nb-inline-flex nb-items-center nb-rounded-full nb-px-2.5 nb-py-0.5 nb-text-xs nb-font-medium nb-border;
+}
+
+.nb-status-badge--pending {
+    @apply nb-bg-yellow-100 nb-text-yellow-800 nb-border-yellow-200;
+}
+
+.nb-status-badge--confirmed {
+    @apply nb-bg-green-100 nb-text-green-800 nb-border-green-200;
+}
+
+.nb-status-badge--cancelled {
+    @apply nb-bg-red-100 nb-text-red-800 nb-border-red-200;
+}
+
+/* Loading Overlay */
+.nb-loading-overlay {
+    @apply nb-absolute nb-inset-0 nb-bg-white nb-bg-opacity-75 nb-flex nb-items-center nb-justify-center nb-z-10;
+}
+
+.nb-loading-spinner {
+    @apply nb-animate-spin nb-rounded-full nb-h-8 nb-w-8 nb-border-b-2 nb-border-indigo-600;
+}
+
+/* Empty State */
+.nb-empty-state {
+    @apply nb-text-center nb-py-12 nb-px-4;
+}
+
+.nb-empty-state-icon {
+    @apply nb-text-gray-400 nb-text-6xl nb-mb-4;
+}
+
+.nb-empty-state-title {
+    @apply nb-text-lg nb-font-medium nb-mb-2 nb-text-gray-900;
+}
+
+.nb-empty-state-description {
+    @apply nb-text-gray-600 nb-mb-4;
+}
+
+/* Responsive Design */
+@media (max-width: 1024px) {
+    .nb-bookings-table {
+        @apply nb-text-sm;
+    }
+
+    .nb-bookings-table th,
+    .nb-bookings-table td {
+        @apply nb-px-2 nb-py-3;
+    }
+}
+
+@media (max-width: 768px) {
+    .nb-bookings-table {
+        @apply nb-text-xs;
+    }
+
+    .nb-bookings-table th,
+    .nb-bookings-table td {
+        @apply nb-px-1 nb-py-2;
+    }
+
+    .nb-booking-actions {
+        @apply nb-flex-col nb-gap-1;
+    }
+
+    .nb-booking-actions button {
+        @apply nb-text-xs nb-px-2 nb-py-1;
+    }
+
+    .nb-customer-info {
+        @apply nb-text-xs;
+    }
+
+    .nb-booking-date {
+        @apply nb-text-xs;
+    }
+}
+
+/* Print Styles */
+@media print {
+    .nb-booking-actions {
+        @apply nb-hidden;
+    }
+
+    .nb-bookings-table {
+        @apply nb-text-black;
+    }
+
+    .nb-bookings-table thead {
+        @apply nb-bg-gray-200;
+    }
+
+    .nb-bookings-table tbody tr {
+        @apply nb-border-b nb-border-gray-300;
+    }
+}

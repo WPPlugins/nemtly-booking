@@ -1,0 +1,851 @@
+<?php
+/**
+ * Bookings REST API Controller
+ *
+ * @since   PBUKING_SINCE
+ * @package Nemtly_Booking
+ */
+
+namespace NemtlyBooking\API;
+
+use NemtlyBooking\Models\Booking;
+use WP_REST_Request;
+use WP_REST_Response;
+use WP_REST_Server;
+use WP_Error;
+use NemtlyBooking\Services\Booking_Service;
+use NemtlyBooking\Repositories\Booking_Repository;
+use NemtlyBooking\Repositories\Event_Repository;
+use NemtlyBooking\Core\Event_Manager;
+use NemtlyBooking\Core\Container;
+
+/**
+ * Bookings Controller class
+ *
+ * Handles REST API endpoints for bookings
+ *
+ * @since PBUKING_SINCE
+ */
+class Booking_Controller extends Nemtly_API {
+
+    /**
+     * Rest base for the current object
+     *
+     * @var string
+     */
+    protected $rest_base = 'bookings';
+
+    /**
+     * Booking service
+     *
+     * @var Booking_Service
+     */
+    private $booking_service;
+
+    /**
+     * Booking repository
+     *
+     * @var Booking_Repository
+     */
+    private $booking_repository;
+
+    /**
+     * Event repository
+     *
+     * @var Event_Repository
+     */
+    private $event_repository;
+
+    /**
+     * Event manager
+     *
+     * @var Event_Manager
+     */
+    private $event_manager;
+
+    /**
+     * Dependency injection container
+     *
+     * @var Container
+     */
+    private $container;
+
+    /**
+     * Constructor
+     *
+     * @since PBUKING_SINCE
+     *
+     * @param Container $container Dependency injection container.
+     */
+    public function __construct( Container $container ) {
+        parent::__construct();
+        $this->container = $container;
+
+        // Get services from container
+        $this->booking_repository = $container->get( 'booking_repository' );
+        $this->event_repository   = $container->get( 'event_repository' );
+        $this->event_manager      = $container->get( 'event_manager' );
+        $this->booking_service    = $container->get( 'booking_service' );
+    }
+
+    /**
+     * Register the routes for bookings
+     *
+     * @since PBUKING_SINCE
+     */
+    public function register_routes() {
+        // Register collection endpoints
+        register_rest_route(
+            $this->namespace,
+            '/' . $this->rest_base,
+            [
+                [
+                    'methods'             => WP_REST_Server::READABLE,
+                    'callback'            => [ $this, 'get_items' ],
+                    'permission_callback' => [ $this, 'permission_check' ],
+                    'args'                => $this->get_collection_params(),
+                ],
+                [
+                    'methods'             => WP_REST_Server::CREATABLE,
+                    'callback'            => [ $this, 'create_item' ],
+                    'permission_callback' => [ $this, 'permission_check' ],
+                    'args'                => $this->get_endpoint_args_for_item_schema(),
+                ],
+                'schema' => [ $this, 'get_public_item_schema' ],
+            ]
+        );
+
+        // Register single booking endpoints
+        register_rest_route(
+            $this->namespace,
+            '/' . $this->rest_base . '/(?P<id>[\d]+)',
+            [
+                'args'   => [
+                    'id' => [
+                        'description' => __( 'Unique identifier for the booking.', 'nemtly-booking' ),
+                        'type'        => 'integer',
+                    ],
+                ],
+                [
+                    'methods'             => WP_REST_Server::READABLE,
+                    'callback'            => [ $this, 'get_item' ],
+                    'permission_callback' => [ $this, 'permission_check' ],
+                ],
+                [
+                    'methods'             => WP_REST_Server::EDITABLE,
+                    'callback'            => [ $this, 'update_item' ],
+                    'permission_callback' => [ $this, 'permission_check' ],
+                    'args'                => $this->get_endpoint_args_for_item_schema( WP_REST_Server::EDITABLE ),
+                ],
+                [
+                    'methods'             => WP_REST_Server::DELETABLE,
+                    'callback'            => [ $this, 'delete_item' ],
+                    'permission_callback' => [ $this, 'permission_check' ],
+                ],
+                'schema' => [ $this, 'get_public_item_schema' ],
+            ]
+        );
+
+        // Register booking by UUID endpoint
+        register_rest_route(
+            $this->namespace,
+            '/' . $this->rest_base . '/uuid/(?P<uuid>[a-zA-Z0-9\-]+)',
+            [
+                'args' => [
+                    'uuid' => [
+                        'description' => __( 'Unique identifier for the booking.', 'nemtly-booking' ),
+                        'type'        => 'string',
+                    ],
+                ],
+                [
+                    'methods'             => WP_REST_Server::READABLE,
+                    'callback'            => [ $this, 'get_item_by_uuid' ],
+                    'permission_callback' => [ $this, 'permission_check' ],
+                ],
+            ]
+        );
+
+        // Register booking status update endpoint
+        register_rest_route(
+            $this->namespace,
+            '/' . $this->rest_base . '/(?P<id>[\d]+)/status',
+            [
+                'args' => [
+                    'id' => [
+                        'description' => __( 'Unique identifier for the booking.', 'nemtly-booking' ),
+                        'type'        => 'integer',
+                    ],
+                ],
+                [
+                    'methods'             => WP_REST_Server::EDITABLE,
+                    'callback'            => [ $this, 'update_booking_status' ],
+                    'permission_callback' => [ $this, 'permission_check' ],
+                    'args'                => [
+                        'status'            => [
+                            'description' => __( 'New booking status.', 'nemtly-booking' ),
+                            'type'        => 'string',
+                            'enum'        => [ 'pending', 'confirmed', 'cancelled', 'waitlisted' ],
+                            'required'    => true,
+                        ],
+                        'send_notification' => [
+                            'description' => __( 'Whether to send notification email.', 'nemtly-booking' ),
+                            'type'        => 'boolean',
+                            'default'     => false,
+                        ],
+                    ],
+                ],
+            ]
+        );
+
+        // Register booking statistics endpoint
+        register_rest_route(
+            $this->namespace,
+            '/' . $this->rest_base . '/stats',
+            [
+                [
+                    'methods'             => WP_REST_Server::READABLE,
+                    'callback'            => [ $this, 'get_booking_statistics' ],
+                    'permission_callback' => [ $this, 'permission_check' ],
+                ],
+            ]
+        );
+
+        // Register bulk update endpoint
+        register_rest_route(
+            $this->namespace,
+            '/' . $this->rest_base . '/bulk-update',
+            [
+                [
+                    'methods'             => WP_REST_Server::EDITABLE,
+                    'callback'            => [ $this, 'bulk_update_bookings' ],
+                    'permission_callback' => [ $this, 'permission_check' ],
+                    'args'                => [
+                        'booking_ids' => [
+                            'description' => __( 'Array of booking IDs to update.', 'nemtly-booking' ),
+                            'type'        => 'array',
+                            'items'       => [
+                                'type' => 'integer',
+                            ],
+                            'required'    => true,
+                        ],
+                        'action'      => [
+                            'description' => __( 'Action to perform on bookings.', 'nemtly-booking' ),
+                            'type'        => 'string',
+                            'enum'        => [ 'update_status', 'delete', 'send_notification' ],
+                            'required'    => true,
+                        ],
+                        'data'        => [
+                            'description' => __( 'Data for the action.', 'nemtly-booking' ),
+                            'type'        => 'object',
+                        ],
+                    ],
+                ],
+            ]
+        );
+    }
+
+    /**
+     * Get a collection of bookings
+     *
+     * @param WP_REST_Request $request Full data about the request.
+     * @return WP_REST_Response|WP_Error
+     */
+    public function get_items( $request ) {
+        $per_page = $request->get_param( 'per_page' ) ? $request->get_param( 'per_page' ) : 10;
+        $page     = $request->get_param( 'page' ) ? $request->get_param( 'page' ) : 1;
+        $args     = [
+            'per_page' => $per_page,
+            'page'     => $page,
+        ];
+
+        // Only add status if it's not empty
+        $status = $request->get_param( 'status' );
+        if ( ! empty( $status ) ) {
+            $args['status'] = $status;
+        }
+
+        // Only add event_id if it's not 0
+        $event_id = $request->get_param( 'event_id' );
+        if ( ! empty( $event_id ) && '0' !== $event_id ) {
+            $args['event_id'] = intval( $event_id );
+        }
+
+        // Only add user_id if it's not 0
+        $user_id = $request->get_param( 'user_id' );
+        if ( ! empty( $user_id ) && '0' !== $user_id ) {
+            $args['user_id'] = intval( $user_id );
+        }
+
+        // Only add date_from if it's not empty
+        $date_from = $request->get_param( 'date_from' );
+        if ( ! empty( $date_from ) ) {
+            $args['date_from'] = $date_from;
+        }
+
+        // Only add date_to if it's not empty
+        $date_to = $request->get_param( 'date_to' );
+        if ( ! empty( $date_to ) ) {
+            $args['date_to'] = $date_to;
+        }
+
+        // Only add search if it's not empty
+        $search = $request->get_param( 'search' );
+        if ( ! empty( $search ) ) {
+            $args['search'] = $search;
+        }
+
+        // Remove empty values
+        $args = array_filter(
+            $args,
+            function ( $value ) {
+				return ! empty( $value );
+			}
+        );
+
+        try {
+            $bookings    = $this->booking_service->get_bookings( $args );
+            $total_items = $this->booking_repository->count( $args );
+            $total_pages = ceil( $total_items / $args['per_page'] );
+
+            $response_data = [];
+            foreach ( $bookings as $booking ) {
+                try {
+                    $response_data[] = $this->prepare_item_for_response( $booking, $request );
+                } catch ( \Exception $e ) {
+                    // Log error but don't break the entire response
+                    error_log( sprintf( 'Error preparing booking %d for response: %s', $booking->get_id(), $e->getMessage() ) );
+                    // Skip this booking or add a minimal representation
+                    continue;
+                }
+            }
+
+            return rest_ensure_response(
+                [
+                    'success'    => true,
+                    'result'     => $response_data,
+                    'pagination' => [
+                        'total_items'  => $total_items,
+                        'total_pages'  => $total_pages,
+                        'current_page' => $args['page'],
+                        'per_page'     => $args['per_page'],
+                    ],
+                ]
+            );
+        } catch ( \Exception $e ) {
+            return new WP_Error(
+                'booking_retrieval_failed',
+                $e->getMessage(),
+                [ 'status' => 500 ]
+            );
+        }
+    }
+
+    /**
+     * Get a single booking
+     *
+     * @param WP_REST_Request $request Full data about the request.
+     * @return WP_REST_Response|WP_Error
+     */
+    public function get_item( $request ) {
+        $booking_id = $request->get_param( 'id' );
+
+        try {
+            $booking = $this->booking_service->get_booking( $booking_id );
+
+            if ( ! $booking ) {
+                return new WP_Error(
+                    'booking_not_found',
+                    __( 'Booking not found.', 'nemtly-booking' ),
+                    [ 'status' => 404 ]
+                );
+            }
+
+            $response_data = $this->prepare_item_for_response( $booking, $request );
+
+            return new WP_REST_Response(
+                [
+                    'success' => true,
+                    'result'  => $response_data,
+                ],
+                200
+            );
+        } catch ( \Exception $e ) {
+            return new WP_Error(
+                'booking_retrieval_failed',
+                $e->getMessage(),
+                [ 'status' => 500 ]
+            );
+        }
+    }
+
+    /**
+     * Get a single booking by UUID
+     *
+     * @param WP_REST_Request $request Full data about the request.
+     * @return WP_REST_Response|WP_Error
+     */
+    public function get_item_by_uuid( $request ) {
+        $uuid = $request->get_param( 'uuid' );
+
+        try {
+            $booking = $this->booking_service->get_booking_by_uuid( $uuid );
+
+            if ( ! $booking ) {
+                return new WP_Error(
+                    'booking_not_found',
+                    __( 'Booking not found.', 'nemtly-booking' ),
+                    [ 'status' => 404 ]
+                );
+            }
+
+            return new WP_REST_Response(
+                [
+                    'success' => true,
+                    'data'    => $this->prepare_item_for_response( $booking, $request ),
+                ],
+                200
+            );
+        } catch ( \Exception $e ) {
+            return new WP_Error(
+                'booking_retrieval_failed',
+                $e->getMessage(),
+                [ 'status' => 500 ]
+            );
+        }
+    }
+
+    /**
+     * Create a new booking
+     *
+     * @param WP_REST_Request $request Full data about the request.
+     * @return WP_REST_Response|WP_Error
+     */
+    public function create_item( $request ) {
+        $booking_data = $request->get_json_params();
+
+        // Validate required fields
+        $required_fields = [ 'event_id', 'attendee_name', 'attendee_email' ];
+        foreach ( $required_fields as $field ) {
+            if ( empty( $booking_data[ $field ] ) ) {
+                return new WP_Error(
+                    'missing_required_field',
+                    sprintf(
+                        // translators: %s is the name of the missing field.
+                        __( 'Missing required field: %s', 'nemtly-booking' ),
+                        $field
+                    ),
+                    [ 'status' => 400 ]
+                );
+            }
+        }
+
+        try {
+            $booking = $this->booking_service->create_booking( $booking_data );
+
+            return new WP_REST_Response(
+                [
+                    'success' => true,
+                    'data'    => $this->prepare_item_for_response( $booking, $request ),
+                    'message' => __( 'Booking created successfully.', 'nemtly-booking' ),
+                ],
+                201
+            );
+        } catch ( \Exception $e ) {
+            return new WP_Error(
+                'booking_creation_failed',
+                $e->getMessage(),
+                [ 'status' => 400 ]
+            );
+        }
+    }
+
+    /**
+     * Update a booking
+     *
+     * @param WP_REST_Request $request Full data about the request.
+     * @return WP_REST_Response|WP_Error
+     */
+    public function update_item( $request ) {
+        $booking_id   = $request->get_param( 'id' );
+        $booking_data = $request->get_json_params();
+
+        try {
+            $booking = $this->booking_service->update_booking( $booking_id, $booking_data );
+
+            return new WP_REST_Response(
+                [
+                    'success' => true,
+                    'data'    => $this->prepare_item_for_response( $booking, $request ),
+                    'message' => __( 'Booking updated successfully.', 'nemtly-booking' ),
+                ],
+                200
+            );
+        } catch ( \Exception $e ) {
+            return new WP_Error(
+                'booking_update_failed',
+                $e->getMessage(),
+                [ 'status' => 400 ]
+            );
+        }
+    }
+
+    /**
+     * Update booking status
+     *
+     * @param WP_REST_Request $request Full data about the request.
+     * @return WP_REST_Response|WP_Error
+     */
+    public function update_booking_status( $request ) {
+        $booking_id        = $request->get_param( 'id' );
+        $status            = $request->get_param( 'status' );
+        $send_notification = $request->get_param( 'send_notification' );
+
+        try {
+            $booking_data = [ 'booking_status' => $status ];
+            $booking      = $this->booking_service->update_booking( $booking_id, $booking_data );
+
+            // Send notification if requested
+            if ( $send_notification ) {
+                $this->event_manager->dispatch(
+                    'booking.status_changed',
+                    [
+						'booking'    => $booking,
+						'old_status' => $booking->get_booking_status(),
+						'new_status' => $status,
+					]
+                );
+            }
+
+            return new WP_REST_Response(
+                [
+                    'success' => true,
+                    'data'    => $this->prepare_item_for_response( $booking, $request ),
+                    'message' => __( 'Booking status updated successfully.', 'nemtly-booking' ),
+                ],
+                200
+            );
+        } catch ( \Exception $e ) {
+            return new WP_Error(
+                'booking_status_update_failed',
+                $e->getMessage(),
+                [ 'status' => 400 ]
+            );
+        }
+    }
+
+    /**
+     * Delete a booking
+     *
+     * @param WP_REST_Request $request Full data about the request.
+     * @return WP_REST_Response|WP_Error
+     */
+    public function delete_item( $request ) {
+        $booking_id = $request->get_param( 'id' );
+
+        try {
+            $this->booking_service->delete_booking( $booking_id );
+
+            return new WP_REST_Response(
+                [
+                    'success' => true,
+                    'message' => __( 'Booking deleted successfully.', 'nemtly-booking' ),
+                ],
+                200
+            );
+        } catch ( \Exception $e ) {
+            return new WP_Error(
+                'booking_deletion_failed',
+                $e->getMessage(),
+                [ 'status' => 400 ]
+            );
+        }
+    }
+
+    /**
+     * Get booking statistics
+     *
+     * @param WP_REST_Request $request Full data about the request.
+     * @return WP_REST_Response|WP_Error
+     */
+    public function get_booking_statistics( $request ) {
+        try {
+            $stats = $this->booking_service->get_booking_statistics();
+
+            return new WP_REST_Response(
+                [
+                    'success' => true,
+                    'data'    => $stats,
+                ],
+                200
+            );
+        } catch ( \Exception $e ) {
+            return new WP_Error(
+                'booking_statistics_failed',
+                $e->getMessage(),
+                [ 'status' => 500 ]
+            );
+        }
+    }
+
+    /**
+     * Bulk update bookings
+     *
+     * @param WP_REST_Request $request Full data about the request.
+     * @return WP_REST_Response|WP_Error
+     *
+     * @throws \Exception If the action is not recognized.
+     */
+    public function bulk_update_bookings( $request ) {
+        $booking_ids = $request->get_param( 'booking_ids' );
+        $action      = $request->get_param( 'action' );
+        $data        = $request->get_param( 'data' );
+
+        try {
+            $results       = [];
+            $success_count = 0;
+            $error_count   = 0;
+
+            foreach ( $booking_ids as $booking_id ) {
+                try {
+                    switch ( $action ) {
+                        case 'update_status':
+                            $this->booking_service->update_booking( $booking_id, $data );
+                            ++$success_count;
+                            break;
+                        case 'delete':
+                            $this->booking_service->delete_booking( $booking_id );
+                            ++$success_count;
+                            break;
+                        default:
+                            throw new \Exception(
+                                sprintf(
+                                // translators: %s is the action that was not recognized.
+                                    __( 'Unknown action: %s', 'nemtly-booking' ),
+                                    $action
+                                )
+                            );
+                    }
+                } catch ( \Exception $e ) {
+                    ++$error_count;
+                    $results[] = [
+                        'booking_id' => $booking_id,
+                        'error'      => $e->getMessage(),
+                    ];
+                }
+            }
+
+            return new WP_REST_Response(
+                [
+                    'success' => true,
+                    'data'    => [
+                        'success_count' => $success_count,
+                        'error_count'   => $error_count,
+                        'errors'        => $results,
+                    ],
+                    'message' => sprintf(
+                        // translators: %1$d successful, %2$d failed.
+                        __( 'Bulk update completed. %1$d successful, %2$d failed.', 'nemtly-booking' ),
+                        $success_count,
+                        $error_count
+                    ),
+                ],
+                200
+            );
+        } catch ( \Exception $e ) {
+            return new WP_Error(
+                'bulk_update_failed',
+                $e->getMessage(),
+                [ 'status' => 400 ]
+            );
+        }
+    }
+
+    /**
+     * Prepare a booking for response
+     *
+     * @param Booking         $booking The booking object.
+     * @param WP_REST_Request $request Request object.
+     * @return array
+     */
+    public function prepare_item_for_response( $booking, $request ) {
+        $event    = null;
+        $event_id = $booking->get_event_id();
+
+        // Only try to find event if event_id is valid
+        if ( ! empty( $event_id ) && $event_id > 0 ) {
+            try {
+                $event = $this->event_repository->find( $event_id );
+            } catch ( \Exception $e ) {
+                // Log error but don't break the response
+                error_log( sprintf( 'Error finding event %d for booking %d: %s', $event_id, $booking->get_id(), $e->getMessage() ) );
+                $event = null;
+            }
+        }
+
+        return [
+            'id'             => $booking->get_id(),
+            'uuid'           => $booking->get_booking_uuid(),
+            'event_id'       => $booking->get_event_id(),
+            'user_id'        => $booking->get_user_id(),
+            'attendee_name'  => $booking->get_attendee_name(),
+            'attendee_email' => $booking->get_attendee_email(),
+            'attendee_phone' => $booking->get_attendee_phone(),
+            'booking_date'   => $booking->get_booking_date(),
+            'booking_start'  => $booking->get_booking_start(),
+            'booking_end'    => $booking->get_booking_end(),
+            'booking_status' => $booking->get_booking_status(),
+            'booking_meta'   => $booking->get_booking_meta(),
+            'created_at'     => $booking->get_created_at(),
+            'updated_at'     => $booking->get_updated_at(),
+            'event'          => $event ? [
+                'id'       => $event->get_id(),
+                'title'    => method_exists( $event, 'get_title' ) ? $event->get_title() : '',
+                'date'     => method_exists( $event, 'get_date' ) ? $event->get_date() : '',
+                'time'     => method_exists( $event, 'get_time' ) ? $event->get_time() : '',
+                'location' => method_exists( $event, 'get_location' ) ? $event->get_location() : '',
+            ] : null,
+        ];
+    }
+
+    /**
+     * Get the booking schema
+     *
+     * @return array
+     */
+    public function get_item_schema() {
+        return [
+            '$schema'    => 'http://json-schema.org/draft-04/schema#',
+            'title'      => 'booking',
+            'type'       => 'object',
+            'properties' => [
+                'id'             => [
+                    'description' => __( 'Unique identifier for the booking.', 'nemtly-booking' ),
+                    'type'        => 'integer',
+                    'readonly'    => true,
+                ],
+                'uuid'           => [
+                    'description' => __( 'Unique UUID for the booking.', 'nemtly-booking' ),
+                    'type'        => 'string',
+                    'readonly'    => true,
+                ],
+                'event_id'       => [
+                    'description' => __( 'The ID of the event being booked.', 'nemtly-booking' ),
+                    'type'        => 'integer',
+                    'required'    => true,
+                ],
+                'user_id'        => [
+                    'description' => __( 'The ID of the user making the booking.', 'nemtly-booking' ),
+                    'type'        => 'integer',
+                ],
+                'attendee_name'  => [
+                    'description' => __( 'The name of the attendee.', 'nemtly-booking' ),
+                    'type'        => 'string',
+                    'required'    => true,
+                ],
+                'attendee_email' => [
+                    'description' => __( 'The email of the attendee.', 'nemtly-booking' ),
+                    'type'        => 'string',
+                    'format'      => 'email',
+                    'required'    => true,
+                ],
+                'attendee_phone' => [
+                    'description' => __( 'The phone number of the attendee.', 'nemtly-booking' ),
+                    'type'        => 'string',
+                ],
+                'booking_date'   => [
+                    'description' => __( 'The date of the booking.', 'nemtly-booking' ),
+                    'type'        => 'string',
+                    'format'      => 'date',
+                ],
+                'booking_start'  => [
+                    'description' => __( 'The start time of the booking.', 'nemtly-booking' ),
+                    'type'        => 'string',
+                ],
+                'booking_end'    => [
+                    'description' => __( 'The end time of the booking.', 'nemtly-booking' ),
+                    'type'        => 'string',
+                ],
+                'booking_status' => [
+                    'description' => __( 'The status of the booking.', 'nemtly-booking' ),
+                    'type'        => 'string',
+                    'enum'        => [ 'pending', 'confirmed', 'cancelled', 'waitlisted' ],
+                ],
+                'booking_meta'   => [
+                    'description' => __( 'Additional booking metadata.', 'nemtly-booking' ),
+                    'type'        => 'object',
+                ],
+                'created_at'     => [
+                    'description' => __( 'The date the booking was created.', 'nemtly-booking' ),
+                    'type'        => 'string',
+                    'format'      => 'date-time',
+                    'readonly'    => true,
+                ],
+                'updated_at'     => [
+                    'description' => __( 'The date the booking was last updated.', 'nemtly-booking' ),
+                    'type'        => 'string',
+                    'format'      => 'date-time',
+                    'readonly'    => true,
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * Get collection parameters
+     *
+     * @return array
+     */
+    public function get_collection_params() {
+        return [
+            'per_page'  => [
+                'description'       => __( 'Maximum number of items to be returned in result set.', 'nemtly-booking' ),
+                'type'              => 'integer',
+                'default'           => 10,
+                'minimum'           => 1,
+                'maximum'           => 100,
+                'sanitize_callback' => 'absint',
+                'validate_callback' => 'rest_validate_request_arg',
+            ],
+            'page'      => [
+                'description'       => __( 'Current page of the collection.', 'nemtly-booking' ),
+                'type'              => 'integer',
+                'default'           => 1,
+                'minimum'           => 1,
+                'sanitize_callback' => 'absint',
+                'validate_callback' => 'rest_validate_request_arg',
+            ],
+            'status'    => [
+                'description' => __( 'Filter bookings by status.', 'nemtly-booking' ),
+                'type'        => 'string',
+                'enum'        => [ '', 'pending', 'confirmed', 'cancelled', 'waitlisted' ],
+            ],
+            'event_id'  => [
+                'description' => __( 'Filter bookings by event ID.', 'nemtly-booking' ),
+                'type'        => 'integer',
+                'default'     => 0,
+            ],
+            'user_id'   => [
+                'description' => __( 'Filter bookings by user ID.', 'nemtly-booking' ),
+                'type'        => 'integer',
+                'default'     => 0,
+            ],
+            'search'    => [
+                'description' => __( 'Search bookings by customer name or email.', 'nemtly-booking' ),
+                'type'        => 'string',
+                'default'     => '',
+            ],
+            'date_from' => [
+                'description' => __( 'Filter bookings from this date.', 'nemtly-booking' ),
+                'type'        => 'string',
+                'format'      => 'date',
+                'default'     => '',
+            ],
+            'date_to'   => [
+                'description' => __( 'Filter bookings to this date.', 'nemtly-booking' ),
+                'type'        => 'string',
+                'format'      => 'date',
+                'default'     => '',
+            ],
+        ];
+    }
+}

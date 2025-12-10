@@ -1,0 +1,231 @@
+/* ==========================================================================
+   Booking Form Styles
+   ========================================================================== */
+
+/* Import TailwindCSS directives */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Event Summary */
+.nb-event-summary {
+    @apply nb-mb-6 nb-p-4 nb-bg-gray-50 nb-rounded-lg;
+}
+
+.nb-event-summary h3 {
+    @apply nb-text-lg nb-font-semibold nb-text-gray-900 nb-mb-2;
+}
+
+.nb-event-details {
+    @apply nb-flex nb-flex-wrap nb-gap-4 nb-text-sm nb-text-gray-600;
+}
+
+.nb-event-date,
+.nb-event-time,
+.nb-event-location {
+    @apply nb-flex nb-items-center nb-gap-1;
+}
+
+.nb-event-date::before {
+    content: '📅';
+    @apply nb-mr-1;
+}
+
+.nb-event-time::before {
+    content: '🕒';
+    @apply nb-mr-1;
+}
+
+.nb-event-location::before {
+    content: '📍';
+    @apply nb-mr-1;
+}
+
+/* Form Fields */
+.nb-booking-form-fields {
+    @apply nb-space-y-4;
+}
+
+.nb-form-group {
+    @apply nb-space-y-2;
+}
+
+.nb-form-label {
+    @apply nb-block nb-text-sm nb-font-medium nb-text-gray-700;
+}
+
+.nb-required {
+    @apply nb-text-red-500 nb-ml-1;
+}
+
+.nb-optional {
+    @apply nb-text-gray-500 nb-font-normal;
+}
+
+.nb-form-input {
+    @apply nb-w-full nb-px-3 nb-py-2 nb-border nb-border-gray-300 nb-rounded-md nb-shadow-sm nb-placeholder-gray-400;
+    @apply focus:nb-outline-none focus:nb-ring-2 focus:nb-ring-blue-500 focus:nb-border-blue-500;
+    @apply disabled:nb-bg-gray-100 disabled:nb-cursor-not-allowed;
+}
+
+.nb-form-input-error {
+    @apply nb-border-red-500 focus:nb-ring-red-500 focus:nb-border-red-500;
+}
+
+.nb-form-error {
+    @apply nb-text-sm nb-text-red-600 nb-mt-1;
+}
+
+.nb-form-error-message {
+    @apply nb-p-3 nb-bg-red-50 nb-border nb-border-red-200 nb-rounded-md nb-text-sm nb-text-red-700;
+}
+
+/* Submit Button */
+.nb-form-submit {
+    @apply nb-pt-4;
+}
+
+.nb-btn {
+    @apply nb-inline-flex nb-items-center nb-justify-center nb-px-4 nb-py-2 nb-border nb-text-sm nb-font-medium nb-rounded-md;
+    @apply focus:nb-outline-none focus:nb-ring-2 focus:nb-ring-offset-2;
+    @apply disabled:nb-opacity-50 disabled:nb-cursor-not-allowed;
+    @apply nb-transition-colors nb-duration-200;
+}
+
+.nb-btn-primary {
+    @apply nb-w-full nb-border-transparent nb-text-white nb-bg-blue-600;
+    @apply hover:nb-bg-blue-700 focus:nb-ring-blue-500;
+    @apply disabled:hover:nb-bg-blue-600;
+}
+
+.nb-loading-spinner {
+    @apply nb-animate-spin nb-w-4 nb-h-4 nb-border-2 nb-border-white nb-border-t-transparent nb-rounded-full nb-mr-2;
+}
+
+/* Privacy Notice */
+.nb-privacy-notice {
+    @apply nb-pt-4 nb-border-t nb-border-gray-200;
+}
+
+.nb-text-small {
+    @apply nb-text-xs nb-text-gray-500 nb-leading-relaxed;
+}
+
+/* Success State */
+.nb-booking-form-success {
+    @apply nb-max-w-md nb-mx-auto nb-p-6 nb-bg-white nb-rounded-lg nb-shadow-md;
+}
+
+.nb-success-message {
+    @apply nb-text-center nb-space-y-4;
+}
+
+.nb-success-icon {
+    @apply nb-mx-auto nb-w-12 nb-h-12 nb-text-green-500;
+}
+
+.nb-success-message h3 {
+    @apply nb-text-lg nb-font-semibold nb-text-gray-900;
+}
+
+.nb-success-message p {
+    @apply nb-text-gray-600;
+}
+
+/* Unavailable State */
+.nb-booking-form-unavailable {
+    @apply nb-max-w-md nb-mx-auto nb-p-6 nb-bg-white nb-rounded-lg nb-shadow-md;
+}
+
+.nb-unavailable-message {
+    @apply nb-text-center nb-space-y-4;
+}
+
+.nb-unavailable-message h3 {
+    @apply nb-text-lg nb-font-semibold nb-text-gray-900;
+}
+
+.nb-unavailable-message p {
+    @apply nb-text-gray-600;
+}
+
+/* Error State */
+.nb-booking-form-error {
+    @apply nb-max-w-md nb-mx-auto nb-p-6 nb-bg-white nb-rounded-lg nb-shadow-md;
+}
+
+.nb-error-message {
+    @apply nb-text-center nb-space-y-4;
+}
+
+.nb-error-text {
+    @apply nb-text-sm nb-text-red-600 nb-bg-red-50 nb-p-3 nb-rounded-md nb-border nb-border-red-200;
+}
+
+/* Loading State */
+.nb-loading {
+    @apply nb-text-center nb-p-4 nb-text-gray-500;
+}
+
+/* Responsive Design */
+@media (max-width: 640px) {
+
+    .nb-booking-form,
+    .nb-booking-form-success,
+    .nb-booking-form-unavailable,
+    .nb-booking-form-error {
+        @apply nb-mx-4 nb-p-4;
+    }
+
+    .nb-event-details {
+        @apply nb-flex-col nb-gap-2;
+    }
+
+    .nb-form-input {
+        @apply nb-text-base;
+        /* Prevent zoom on iOS */
+    }
+}
+
+/* High Contrast Mode Support */
+@media (prefers-contrast: high) {
+    .nb-form-input {
+        @apply nb-border-gray-600;
+    }
+
+    .nb-form-input:focus {
+        @apply nb-border-black nb-ring-black;
+    }
+}
+
+/* Reduced Motion Support */
+@media (prefers-reduced-motion: reduce) {
+    .nb-loading-spinner {
+        @apply nb-animate-none;
+    }
+
+    .nb-btn {
+        @apply nb-transition-none;
+    }
+}
+
+/* Focus Visible Support */
+.nb-form-input:focus-visible,
+.nb-btn:focus-visible {
+    @apply nb-outline-2 nb-outline-blue-600 nb-outline-offset-2;
+}
+
+/* Print Styles */
+@media print {
+
+    .nb-booking-form,
+    .nb-booking-form-success,
+    .nb-booking-form-unavailable,
+    .nb-booking-form-error {
+        @apply nb-shadow-none nb-border nb-border-gray-300;
+    }
+
+    .nb-btn {
+        @apply nb-hidden;
+    }
+}

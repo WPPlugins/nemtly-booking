@@ -1,0 +1,408 @@
+<?php
+/**
+ * Settings Service
+ *
+ * Manages global plugin settings including email configuration
+ *
+ * @package NemtlyBooking
+ * @since   PBUKING_SINCE
+ */
+
+namespace NemtlyBooking\Services;
+
+/**
+ * Settings Service class
+ *
+ * Handles global plugin settings and configuration
+ *
+ * @since PBUKING_SINCE
+ */
+class Settings_Service {
+
+    /**
+     * Settings option name
+     *
+     * @since PBUKING_SINCE
+     *
+     * @var string
+     */
+    private $option_name = 'nemtly_booking_settings';
+
+    /**
+     * Default settings
+     *
+     * @since PBUKING_SINCE
+     *
+     * @var array
+     */
+    private $default_settings = [
+        // Email Settings
+        'email_notifications_enabled' => true,
+        'admin_email'                 => '',
+        'from_name'                   => '',
+        'from_email'                  => '',
+        'confirmation_subject'        => 'Booking Confirmation - {event_title}',
+        'confirmation_message'        => '',
+        'reminder_enabled'            => false,
+        'reminder_hours'              => 24,
+        'reminder_subject'            => 'Reminder: {event_title} tomorrow',
+        'reminder_message'            => '',
+
+        // Booking Settings
+        'default_booking_status'      => 'confirmed',
+        'cancellation_deadline'       => 24, // hours
+
+        // Availability Settings
+        'global_availability_enabled' => false,
+        'available_days'              => [ 'monday', 'tuesday', 'wednesday', 'thursday', 'friday' ],
+        'available_hours_start'       => '09:00',
+        'available_hours_end'         => '17:00',
+        'buffer_time_default'         => 15, // minutes
+        'slot_duration_default'       => 30, // minutes
+    ];
+
+    /**
+     * Get all settings
+     *
+     * @since PBUKING_SINCE
+     *
+     * @return array Settings array
+     */
+    public function get_settings() {
+        $settings = get_option( $this->option_name, [] );
+
+        // Merge with defaults to ensure all settings exist
+        return wp_parse_args( $settings, $this->default_settings );
+    }
+
+    /**
+     * Get a specific setting value
+     *
+     * @since PBUKING_SINCE
+     *
+     * @param string $key           Setting key
+     * @param mixed  $default_value Default value if setting doesn't exist
+     *
+     * @return mixed Setting value
+     */
+    public function get_setting( $key, $default_value = null ) {
+        $settings = $this->get_settings();
+
+        if ( isset( $settings[ $key ] ) ) {
+            return $settings[ $key ];
+        }
+
+        return null !== $default_value ? $default_value : ( $this->default_settings[ $key ] ?? null );
+    }
+
+    /**
+     * Update settings
+     *
+     * @since PBUKING_SINCE
+     *
+     * @param array $new_settings New settings array
+     *
+     * @return bool|WP_Error True on success, WP_Error on failure
+     */
+    public function update_settings( $new_settings ) {
+        // Validate settings
+        $validation_result = $this->validate_settings( $new_settings );
+        if ( is_wp_error( $validation_result ) ) {
+            return $validation_result;
+        }
+
+        // Get current settings
+        $current_settings = $this->get_settings();
+
+        // Merge with current settings
+        $updated_settings = array_merge( $current_settings, $new_settings );
+
+        // Sanitize settings
+        $sanitized_settings = $this->sanitize_settings( $updated_settings );
+
+        // Save settings
+        $saved = update_option( $this->option_name, $sanitized_settings );
+
+        if ( ! $saved ) {
+            return new \WP_Error(
+                'settings_save_failed',
+                __( 'Failed to save settings', 'nemtly-booking' )
+            );
+        }
+
+        // Dispatch settings updated event
+        do_action( 'nemtly_booking_settings_updated', $sanitized_settings, $current_settings );
+
+        return true;
+    }
+
+    /**
+     * Update a single setting
+     *
+     * @since PBUKING_SINCE
+     *
+     * @param string $key   Setting key
+     * @param mixed  $value Setting value
+     *
+     * @return bool|WP_Error True on success, WP_Error on failure
+     */
+    public function update_setting( $key, $value ) {
+        return $this->update_settings( [ $key => $value ] );
+    }
+
+    /**
+     * Reset settings to defaults
+     *
+     * @since PBUKING_SINCE
+     *
+     * @return bool True on success, false on failure
+     */
+    public function reset_settings() {
+        $reset = update_option( $this->option_name, $this->default_settings );
+
+        if ( $reset ) {
+            do_action( 'nemtly_booking_settings_reset', $this->default_settings );
+        }
+
+        return $reset;
+    }
+
+    /**
+     * Get email settings
+     *
+     * @since PBUKING_SINCE
+     *
+     * @return array Email settings
+     */
+    public function get_email_settings() {
+        $settings = $this->get_settings();
+
+        return [
+            'notifications_enabled' => $settings['email_notifications_enabled'],
+            'admin_email'           => ! empty( $settings['admin_email'] ) ? $settings['admin_email'] : get_option( 'admin_email' ),
+            'from_name'             => ! empty( $settings['from_name'] ) ? $settings['from_name'] : get_option( 'blogname' ),
+            'from_email'            => ! empty( $settings['from_email'] ) ? $settings['from_email'] : get_option( 'admin_email' ),
+            'confirmation_subject'  => $settings['confirmation_subject'],
+            'confirmation_message'  => ! empty( $settings['confirmation_message'] ) ? $settings['confirmation_message'] : $this->get_default_confirmation_message(),
+            'reminder_enabled'      => $settings['reminder_enabled'],
+            'reminder_hours'        => $settings['reminder_hours'],
+            'reminder_subject'      => $settings['reminder_subject'],
+            'reminder_message'      => ! empty( $settings['reminder_message'] ) ? $settings['reminder_message'] : $this->get_default_reminder_message(),
+        ];
+    }
+
+    /**
+     * Get availability settings
+     *
+     * @since PBUKING_SINCE
+     *
+     * @return array Availability settings
+     */
+    public function get_availability_settings() {
+        $settings = $this->get_settings();
+
+        return [
+            'global_enabled' => $settings['global_availability_enabled'],
+            'available_days' => $settings['available_days'],
+            'hours_start'    => $settings['available_hours_start'],
+            'hours_end'      => $settings['available_hours_end'],
+            'buffer_time'    => $settings['buffer_time_default'],
+            'slot_duration'  => $settings['slot_duration_default'],
+        ];
+    }
+
+    /**
+     * Validate settings
+     *
+     * @since PBUKING_SINCE
+     *
+     * @param array $settings Settings to validate
+     *
+     * @return true|WP_Error True on success, WP_Error on validation failure
+     */
+    private function validate_settings( $settings ) {
+        $errors = [];
+
+        // Validate email settings
+        if ( isset( $settings['from_email'] ) && ! empty( $settings['from_email'] ) ) {
+            if ( ! is_email( $settings['from_email'] ) ) {
+                $errors[] = __( 'Invalid from email address', 'nemtly-booking' );
+            }
+        }
+
+        if ( isset( $settings['admin_email'] ) && ! empty( $settings['admin_email'] ) ) {
+            if ( ! is_email( $settings['admin_email'] ) ) {
+                $errors[] = __( 'Invalid admin email address', 'nemtly-booking' );
+            }
+        }
+
+        // Validate time settings
+        if ( isset( $settings['reminder_hours'] ) ) {
+            $hours = intval( $settings['reminder_hours'] );
+            if ( $hours < 0 || $hours > 168 ) { // Max 1 week
+                $errors[] = __( 'Reminder hours must be between 0 and 168', 'nemtly-booking' );
+            }
+        }
+
+        if ( isset( $settings['buffer_time_default'] ) ) {
+            $buffer = intval( $settings['buffer_time_default'] );
+            if ( $buffer < 0 || $buffer > 120 ) { // Max 2 hours
+                $errors[] = __( 'Buffer time must be between 0 and 120 minutes', 'nemtly-booking' );
+            }
+        }
+
+        if ( isset( $settings['slot_duration_default'] ) ) {
+            $duration = intval( $settings['slot_duration_default'] );
+            if ( $duration < 5 || $duration > 480 ) { // 5 min to 8 hours
+                $errors[] = __( 'Slot duration must be between 5 and 480 minutes', 'nemtly-booking' );
+            }
+        }
+
+        // Validate availability hours
+        if ( isset( $settings['available_hours_start'] ) && isset( $settings['available_hours_end'] ) ) {
+            $start = $settings['available_hours_start'];
+            $end   = $settings['available_hours_end'];
+
+            if ( strtotime( $start ) >= strtotime( $end ) ) {
+                $errors[] = __( 'Start time must be before end time', 'nemtly-booking' );
+            }
+        }
+
+        if ( ! empty( $errors ) ) {
+            return new \WP_Error( 'validation_failed', implode( '. ', $errors ) );
+        }
+
+        return true;
+    }
+
+    /**
+     * Sanitize settings
+     *
+     * @since PBUKING_SINCE
+     *
+     * @param array $settings Settings to sanitize.
+     *
+     * @return array Sanitized settings
+     */
+    private function sanitize_settings( $settings ) {
+        $sanitized = [];
+
+        foreach ( $settings as $key => $value ) {
+            switch ( $key ) {
+                case 'from_name':
+                case 'confirmation_subject':
+                case 'reminder_subject':
+                    $sanitized[ $key ] = sanitize_text_field( $value );
+                    break;
+
+                case 'from_email':
+                case 'admin_email':
+                    $sanitized[ $key ] = sanitize_email( $value );
+                    break;
+
+                case 'confirmation_message':
+                case 'reminder_message':
+                    $sanitized[ $key ] = wp_kses_post( $value );
+                    break;
+
+                case 'available_days':
+                    $sanitized[ $key ] = is_array( $value ) ? array_map( 'sanitize_key', $value ) : [];
+                    break;
+
+                case 'email_notifications_enabled':
+                case 'allow_guest_booking':
+                case 'require_approval':
+                case 'cancellation_allowed':
+                case 'reminder_enabled':
+                case 'global_availability_enabled':
+                    $sanitized[ $key ] = (bool) $value;
+                    break;
+
+                case 'reminder_hours':
+                case 'cancellation_deadline':
+                case 'buffer_time_default':
+                case 'slot_duration_default':
+                    $sanitized[ $key ] = intval( $value );
+                    break;
+
+                case 'available_hours_start':
+                case 'available_hours_end':
+                    $sanitized[ $key ] = sanitize_text_field( $value );
+                    break;
+
+                case 'timezone':
+                case 'date_format':
+                case 'time_format':
+                case 'default_booking_status':
+                    $sanitized[ $key ] = sanitize_text_field( $value );
+                    break;
+
+                default:
+                    $sanitized[ $key ] = sanitize_text_field( $value );
+                    break;
+            }
+        }
+
+        return $sanitized;
+    }
+
+    /**
+     * Get default confirmation email message
+     *
+     * @since PBUKING_SINCE
+     *
+     * @return string Default confirmation message
+     */
+    private function get_default_confirmation_message() {
+        return __(
+            'Dear {attendee_name},
+
+Thank you for your booking! Your reservation has been confirmed for the following event:
+
+Event: {event_title}
+Date: {event_date}
+Time: {event_time}
+Location: {event_location}
+Booking Reference: {booking_uuid}
+
+We look forward to seeing you at the event. If you have any questions, please don\'t hesitate to contact us.
+
+Best regards,
+{site_name}
+
+---
+This is an automated confirmation email. Please do not reply to this message.',
+            'nemtly-booking'
+        );
+    }
+
+    /**
+     * Get default reminder email message
+     *
+     * @since PBUKING_SINCE
+     *
+     * @return string Default reminder message
+     */
+    private function get_default_reminder_message() {
+        return __(
+            'Dear {attendee_name},
+
+This is a friendly reminder about your upcoming event:
+
+Event: {event_title}
+Date: {event_date}
+Time: {event_time}
+Location: {event_location}
+Booking Reference: {booking_uuid}
+
+We look forward to seeing you tomorrow!
+
+Best regards,
+{site_name}
+
+---
+This is an automated reminder email. Please do not reply to this message.',
+            'nemtly-booking'
+        );
+    }
+}

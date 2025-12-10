@@ -1,0 +1,325 @@
+<?php
+/**
+ * Admin functionality for Nemtly Booking
+ *
+ * @since   PBUKING_SINCE
+ * @package Nemtly_Booking
+ */
+
+namespace NemtlyBooking\Core;
+
+use NemtlyBooking\Modules\Booking\Booking_Module;
+
+/**
+ * Admin class
+ *
+ * Handles WordPress admin functionality including menu creation,
+ * page rendering, and script/style enqueuing.
+ *
+ * @since PBUKING_SINCE
+ */
+class Admin {
+
+    /**
+     * Booking module instance
+     *
+     * @var Booking_Module
+     */
+    private $booking_module;
+
+    /**
+     * Initialize admin functionality
+     *
+     * @since PBUKING_SINCE
+     */
+    public function __construct() {
+        add_action( 'admin_menu', [ $this, 'add_admin_menu' ] );
+        add_action( 'admin_enqueue_scripts', [ $this, 'enqueue_admin_scripts' ] );
+    }
+
+    /**
+     * Set booking module instance
+     *
+     * @since PBUKING_SINCE
+     *
+     * @param Booking_Module $booking_module The booking module instance.
+     */
+    public function set_booking_module( Booking_Module $booking_module ) {
+        $this->booking_module = $booking_module;
+    }
+
+    /**
+     * Add admin menu pages
+     *
+     * @since PBUKING_SINCE
+     */
+    public function add_admin_menu() {
+        $menu_slug  = 'nemtly-booking';
+        $capability = 'manage_options';
+
+        // Main menu
+        add_menu_page(
+            __( 'Nemtly Booking', 'nemtly-booking' ),
+            __( 'Nemtly Booking', 'nemtly-booking' ),
+            $capability,
+            $menu_slug,
+            [ $this, 'render_main_page' ],
+            'dashicons-calendar-alt',
+            30
+        );
+
+        add_submenu_page(
+            $menu_slug,
+            __( 'Events', 'nemtly-booking' ),
+            __( 'Events', 'nemtly-booking' ),
+            $capability,
+            $menu_slug
+        );
+
+        // Bookings submenu
+        add_submenu_page(
+            'nemtly-booking',
+            __( 'Bookings', 'nemtly-booking' ),
+            __( 'Bookings', 'nemtly-booking' ),
+            'manage_options',
+            'nemtly-booking-bookings',
+            [ $this, 'render_bookings_page' ]
+        );
+
+        // Settings submenu
+        add_submenu_page(
+            'nemtly-booking',
+            __( 'Settings', 'nemtly-booking' ),
+            __( 'Settings', 'nemtly-booking' ),
+            'manage_options',
+            'nemtly-booking-settings',
+            [ $this, 'render_settings_page' ]
+        );
+    }
+
+    /**
+     * Enqueue admin scripts and styles
+     *
+     * @since PBUKING_SINCE
+     *
+     * @param string $hook The current admin page hook.
+     */
+    public function enqueue_admin_scripts( $hook ) {
+        // Only enqueue on our plugin pages
+        if ( ! $this->is_nemtly_booking_page( $hook ) ) {
+            return;
+        }
+        // Get the current screen
+        $screen = get_current_screen();
+        if ( ! $screen ) {
+            return;
+        }
+        // Enqueue events app scripts on event-related pages
+        if ( strpos( $hook, 'new-event' ) !== false ||
+            ( strpos( $hook, 'nemtly-booking' ) !== false && ! strpos( $hook, 'bookings' ) && ! strpos( $hook, 'settings' ) && ! strpos( $hook, 'stats' ) ) ) {
+            $this->enqueue_events_app_scripts();
+        }
+
+        // Enqueue booking admin scripts on booking-related pages
+        if ( strpos( $hook, 'nemtly-booking-bookings' ) !== false || strpos( $hook, 'nemtly-booking-stats' ) !== false ) {
+            if ( $this->booking_module ) {
+                $this->booking_module->enqueue_admin_assets( $hook );
+            }
+        }
+
+        // Enqueue settings app scripts on settings page
+        if ( strpos( $hook, 'nemtly-booking-settings' ) !== false ) {
+            $this->enqueue_settings_app_scripts();
+        }
+    }
+
+    /**
+     * Check if current page is a Pulse Booking admin page
+     *
+     * @since PBUKING_SINCE
+     *
+     * @param string $hook The current admin page hook.
+     *
+     * @return bool True if it's a Pulse Booking page, false otherwise.
+     */
+    private function is_nemtly_booking_page( $hook ) {
+        return strpos( $hook, 'nemtly' ) !== false;
+    }
+
+    /**
+     * Enqueue events app React scripts and styles (handles both list and create/edit)
+     *
+     * @since PBUKING_SINCE
+     */
+    private function enqueue_events_app_scripts() {
+        $asset_file = include NEMTLY_BOOKING_PATH . 'assets/js/events-app.asset.php';
+        wp_enqueue_script(
+            'nemtly-events-app',
+            NEMTLY_BOOKING_URL . 'assets/js/events-app.js',
+            $asset_file['dependencies'],
+            $asset_file['version'],
+            true
+        );
+        wp_enqueue_style(
+            'nemtly-events-app',
+            NEMTLY_BOOKING_URL . 'assets/css/events-app.css',
+            [ 'wp-components' ],
+            $asset_file['version']
+        );
+        wp_enqueue_style(
+            'nemtly-events-list',
+            NEMTLY_BOOKING_URL . 'assets/css/event-list.css',
+            [],
+            $asset_file['version']
+        );
+        // Add RTL support - WordPress will automatically load the -rtl version if needed
+        wp_style_add_data( 'nemtly-booking-events-app', 'rtl', 'replace' );
+        // Localize script with REST API data
+        wp_localize_script(
+            'nemtly-events-app',
+            'nemtlyCreateEvent',
+            [
+                'version'   => NEMTLY_BOOKING_VERSION,
+                'restUrl'   => rest_url( 'nemtly-booking/v1' ),
+                'nonce'     => wp_create_nonce( 'wp_rest' ),
+                'pluginUrl' => NEMTLY_BOOKING_URL,
+                'strings'   => [
+                    'confirmDelete' => __( 'Are you sure you want to delete this event?', 'nemtly-booking' ),
+                    'deleteError'   => __( 'Failed to delete event', 'nemtly-booking' ),
+                    'loadError'     => __( 'Failed to load events', 'nemtly-booking' ),
+                    'saveError'     => __( 'Failed to save event', 'nemtly-booking' ),
+                    'createError'   => __( 'Failed to create event', 'nemtly-booking' ),
+                    'validateError' => __( 'Please fill in all required fields', 'nemtly-booking' ),
+                ],
+            ]
+        );
+    }
+
+    /**
+     * Render the Event List page
+     *
+     * @since PBUKING_SINCE
+     */
+    public function render_event_list_page() {
+        ?>
+        <div id="nemtly-booking-create-event-app" style="margin-left: -20px;"></div>
+        <?php
+    }
+
+    /**
+     * Render the Bookings page - delegate to Booking_Module
+     *
+     * @since PBUKING_SINCE
+     */
+    public function render_bookings_page() {
+        if ( $this->booking_module ) {
+            $this->booking_module->render_bookings_page();
+        } else {
+            ?>
+            <div class="wrap">
+                <h1><?php esc_html_e( 'Bookings', 'nemtly-booking' ); ?></h1>
+                <p><?php esc_html_e( 'Booking module not available.', 'nemtly-booking' ); ?></p>
+            </div>
+            <?php
+        }
+    }
+
+    /**
+     * Render the Statistics page - delegate to Booking_Module
+     *
+     * @since PBUKING_SINCE
+     */
+    public function render_statistics_page() {
+        if ( $this->booking_module ) {
+            $this->booking_module->render_statistics_page();
+        } else {
+            ?>
+            <div class="wrap">
+                <h1><?php esc_html_e( 'Booking Statistics', 'nemtly-booking' ); ?></h1>
+                <p><?php esc_html_e( 'Booking module not available.', 'nemtly-booking' ); ?></p>
+            </div>
+            <?php
+        }
+    }
+
+    /**
+     * Enqueue settings app React scripts and styles
+     *
+     * @since PBUKING_SINCE
+     */
+    private function enqueue_settings_app_scripts() {
+        $asset_file = include NEMTLY_BOOKING_DIR . 'assets/js/settings-app.asset.php';
+
+        wp_enqueue_script(
+            'nemtly-settings-app',
+            NEMTLY_BOOKING_URL . 'assets/js/settings-app.js',
+            $asset_file['dependencies'],
+            $asset_file['version'],
+            true
+        );
+
+        wp_enqueue_style(
+            'nemtly-settings-app',
+            NEMTLY_BOOKING_URL . 'assets/css/settings-app.css',
+            [ 'wp-components' ],
+            $asset_file['version']
+        );
+
+        wp_enqueue_style(
+            'nemtly-settings-app-css',
+            NEMTLY_BOOKING_URL . 'assets/css/settings-app-css.css',
+            [ 'wp-components' ],
+            $asset_file['version']
+        );
+
+        // Localize script with REST API data
+        wp_localize_script(
+            'nemtly-settings-app',
+            'nemtlySettings',
+            [
+                'version'   => NEMTLY_BOOKING_VERSION,
+                'restUrl'   => rest_url( 'nemtly-booking/v1' ),
+                'nonce'     => wp_create_nonce( 'wp_rest' ),
+                'pluginUrl' => NEMTLY_BOOKING_URL,
+                'strings'   => [
+                    'saveError'   => __( 'Failed to save settings', 'nemtly-booking' ),
+                    'loadError'   => __( 'Failed to load settings', 'nemtly-booking' ),
+                    'deleteError' => __( 'Failed to delete template', 'nemtly-booking' ),
+                    'createError' => __( 'Failed to create template', 'nemtly-booking' ),
+                ],
+            ]
+        );
+    }
+
+    /**
+     * Render the Settings page
+     *
+     * @since PBUKING_SINCE
+     */
+    public function render_settings_page() {
+        ?>
+        <div id="nemtly-booking-settings-app" style="margin-left: -20px;"></div>
+        <?php
+    }
+
+    /**
+     * Render the main admin page
+     *
+     * @since PBUKING_SINCE
+     */
+    public function render_main_page() {
+        // Show the events list page directly
+        $this->render_events_page();
+    }
+
+    /**
+     * Render the Events page
+     *
+     * @since PBUKING_SINCE
+     */
+    public function render_events_page() {
+        ?>
+        <div id="nemtly-booking-create-event-app" style="margin-left: -20px;"></div>
+        <?php
+    }
+}
