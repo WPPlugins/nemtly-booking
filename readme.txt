@@ -4,7 +4,7 @@ Tags: booking, appointments, event calendar, appointment scheduling, booking cal
 Requires at least: 5.8
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 2.0.0
+Stable tag: 2.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -163,6 +163,23 @@ Yes. All strings use the `nemtly-booking` text domain and are translation-ready.
 4. Customers select available dates and time slots in real time from the booking calendar
 
 == Changelog ==
+
+= 2.0.1 23-03-2026 =
+* New: Interactive event calendar with month, week, day, and list views — multi-day event spanning and month navigation
+* New: Booking Calendar block and `[nemtly_booking_calendar]` shortcode for inline booking on any page
+* New: Nemtly Events block — a Query Loop variation for displaying events anywhere in the Block Editor
+* New: Availability recurrence patterns for slot-based events — recurring availability windows that generate automatically
+* New: Google Calendar two-way sync via OAuth2
+* New: Stripe Payment Element with webhook verification
+* New: Manual payment recording for offline payments
+* New: Price field for events
+* New: Timezone dropdown sourced from WordPress site settings
+* Improved: Frontend event filtering — faster and more accurate
+* Improved: Stripe webhook handling and payment status tracking
+* Fixed: Slot-based availability calculations returning incorrect results
+* Fixed: Booking time slots not persisting through checkout
+* Fixed: Frontend showing events that should not be visible
+* Fixed: Multi-day events rendering incorrectly across calendar cell boundaries
 
 = 2.0.0 – 2026-03-22 =
 * New: Interactive event calendar with month, week, day, and list views — multi-day event spanning and month navigation
