@@ -5,7 +5,7 @@
  * Main service for calculating and managing virtual recurring event instances
  *
  * @package NemtlyBooking
- * @since   PBUKING_SINCE
+ * @since   PBOOKING_SINCE
  */
 
 namespace NemtlyBooking\Services;
@@ -19,14 +19,14 @@ use WP_Query;
  *
  * Orchestrates recurrence calculations and virtual instance management
  *
- * @since PBUKING_SINCE
+ * @since PBOOKING_SINCE
  */
 class Recurrence_Calculator {
 
     /**
      * Get all event instances (master + virtual) for a date range
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $start_date Start date (Y-m-d).
      * @param string $end_date   End date (Y-m-d).
@@ -66,7 +66,7 @@ class Recurrence_Calculator {
     /**
      * Generate virtual instances for a master event
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param int    $master_event_id Master event post ID.
      * @param string $start_date      Start date (Y-m-d).
@@ -105,7 +105,7 @@ class Recurrence_Calculator {
     /**
      * Get a specific virtual instance
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $instance_id Virtual instance ID (master_id_date).
      *
@@ -146,7 +146,7 @@ class Recurrence_Calculator {
     /**
      * Create exception for a virtual instance
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $instance_id    Virtual instance ID.
      * @param array  $exception_data Exception data (status, title, etc.).
@@ -175,7 +175,7 @@ class Recurrence_Calculator {
     /**
      * Cancel a virtual instance
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $instance_id Virtual instance ID.
      *
@@ -188,7 +188,7 @@ class Recurrence_Calculator {
     /**
      * Get recurring master events
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param array $args Query arguments.
      *
@@ -223,7 +223,7 @@ class Recurrence_Calculator {
     /**
      * Get single (non-recurring) events in date range
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $start_date Start date (Y-m-d).
      * @param string $end_date   End date (Y-m-d).
@@ -300,7 +300,7 @@ class Recurrence_Calculator {
     /**
      * Check if a date is valid for a recurrence pattern
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param int    $master_event_id Master event ID.
      * @param string $date           Date to validate (Y-m-d).
@@ -326,7 +326,7 @@ class Recurrence_Calculator {
     /**
      * Sort instances by date
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param array $a First instance.
      * @param array $b Second instance.
@@ -343,7 +343,7 @@ class Recurrence_Calculator {
     /**
      * Get statistics for recurring events
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return array Statistics data.
      */

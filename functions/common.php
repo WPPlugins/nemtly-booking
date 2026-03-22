@@ -8,7 +8,7 @@
 /**
  * Get email settings with fallbacks
  *
- * @since PBUKING_SINCE
+ * @since PBOOKING_SINCE
  *
  * @return array Email settings array
  */

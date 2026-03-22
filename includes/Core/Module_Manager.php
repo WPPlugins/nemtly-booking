@@ -5,7 +5,7 @@
  * Manages module loading, dependencies, and initialization
  *
  * @package NemtlyBooking
- * @since   PBUKING_SINCE
+ * @since   PBOOKING_SINCE
  */
 
 namespace NemtlyBooking\Core;
@@ -15,7 +15,7 @@ use NemtlyBooking\Interfaces\Module_Interface;
 /**
  * Module Manager class
  *
- * @since PBUKING_SINCE
+ * @since PBOOKING_SINCE
  */
 class Module_Manager {
 
@@ -43,7 +43,7 @@ class Module_Manager {
     /**
      * Constructor
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param Container $container The dependency injection container.
      */
@@ -54,7 +54,7 @@ class Module_Manager {
     /**
      * Register a module
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param Module_Interface $module Module instance.
      */
@@ -66,7 +66,7 @@ class Module_Manager {
     /**
      * Initialize all registered modules
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      */
     public function initialize_modules() {
         // Sort modules by dependencies
@@ -82,7 +82,7 @@ class Module_Manager {
     /**
      * Initialize a single module
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param Module_Interface $module Module to initialize.
      */
@@ -111,7 +111,7 @@ class Module_Manager {
     /**
      * Sort modules by dependencies using topological sort
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return Module_Interface[] Sorted modules.
      */
@@ -130,7 +130,7 @@ class Module_Manager {
     /**
      * Visit a module for topological sorting
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param Module_Interface $module   Module to visit.
      * @param array            $visited  Already visited modules.
@@ -166,7 +166,7 @@ class Module_Manager {
     /**
      * Get all registered modules
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return Module_Interface[]
      */
@@ -177,7 +177,7 @@ class Module_Manager {
     /**
      * Get all initialized modules
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return Module_Interface[]
      */
@@ -188,7 +188,7 @@ class Module_Manager {
     /**
      * Get a specific module
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $module_name Module name.
      *
@@ -201,7 +201,7 @@ class Module_Manager {
     /**
      * Check if a module is registered
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $module_name Module name.
      *
@@ -214,7 +214,7 @@ class Module_Manager {
     /**
      * Check if a module is initialized
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $module_name Module name.
      *

@@ -6,7 +6,7 @@
  * Based on simplified RFC 5545 recurrence rules
  *
  * @package NemtlyBooking
- * @since   PBUKING_SINCE
+ * @since   PBOOKING_SINCE
  */
 
 namespace NemtlyBooking\Services;
@@ -21,7 +21,7 @@ use NemtlyBooking\Models\Virtual_Instance;
  *
  * Calculates virtual event instances from recurrence patterns
  *
- * @since PBUKING_SINCE
+ * @since PBOOKING_SINCE
  */
 class Recurrence_Rule {
 
@@ -61,7 +61,7 @@ class Recurrence_Rule {
     /**
      * Constructor
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param int    $master_event_id Master event post ID.
      * @param string $rule           Recurrence rule string.
@@ -76,7 +76,7 @@ class Recurrence_Rule {
     /**
      * Generate virtual instances for a date range
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $range_start Start of range (Y-m-d).
      * @param string $range_end   End of range (Y-m-d).
@@ -127,7 +127,7 @@ class Recurrence_Rule {
     /**
      * Parse recurrence rule string
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return array|WP_Error Parsed rule data or error.
      */
@@ -173,7 +173,7 @@ class Recurrence_Rule {
     /**
      * Calculate next occurrence based on rule
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param DateTime $current_date Current date.
      * @param array    $rule_data    Parsed rule data.
@@ -204,7 +204,7 @@ class Recurrence_Rule {
     /**
      * Fast-forward to range start for performance
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param DateTime $start_date  Event start date.
      * @param DateTime $range_start Range start date.
@@ -243,7 +243,7 @@ class Recurrence_Rule {
     /**
      * Generate unique instance ID
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param DateTime $date Instance date.
      *
@@ -256,7 +256,7 @@ class Recurrence_Rule {
     /**
      * Create rule from simple pattern
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $pattern Simple pattern (daily, weekly, monthly).
      * @param int    $count   Number of occurrences.
@@ -287,7 +287,7 @@ class Recurrence_Rule {
     /**
      * Get supported frequencies
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return array Supported frequencies.
      */

@@ -13,14 +13,14 @@ interface Module_Interface {
     /**
      * Initialize the module
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      */
     public function init();
 
     /**
      * Get module name
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return string Module name.
      */
@@ -29,7 +29,7 @@ interface Module_Interface {
     /**
      * Get module dependencies
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return array Array of module names this module depends on.
      */
@@ -38,7 +38,7 @@ interface Module_Interface {
     /**
      * Check if module is enabled
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return bool True if enabled, false otherwise.
      */

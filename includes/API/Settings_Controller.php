@@ -5,7 +5,7 @@
  * REST API controller for plugin settings and event types
  *
  * @package NemtlyBooking
- * @since   PBUKING_SINCE
+ * @since   PBOOKING_SINCE
  */
 
 namespace NemtlyBooking\API;
@@ -20,14 +20,14 @@ use WP_Error;
  *
  * Handles REST API endpoints for settings and event types
  *
- * @since PBUKING_SINCE
+ * @since PBOOKING_SINCE
  */
 class Settings_Controller extends Nemtly_API {
 
     /**
      * Constructor
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      */
     public function __construct() {
         parent::__construct(); // This sets the namespace
@@ -37,7 +37,7 @@ class Settings_Controller extends Nemtly_API {
     /**
      * Register REST API routes
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      */
     public function register_routes() {
         // Get all settings
@@ -101,7 +101,7 @@ class Settings_Controller extends Nemtly_API {
     /**
      * Get all settings
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param WP_REST_Request $request Request object.
      *
@@ -111,6 +111,10 @@ class Settings_Controller extends Nemtly_API {
         try {
             $settings_service = new \NemtlyBooking\Services\Settings_Service();
             $settings         = $settings_service->get_settings();
+
+            $settings['stripe_webhook_url'] = esc_url_raw(
+                add_query_arg( 'action', 'nemtly_stripe_payment_response', home_url( '/' ) )
+            );
 
             return new WP_REST_Response(
                 [
@@ -132,7 +136,7 @@ class Settings_Controller extends Nemtly_API {
     /**
      * Update settings
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param WP_REST_Request $request Request object.
      *
@@ -170,7 +174,7 @@ class Settings_Controller extends Nemtly_API {
     /**
      * Get event types
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param WP_REST_Request $request Request object.
      *
@@ -201,7 +205,7 @@ class Settings_Controller extends Nemtly_API {
     /**
      * Create custom template
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param WP_REST_Request $request Request object.
      *
@@ -240,7 +244,7 @@ class Settings_Controller extends Nemtly_API {
     /**
      * Delete custom template
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param WP_REST_Request $request Request object.
      *
@@ -278,7 +282,7 @@ class Settings_Controller extends Nemtly_API {
     /**
      * Check admin permissions
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return bool True if user has admin permissions, false otherwise.
      */
@@ -289,7 +293,7 @@ class Settings_Controller extends Nemtly_API {
     /**
      * Get settings schema for REST API
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return array Schema array.
      */
@@ -394,13 +398,33 @@ class Settings_Controller extends Nemtly_API {
                 'type'        => 'integer',
                 'required'    => false,
             ],
+            'accept_stripe'               => [
+                'description' => __( 'Accept Stripe payments', 'nemtly-booking' ),
+                'type'        => 'boolean',
+                'required'    => false,
+            ],
+            'accept_manual_payment'       => [
+                'description' => __( 'Accept manual/offline payments (e.g. bank transfer, cash)', 'nemtly-booking' ),
+                'type'        => 'boolean',
+                'required'    => false,
+            ],
+            'manual_payment_label'        => [
+                'description' => __( 'Label for manual payment option (e.g. Bank transfer / Invoice)', 'nemtly-booking' ),
+                'type'        => 'string',
+                'required'    => false,
+            ],
+            'manual_payment_instructions'  => [
+                'description' => __( 'Instructions shown to customer after choosing manual payment', 'nemtly-booking' ),
+                'type'        => 'string',
+                'required'    => false,
+            ],
         ];
     }
 
     /**
      * Get template schema for REST API
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return array Schema array.
      */

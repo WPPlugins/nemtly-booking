@@ -178,8 +178,6 @@ document.addEventListener('nemtlyBookingSuccess', (event) => {
     // - Show additional confirmation messages
     // - Redirect to a thank you page
     // - Update shopping cart or membership status
-
-    console.log('Booking successful:', booking, message);
 });
 
 // Example: Handle booking errors globally
@@ -190,8 +188,6 @@ document.addEventListener('nemtlyBookingError', (event) => {
     // - Send error reports to analytics
     // - Show custom error notifications
     // - Trigger support chat widgets
-
-    console.error('Booking error:', errorMessage);
 });
 
 /**

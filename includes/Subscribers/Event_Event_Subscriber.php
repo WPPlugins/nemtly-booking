@@ -5,7 +5,7 @@
  * Handles event-related events
  *
  * @package NemtlyBooking
- * @since   PBUKING_SINCE
+ * @since   PBOOKING_SINCE
  */
 
 namespace NemtlyBooking\Subscribers;
@@ -15,14 +15,14 @@ use NemtlyBooking\Interfaces\Event_Subscriber_Interface;
 /**
  * Event Event Subscriber class
  *
- * @since PBUKING_SINCE
+ * @since PBOOKING_SINCE
  */
 class Event_Event_Subscriber implements Event_Subscriber_Interface {
 
     /**
      * Get subscribed events
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return array Array of event names and their corresponding methods.
      */
@@ -39,16 +39,13 @@ class Event_Event_Subscriber implements Event_Subscriber_Interface {
     /**
      * Handle event created event
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param array $data Event data.
      *
      * @return array Modified event data.
      */
     public function on_event_created( $data ) {
-        // Log event creation
-        error_log( 'Event created: ' . wp_json_encode( $data ) );
-
         // Clear related caches
         if ( isset( $data['event_id'] ) ) {
             do_action( 'nemtly_booking_clear_event_cache', $data['event_id'] );
@@ -63,16 +60,13 @@ class Event_Event_Subscriber implements Event_Subscriber_Interface {
     /**
      * Handle event updated event
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param array $data Event data.
      *
      * @return array Modified event data.
      */
     public function on_event_updated( $data ) {
-        // Log event update
-        error_log( 'Event updated: ' . wp_json_encode( $data ) );
-
         // Clear related caches
         if ( isset( $data['event_id'] ) ) {
             do_action( 'nemtly_booking_clear_event_cache', $data['event_id'] );
@@ -94,16 +88,13 @@ class Event_Event_Subscriber implements Event_Subscriber_Interface {
     /**
      * Handle event deleted event
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param array $data Event data.
      *
      * @return array Modified event data.
      */
     public function on_event_deleted( $data ) {
-        // Log event deletion
-        error_log( 'Event deleted: ' . wp_json_encode( $data ) );
-
         // Clear related caches
         if ( isset( $data['event_id'] ) ) {
             do_action( 'nemtly_booking_clear_event_cache', $data['event_id'] );
@@ -123,16 +114,13 @@ class Event_Event_Subscriber implements Event_Subscriber_Interface {
     /**
      * Handle event published event
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param array $data Event data.
      *
      * @return array Modified event data.
      */
     public function on_event_published( $data ) {
-        // Log event publication
-        error_log( 'Event published: ' . wp_json_encode( $data ) );
-
         // Clear related caches
         if ( isset( $data['event_id'] ) ) {
             do_action( 'nemtly_booking_clear_event_cache', $data['event_id'] );
@@ -147,16 +135,13 @@ class Event_Event_Subscriber implements Event_Subscriber_Interface {
     /**
      * Handle event unpublished event
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param array $data Event data.
      *
      * @return array Modified event data.
      */
     public function on_event_unpublished( $data ) {
-        // Log event unpublication
-        error_log( 'Event unpublished: ' . wp_json_encode( $data ) );
-
         // Clear related caches
         if ( isset( $data['event_id'] ) ) {
             do_action( 'nemtly_booking_clear_event_cache', $data['event_id'] );

@@ -134,6 +134,20 @@ class Event {
      */
     private $buffer_time;
 
+    /**
+     * Event price
+     *
+     * @var float
+     */
+    private $price;
+
+    /**
+     * Managed featured image ID or URL
+     *
+     * @var string|int
+     */
+    private $featured_image;
+
 
 
     /**
@@ -179,6 +193,8 @@ class Event {
         $this->status             = ! empty( $args['status'] ) ? $args['status'] : 'draft';
         $this->event_type         = ! empty( $args['event_type'] ) ? $args['event_type'] : 'one-on-one';
         $this->buffer_time        = ! empty( $args['buffer_time'] ) ? (int) $args['buffer_time'] : 0;
+        $this->price              = ! empty( $args['price'] ) ? (float) $args['price'] : 0;
+        $this->featured_image     = ! empty( $args['featured_image'] ) ? $args['featured_image'] : '';
     }
 
     /**
@@ -496,6 +512,42 @@ class Event {
         $this->buffer_time = $buffer_time;
     }
 
+    /**
+     * Get the event price.
+     *
+     * @return float
+     */
+    public function get_price() {
+        return $this->price;
+    }
+
+    /**
+     * Set the event price.
+     *
+     * @param float $price The event price.
+     */
+    public function set_price( $price ) {
+        $this->price = $price;
+    }
+
+    /**
+     * Get the featured image.
+     *
+     * @return string|int
+     */
+    public function get_featured_image() {
+        return $this->featured_image;
+    }
+
+    /**
+     * Set the featured image.
+     *
+     * @param string|int $featured_image The featured image.
+     */
+    public function set_featured_image( $featured_image ) {
+        $this->featured_image = $featured_image;
+    }
+
 
 
     /**
@@ -551,7 +603,8 @@ class Event {
             'status'             => $this->status,
             'event_type'         => $this->event_type,
             'buffer_time'        => $this->buffer_time,
-
+            'price'              => $this->price,
+            'featured_image'     => $this->featured_image,
         ];
     }
 }

@@ -5,7 +5,7 @@
  * Interface for event service operations
  *
  * @package NemtlyBooking
- * @since   PBUKING_SINCE
+ * @since   PBOOKING_SINCE
  */
 
 namespace NemtlyBooking\Interfaces;
@@ -15,14 +15,14 @@ use NemtlyBooking\Models\Event;
 /**
  * Event Service Interface
  *
- * @since PBUKING_SINCE
+ * @since PBOOKING_SINCE
  */
 interface Event_Service_Interface extends Service_Interface {
 
     /**
      * Create a new event
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param array $data Event data.
      *
@@ -33,7 +33,7 @@ interface Event_Service_Interface extends Service_Interface {
     /**
      * Update an event
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param int   $event_id Event ID.
      * @param array $data     Updated data.
@@ -45,7 +45,7 @@ interface Event_Service_Interface extends Service_Interface {
     /**
      * Delete an event
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param int $event_id Event ID.
      *
@@ -56,7 +56,7 @@ interface Event_Service_Interface extends Service_Interface {
     /**
      * Get events with pagination
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param array $args Query arguments.
      *
@@ -67,7 +67,7 @@ interface Event_Service_Interface extends Service_Interface {
     /**
      * Get upcoming events
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param int   $limit Number of events to return.
      * @param array $args  Query arguments.
@@ -79,7 +79,7 @@ interface Event_Service_Interface extends Service_Interface {
     /**
      * Get events by date range
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $start_date Start date.
      * @param string $end_date    End date.
@@ -92,7 +92,7 @@ interface Event_Service_Interface extends Service_Interface {
     /**
      * Get event statistics
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return array Statistics data.
      */
@@ -101,7 +101,7 @@ interface Event_Service_Interface extends Service_Interface {
     /**
      * Validate event data
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param array $data Event data.
      *
@@ -112,7 +112,7 @@ interface Event_Service_Interface extends Service_Interface {
     /**
      * Duplicate an event
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param int $event_id Event ID to duplicate.
      *
@@ -123,7 +123,7 @@ interface Event_Service_Interface extends Service_Interface {
     /**
      * Get virtual instances for recurring events
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param int    $event_id   Event ID.
      * @param string $start_date Start date.

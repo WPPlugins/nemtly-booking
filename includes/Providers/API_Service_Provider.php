@@ -5,7 +5,7 @@
  * Registers API controllers in the container
  *
  * @package NemtlyBooking
- * @since   PBUKING_SINCE
+ * @since   PBOOKING_SINCE
  */
 
 namespace NemtlyBooking\Providers;
@@ -16,18 +16,20 @@ use NemtlyBooking\API\Events_Controller;
 use NemtlyBooking\API\Booking_Controller;
 use NemtlyBooking\API\Settings_Controller;
 use NemtlyBooking\API\Admin_Controller;
+use NemtlyBooking\API\Setup_Controller;
+use NemtlyBooking\API\Payment_Controller;
 
 /**
  * API Service Provider class
  *
- * @since PBUKING_SINCE
+ * @since PBOOKING_SINCE
  */
 class API_Service_Provider extends Service_Provider {
 
     /**
      * Register API controllers
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param Container $container The dependency injection container.
      */
@@ -64,6 +66,36 @@ class API_Service_Provider extends Service_Provider {
             }
         );
 
+        // Setup Controller
+        $container->register(
+            'setup_controller',
+            function () {
+                return new Setup_Controller();
+            }
+        );
+
+        // Payment Controller
+        $container->register(
+            'payment_controller',
+            function ( $container ) {
+                return new Payment_Controller(
+                    $container->get( 'payment_repository' ),
+                    $container->get( 'booking_repository' )
+                );
+            }
+        );
+
         $this->mark_registered();
+    }
+
+    /**
+     * Boot API controllers
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param Container $container The dependency injection container.
+     */
+    public function boot( Container $container ) {
+        // Boot any controllers that need initialization
     }
 }

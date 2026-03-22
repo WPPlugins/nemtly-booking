@@ -1,7 +1,7 @@
 /**
  * Events Display JavaScript
  *
- * @since PBUKING_SINCE
+ * @since PBOOKING_SINCE
  * @package Pulse_Booking
  */
 
@@ -16,7 +16,6 @@ function handleBookEvent(eventId) {
 
 function handlePageChange(page) {
     // Implement pagination logic here
-    console.log('Navigate to page:', page);
 }
 
 // Filter functionality
@@ -27,7 +26,6 @@ document.addEventListener('DOMContentLoaded', function() {
         button.addEventListener('click', function() {
             const filter = this.getAttribute('data-filter');
             // Implement filter logic here
-            console.log('Filter changed to:', filter);
         });
     });
 });

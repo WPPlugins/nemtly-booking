@@ -1,7 +1,7 @@
 /**
  * Admin Bookings Page JavaScript
  *
- * @since PBUKING_SINCE
+ * @since PBOOKING_SINCE
  * @package Nemtly_Booking
  */
 
@@ -149,4 +149,4 @@ jQuery(document).ready(function ($) {
     function hideLoading() {
         $('#nb-loading-overlay').hide();
     }
-}); 
+});

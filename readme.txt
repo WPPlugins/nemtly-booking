@@ -4,7 +4,7 @@ Tags: events, booking, appointments, scheduling, event calendar
 Requires at least: 5.8
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -17,25 +17,28 @@ A modern, fast event and appointment booking plugin. Create events, manage booki
 ### Key Features
 
 **Event Management**
+
 * Create and manage events with detailed information
 * Set event dates, times, and capacity limits
 * Customize event descriptions and settings
-* Manage recurring events and availability
+* Create recurring events
 
 **Booking System**
+
 * Seamless booking forms for users
 * Real-time availability checking
 * Booking confirmation and notifications
 
 **Admin Interface**
+
 * Intuitive event and booking management
-* Statistics and reporting tools
+* Basic booking statistics
 * User-friendly interface for non-technical users
 
 **Frontend Integration**
+
 * Shortcode support for easy embedding
-* Responsive design for all devices
-* Customizable booking forms
+
 * Seamless theme integration
 
 ### Perfect For
@@ -48,7 +51,6 @@ A modern, fast event and appointment booking plugin. Create events, manage booki
 
 ### Why Choose Nemtly Booking
 
-* **Responsive Design** - Works perfectly on desktop, tablet, and mobile
 * **Performance Optimized** - Fast loading and efficient resource usage
 * **SEO Friendly** - Clean URLs and proper meta tags
 * **Accessibility** - WCAG compliant for inclusive user experience
@@ -60,13 +62,9 @@ A modern, fast event and appointment booking plugin. Create events, manage booki
 3. **Embed Forms** - Use shortcodes to display booking forms
 4. **Start Booking** - Your users can now book appointments
 
-### Mobile Ready
-
-Nemtly Booking is fully responsive and works seamlessly across all devices. Whether your users are booking from desktop, tablet, or mobile, they'll have a smooth, intuitive experience.
-
 ### Customizable
 
-* Customize booking form fields
+
 * Adjust colors and styling to match your brand
 * Configure email notifications
 * Set up custom booking rules and availability
@@ -93,12 +91,50 @@ Nemtly Booking is fully responsive and works seamlessly across all devices. Whet
 3. Choose the ZIP file and click **Install Now**
 4. Activate the plugin
 
-### Post-Installation Setup
+### Configuration & Setup Guide
 
-1. Navigate to **Nemtly Booking** in your admin menu
-2. Create your first event
-3. Configure booking settings
-4. Add booking forms to your pages using shortcodes
+1. **General Setup**
+   * Navigate to **Nemtly Booking** in your admin menu
+   * Create your first Event and define dates/availability
+
+2. **Payment Gateway Setup (Stripe)**
+   * Go to **Nemtly Booking > Settings > Payments**
+   * Enable "Stripe" as your payment gateway
+   * Enter your **Publishable Key**, **Secret Key**, and **Webhook Secret** from your Stripe Dashboard
+   * Save changes to start accepting payments
+
+3. **Customer Dashboard Setup**
+   * Create a new WordPress Page (e.g., "My Bookings")
+   * Add the shortcode: `[nemtly_booking_dashboard]`
+   * Publish the page
+   * This page will allow your customers to view their booking history via a magic link login
+
+4. **Email Reminders Setup**
+   * Go to **Nemtly Booking > Settings > Emails**
+   * Enable "Automated Reminders"
+   * Configure the reminder timing (e.g., send 24 hours before event)
+   * Customize the reminder email template
+
+
+5. **Shortcodes Guide**
+
+   * **Event List**: `[nemtly_event_list]`
+     * Displays a list of upcoming events.
+     * Parameters:
+       * `limit`: Number of events to show (default: 12)
+       * `order`: Sort order "ASC" or "DESC" (default: ASC)
+       * `orderby`: Sort by "event_date", "title", or "created" (default: event_date)
+       * `show_filters`: Show/hide category filters (default: true)
+       * `show_pagination`: Show/hide pagination (default: true)
+
+   * **Booking Form**: `[nemtly_booking_form event_id="123"]`
+     * Displays the booking form for a specific event.
+     * Parameters:
+       * `event_id`: (Required) The ID of the event to book.
+
+   * **Customer Dashboard**: `[nemtly_booking_dashboard]`
+     * Displays the customer dashboard for viewing booking history.
+     * No parameters required.
 
 == Frequently Asked Questions ==
 
@@ -106,9 +142,6 @@ Nemtly Booking is fully responsive and works seamlessly across all devices. Whet
 
 WordPress 5.8 or higher and PHP 7.4 or higher. The plugin works with any properly coded WordPress theme.
 
-= Can I customize the booking form? =
-
-Yes! You can customize form fields, styling, and behavior through the admin settings.
 
 = Does it work with my theme? =
 
@@ -118,17 +151,6 @@ Absolutely. Nemtly Booking is designed to work with any properly coded WordPress
 
 Yes, you can create recurring events with flexible scheduling options.
 
-= Is it mobile-friendly? =
-
-Yes, the plugin is fully responsive and works perfectly on all devices.
-
-= Can I export booking data? =
-
-Yes, you can export booking data and reports through the admin interface.
-
-= Does it support multiple time zones? =
-
-Yes, the plugin handles time zones properly for global events.
 
 = Can I use it for free events? =
 
@@ -141,29 +163,29 @@ Yes, the plugin works for both free and paid events.
 
 == Changelog ==
 
+= 1.2.0 =
+* **New:** Stripe payment gateway (cha-ching! take payments without the hassle)
+* **New:** Gutenberg block for Events List (drag, drop, events anywhere)
+* **New:** Dedicated payment page in admin (all your money in one happy place)
+
+= 1.1.0 =
+* **New:** Magic Link Login (abracadabra, you're logged in)
+* **New:** Automated Email Reminders (so people actually show up)
+* **New:** Customer Dashboard (where the magic happens)
+* **New:** Shortcodes `[nemtly_event_list]`, `[nemtly_booking_form]` & `[nemtly_booking_dashboard]` (embed all the things!)
+* **Improved:** Event creation flow is now smoother than butter
+* **Fixed:** Various bugs that were squashed with a tiny digital hammer
+
 = 1.0.0 =
-* Initial release
+* Initial release (the beginning of something beautiful)
 * Event creation and management system
 * Booking system
 * Admin interface
-* Responsive frontend booking forms
-* Shortcode support for easy embedding
-* Email notification system
-* User-friendly interface design
-* Accessibility improvements
 
-== Upgrade Notice ==
-
-= 1.0.0 =
-Initial release with comprehensive event and booking management features.
 
 == Support ==
 
 * **Support Forum**: [WordPress.org Support](https://wordpress.org/support/plugin/nemtly-booking/)
-
-== Credits ==
-
-Built with ❤️ using WordPress and modern web technologies.
 
 == License ==
 

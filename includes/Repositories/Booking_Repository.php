@@ -10,7 +10,6 @@ namespace NemtlyBooking\Repositories;
 use NemtlyBooking\Models\Booking;
 
 class Booking_Repository {
-
     /**
      * Table name
      *
@@ -35,7 +34,6 @@ class Booking_Repository {
      */
     public function create( Booking $booking ) {
         global $wpdb;
-
         $result = $wpdb->insert(
             $this->table_name,
             [
@@ -69,11 +67,9 @@ class Booking_Repository {
                 '%s', // updated_at
             ]
         );
-
         if ( false === $result ) {
             return false;
         }
-
         return $this->find( $wpdb->insert_id );
     }
 
@@ -86,20 +82,17 @@ class Booking_Repository {
      */
     public function find( $id ) {
         global $wpdb;
-
         $result = $wpdb->get_row(
             $wpdb->prepare(
-            // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name is controlled by plugin, not user input
+                // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name is controlled by plugin, not user input
                 "SELECT * FROM {$this->table_name} WHERE id = %d",
                 $id
             ),
             ARRAY_A
         );
-
         if ( ! $result ) {
             return null;
         }
-
         return $this->map_to_booking( $result );
     }
 
@@ -112,20 +105,17 @@ class Booking_Repository {
      */
     public function find_by_uuid( $uuid ) {
         global $wpdb;
-
         $result = $wpdb->get_row(
             $wpdb->prepare(
-            // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name is controlled by plugin, not user input
+                // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name is controlled by plugin, not user input
                 "SELECT * FROM {$this->table_name} WHERE booking_uuid = %s",
                 $uuid
             ),
             ARRAY_A
         );
-
         if ( ! $result ) {
             return null;
         }
-
         return $this->map_to_booking( $result );
     }
 
@@ -138,9 +128,7 @@ class Booking_Repository {
      */
     public function update( Booking $booking ) {
         global $wpdb;
-
         $booking->touch(); // Update timestamp
-
         $result = $wpdb->update(
             $this->table_name,
             [
@@ -174,11 +162,9 @@ class Booking_Repository {
             ],
             [ '%d' ] // WHERE format
         );
-
         if ( false === $result ) {
             return false;
         }
-
         return $this->find( $booking->get_id() );
     }
 
@@ -191,13 +177,11 @@ class Booking_Repository {
      */
     public function delete( $id ) {
         global $wpdb;
-
         $result = $wpdb->delete(
             $this->table_name,
             [ 'id' => $id ],
             [ '%d' ]
         );
-
         return false !== $result && $result > 0;
     }
 
@@ -210,41 +194,35 @@ class Booking_Repository {
      */
     public function find_all( $args = [] ) {
         global $wpdb;
-
         $defaults = [
-            'per_page'  => 10,
-            'page'      => 1,
-            'orderby'   => 'created_at',
-            'order'     => 'DESC',
-            'status'    => '',
-            'event_id'  => 0,
-            'user_id'   => 0,
-            'search'    => '',
-            'date_from' => '',
-            'date_to'   => '',
+            'per_page'       => 10,
+            'page'           => 1,
+            'orderby'        => 'created_at',
+            'order'          => 'DESC',
+            'status'         => '',
+            'event_id'       => 0,
+            'user_id'        => 0,
+            'search'         => '',
+            'attendee_email' => '',
+            'date_from'      => '',
+            'date_to'        => '',
         ];
-
-        $args = wp_parse_args( $args, $defaults );
-
+        $args     = wp_parse_args( $args, $defaults );
         // Build WHERE clause
         $where_conditions = [];
         $where_values     = [];
-
         if ( ! empty( $args['status'] ) ) {
             $where_conditions[] = 'booking_status = %s';
             $where_values[]     = $args['status'];
         }
-
         if ( ! empty( $args['event_id'] ) ) {
             $where_conditions[] = 'event_id = %d';
             $where_values[]     = (int) $args['event_id'];
         }
-
         if ( ! empty( $args['user_id'] ) ) {
             $where_conditions[] = 'user_id = %d';
             $where_values[]     = (int) $args['user_id'];
         }
-
         // Search functionality
         if ( ! empty( $args['search'] ) ) {
             $search_term        = '%' . $wpdb->esc_like( $args['search'] ) . '%';
@@ -253,30 +231,28 @@ class Booking_Repository {
             $where_values[]     = $search_term;
             $where_values[]     = $search_term;
         }
-
+        if ( ! empty( $args['attendee_email'] ) ) {
+            $where_conditions[] = 'attendee_email = %s';
+            $where_values[]     = $args['attendee_email'];
+        }
         // Date range filtering
         if ( ! empty( $args['date_from'] ) ) {
             $where_conditions[] = 'booking_date >= %s';
             $where_values[]     = $args['date_from'];
         }
-
         if ( ! empty( $args['date_to'] ) ) {
             $where_conditions[] = 'booking_date <= %s';
             $where_values[]     = $args['date_to'];
         }
-
         // Build ORDER BY clause
         $allowed_orderby = [ 'id', 'created_at', 'updated_at', 'booking_date', 'attendee_name' ];
         $orderby         = in_array( $args['orderby'], $allowed_orderby, true ) ? $args['orderby'] : 'created_at';
         $order           = 'ASC' === strtoupper( $args['order'] ) ? 'ASC' : 'DESC';
-
         // Build LIMIT clause
         $limit  = absint( $args['per_page'] );
         $offset = ( absint( $args['page'] ) - 1 ) * $limit;
-
         // Construct the base query with proper preparation
         $where_clause = ! empty( $where_conditions ) ? 'WHERE ' . implode( ' AND ', $where_conditions ) : '';
-
         // Prepare the query with values - table name and column names are controlled by plugin
         if ( ! empty( $where_values ) ) {
             $results = $wpdb->get_results(
@@ -285,11 +261,9 @@ class Booking_Repository {
                     "SELECT id, event_id, user_id, booking_uuid, booking_status, attendee_name, attendee_email,
                             attendee_phone, booking_date, booking_start, booking_end, booking_meta, created_at, updated_at
                             FROM {$this->table_name} {$where_clause} " // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-                            . "ORDER BY {$orderby} {$order} " // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-                            . 'LIMIT %d OFFSET %d',
-                    $where_values,
-                    $limit,
-                    $offset
+                    . "ORDER BY {$orderby} {$order} " // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+                    . 'LIMIT %d OFFSET %d',
+                    array_merge( $where_values, [ $limit, $offset ] )
                 ),
                 ARRAY_A
             );
@@ -299,19 +273,17 @@ class Booking_Repository {
                     "SELECT id, event_id, user_id, booking_uuid, booking_status, attendee_name, attendee_email,
                             attendee_phone, booking_date, booking_start, booking_end, booking_meta, created_at, updated_at
                             FROM {$this->table_name} {$where_clause} " // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-                            . "ORDER BY {$orderby} {$order} " // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-                            . 'LIMIT %d OFFSET %d',
+                    . "ORDER BY {$orderby} {$order} " // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+                    . 'LIMIT %d OFFSET %d',
                     [ $limit, $offset ]
                 ),
                 ARRAY_A
             );
         }
-
         $bookings = [];
         foreach ( $results as $result ) {
             $bookings[] = $this->map_to_booking( $result );
         }
-
         return $bookings;
     }
 
@@ -324,21 +296,17 @@ class Booking_Repository {
      */
     public function find_by_event_id( $event_id ) {
         global $wpdb;
-
         $query = $wpdb->prepare(
-        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name is controlled by plugin, not user input
+            // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name is controlled by plugin, not user input
             "SELECT * FROM {$this->table_name} WHERE event_id = %d ORDER BY booking_date ASC",
             $event_id
         );
-
         // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Query is prepared above
-        $results = $wpdb->get_results( $query, ARRAY_A );
-
+        $results  = $wpdb->get_results( $query, ARRAY_A );
         $bookings = [];
         foreach ( $results as $result ) {
             $bookings[] = $this->map_to_booking( $result );
         }
-
         return $bookings;
     }
 
@@ -351,21 +319,17 @@ class Booking_Repository {
      */
     public function find_by_user_id( $user_id ) {
         global $wpdb;
-
         $query = $wpdb->prepare(
-        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name is controlled by plugin, not user input
+            // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name is controlled by plugin, not user input
             "SELECT * FROM {$this->table_name} WHERE user_id = %d ORDER BY booking_date DESC",
             $user_id
         );
-
         // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Query is prepared above
-        $results = $wpdb->get_results( $query, ARRAY_A );
-
+        $results  = $wpdb->get_results( $query, ARRAY_A );
         $bookings = [];
         foreach ( $results as $result ) {
             $bookings[] = $this->map_to_booking( $result );
         }
-
         return $bookings;
     }
 
@@ -379,22 +343,19 @@ class Booking_Repository {
      */
     public function find_by_date_range( $start_date, $end_date ) {
         global $wpdb;
-
         $results = $wpdb->get_results(
             $wpdb->prepare(
-            // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name is controlled by plugin, not user input
+                // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name is controlled by plugin, not user input
                 "SELECT * FROM {$this->table_name} WHERE booking_date BETWEEN %s AND %s ORDER BY booking_date ASC",
                 $start_date,
                 $end_date
             ),
             ARRAY_A
         );
-
         $bookings = [];
         foreach ( $results as $result ) {
             $bookings[] = $this->map_to_booking( $result );
         }
-
         return $bookings;
     }
 
@@ -407,10 +368,9 @@ class Booking_Repository {
      */
     public function count_bookings_for_event( $event_id ) {
         global $wpdb;
-
         return (int) $wpdb->get_var(
             $wpdb->prepare(
-            // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name is controlled by plugin, not user input
+                // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name is controlled by plugin, not user input
                 "SELECT COUNT(*) FROM {$this->table_name} WHERE event_id = %d AND booking_status IN ('pending', 'confirmed')",
                 $event_id
             )
@@ -426,25 +386,20 @@ class Booking_Repository {
      */
     public function count( $args = [] ) {
         global $wpdb;
-
         $where_conditions = [];
         $where_values     = [];
-
         if ( ! empty( $args['status'] ) ) {
             $where_conditions[] = 'booking_status = %s';
             $where_values[]     = $args['status'];
         }
-
         if ( ! empty( $args['event_id'] ) ) {
             $where_conditions[] = 'event_id = %d';
             $where_values[]     = (int) $args['event_id'];
         }
-
         if ( ! empty( $args['user_id'] ) ) {
             $where_conditions[] = 'user_id = %d';
             $where_values[]     = (int) $args['user_id'];
         }
-
         // Search functionality
         if ( ! empty( $args['search'] ) ) {
             $search_term        = '%' . $wpdb->esc_like( $args['search'] ) . '%';
@@ -453,20 +408,16 @@ class Booking_Repository {
             $where_values[]     = $search_term;
             $where_values[]     = $search_term;
         }
-
         // Date range filtering
         if ( ! empty( $args['date_from'] ) ) {
             $where_conditions[] = 'booking_date >= %s';
             $where_values[]     = $args['date_from'];
         }
-
         if ( ! empty( $args['date_to'] ) ) {
             $where_conditions[] = 'booking_date <= %s';
             $where_values[]     = $args['date_to'];
         }
-
         $where_clause = ! empty( $where_conditions ) ? 'WHERE ' . implode( ' AND ', $where_conditions ) : '';
-
         // Prepare the query with values - table name is controlled by plugin
         if ( ! empty( $where_values ) ) {
             return (int) $wpdb->get_var(
@@ -497,7 +448,6 @@ class Booking_Repository {
             $decoded_meta = json_decode( $result['booking_meta'], true );
             $booking_meta = is_array( $decoded_meta ) ? $decoded_meta : [];
         }
-
         return new Booking(
             [
                 'id'             => (int) $result['id'],
@@ -525,10 +475,8 @@ class Booking_Repository {
      */
     public function create_table() {
         global $wpdb;
-
         $charset_collate = $wpdb->get_charset_collate();
-
-        $sql = "CREATE TABLE IF NOT EXISTS {$this->table_name} (
+        $sql             = "CREATE TABLE IF NOT EXISTS {$this->table_name} (
             id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
             event_id BIGINT(20) UNSIGNED NOT NULL,
             user_id BIGINT(20) UNSIGNED NULL,
@@ -550,10 +498,8 @@ class Booking_Repository {
             KEY booking_status (booking_status),
             KEY booking_date (booking_date)
         ) {$charset_collate};";
-
         require_once ABSPATH . 'wp-admin/includes/upgrade.php';
         dbDelta( $sql );
-
         return $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $this->table_name ) ) === $this->table_name;
     }
 }

@@ -5,7 +5,7 @@
  * Abstract base class for all modules
  *
  * @package NemtlyBooking
- * @since   PBUKING_SINCE
+ * @since   PBOOKING_SINCE
  */
 
 namespace NemtlyBooking\Core;
@@ -15,7 +15,7 @@ use NemtlyBooking\Interfaces\Module_Interface;
 /**
  * Base Module class
  *
- * @since PBUKING_SINCE
+ * @since PBOOKING_SINCE
  */
 abstract class Module implements Module_Interface {
 
@@ -50,7 +50,7 @@ abstract class Module implements Module_Interface {
     /**
      * Constructor
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param Container $container The dependency injection container.
      */
@@ -61,14 +61,14 @@ abstract class Module implements Module_Interface {
     /**
      * Initialize the module
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      */
     abstract public function init();
 
     /**
      * Get module name
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return string Module name.
      */
@@ -79,7 +79,7 @@ abstract class Module implements Module_Interface {
     /**
      * Get module dependencies
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return array Array of module names this module depends on.
      */
@@ -90,7 +90,7 @@ abstract class Module implements Module_Interface {
     /**
      * Check if module is enabled
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return bool True if enabled, false otherwise.
      */
@@ -101,7 +101,7 @@ abstract class Module implements Module_Interface {
     /**
      * Set module enabled status
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param bool $enabled Whether module is enabled.
      */
@@ -112,7 +112,7 @@ abstract class Module implements Module_Interface {
     /**
      * Get container instance
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return Container
      */
@@ -123,7 +123,7 @@ abstract class Module implements Module_Interface {
     /**
      * Get a service from the container
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $service_name Service name.
      *
@@ -136,7 +136,7 @@ abstract class Module implements Module_Interface {
     /**
      * Register module hooks
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string   $hook_name Hook name.
      * @param callable $callback  Callback function.
@@ -150,7 +150,7 @@ abstract class Module implements Module_Interface {
     /**
      * Register module filter
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string   $filter_name Filter name.
      * @param callable $callback    Callback function.

@@ -3,7 +3,7 @@
  * Plugin Name: Nemtly Booking
  * Plugin URI: https://github.com/sapayth/nemtly-booking
  * Description: A modern event and appointment booking plugin for WordPress
- * Version: 1.0.0
+ * Version: 1.2.0
  * Author: Sapayth Hossain
  * Author URI: https://sapayth.com
  * Text Domain: nemtly-booking
@@ -22,13 +22,10 @@ if ( ! defined( 'WPINC' ) ) {
 }
 
 // Plugin constants
-define( 'NEMTLY_BOOKING_VERSION', '1.0.0' );
 define( 'NEMTLY_BOOKING_FILE', __FILE__ );
-define( 'NEMTLY_BOOKING_DIR', plugin_dir_path( __FILE__ ) );
-define( 'NEMTLY_BOOKING_URL', plugin_dir_url( __FILE__ ) );
 
 // Composer autoloader
-if ( ! file_exists( NEMTLY_BOOKING_DIR . 'vendor/autoload.php' ) ) {
+if ( ! file_exists( plugin_dir_path( __FILE__ ) . 'vendor/autoload.php' ) ) {
     // Composer dependencies not installed — show an admin notice so the site admin knows why
     add_action(
         'admin_notices',
@@ -47,10 +44,10 @@ if ( ! file_exists( NEMTLY_BOOKING_DIR . 'vendor/autoload.php' ) ) {
     return; // stop bootstrap until dependencies are installed
 }
 
-require_once NEMTLY_BOOKING_DIR . 'vendor/autoload.php';
+require_once plugin_dir_path( __FILE__ ) . 'vendor/autoload.php';
 
 // Load database constants
-require_once NEMTLY_BOOKING_DIR . 'includes/Core/DB_Constants.php';
+require_once plugin_dir_path( __FILE__ ) . 'includes/Core/DB_Constants.php';
 
 /**
  * Initialize the plugin

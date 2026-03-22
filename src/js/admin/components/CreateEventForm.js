@@ -52,7 +52,8 @@ const CreateEventForm = ({ onSave, onCancel }) => {
                         recurrence_end: '',
                         event_type: '',  // Empty string forces user to choose
                         buffer_time: 0,
-                        featured_image: ''
+                        featured_image: '',
+                        price: 0.00
                     }}
                 />
             </div>
@@ -60,4 +61,4 @@ const CreateEventForm = ({ onSave, onCancel }) => {
     );
 };
 
-export default CreateEventForm; 
+export default CreateEventForm;

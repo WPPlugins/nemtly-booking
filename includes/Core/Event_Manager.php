@@ -5,7 +5,7 @@
  * Enhanced with comprehensive observer pattern implementation
  *
  * @package NemtlyBooking
- * @since   PBUKING_SINCE
+ * @since   PBOOKING_SINCE
  */
 
 namespace NemtlyBooking\Core;
@@ -15,7 +15,7 @@ namespace NemtlyBooking\Core;
  *
  * Enhanced event manager with comprehensive observer pattern support
  *
- * @since PBUKING_SINCE
+ * @since PBOOKING_SINCE
  */
 class Event_Manager {
 
@@ -89,7 +89,7 @@ class Event_Manager {
     /**
      * Register event subscriber
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $subscriber_class Subscriber class name.
      * @param object $subscriber       Subscriber instance.
@@ -109,7 +109,7 @@ class Event_Manager {
     /**
      * Unregister event subscriber
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $subscriber_class Subscriber class name.
      */
@@ -132,7 +132,7 @@ class Event_Manager {
     /**
      * Add event middleware
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string   $event    Event name.
      * @param callable $middleware Middleware function.
@@ -146,7 +146,7 @@ class Event_Manager {
     /**
      * Remove event middleware
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string   $event      Event name.
      * @param callable $middleware Middleware function.
@@ -167,7 +167,7 @@ class Event_Manager {
     /**
      * Dispatch event with enhanced features
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $event Event name.
      * @param array  $data  Event data.
@@ -188,8 +188,7 @@ class Event_Manager {
                     try {
                         $data = call_user_func( $callback, $data );
                     } catch ( \Exception $e ) {
-                        // Log error but continue processing
-                        error_log( 'Event listener error: ' . $e->getMessage() );
+                        error_log( $e->getMessage() );
                     }
                 }
             }
@@ -201,7 +200,7 @@ class Event_Manager {
     /**
      * Apply middleware to event data
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $event Event name.
      * @param array  $data  Event data.
@@ -218,8 +217,7 @@ class Event_Manager {
                 try {
                     $data = call_user_func( $middleware, $data );
                 } catch ( \Exception $e ) {
-                    // Log error but continue processing
-                    error_log( 'Event middleware error: ' . $e->getMessage() );
+                    error_log( $e->getMessage() );
                 }
             }
         }
@@ -230,7 +228,7 @@ class Event_Manager {
     /**
      * Record event in history
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $event Event name.
      * @param array  $data  Event data.
@@ -251,7 +249,7 @@ class Event_Manager {
     /**
      * Get event history
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $event Optional event name to filter by.
      *
@@ -273,7 +271,7 @@ class Event_Manager {
     /**
      * Clear event history
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      */
     public function clear_event_history() {
         $this->event_history = [];
@@ -282,7 +280,7 @@ class Event_Manager {
     /**
      * Get all registered listeners
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return array All listeners.
      */
@@ -293,7 +291,7 @@ class Event_Manager {
     /**
      * Get listeners for specific event
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $event Event name.
      *
@@ -306,7 +304,7 @@ class Event_Manager {
     /**
      * Get all registered subscribers
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return array All subscribers.
      */
@@ -317,7 +315,7 @@ class Event_Manager {
     /**
      * Check if event has listeners
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $event Event name.
      *
@@ -330,7 +328,7 @@ class Event_Manager {
     /**
      * Get event statistics
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return array Event statistics.
      */
@@ -354,7 +352,7 @@ class Event_Manager {
     /**
      * Dispatch event asynchronously (for future implementation)
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $event Event name.
      * @param array  $data  Event data.
@@ -368,7 +366,7 @@ class Event_Manager {
     /**
      * Create event listener for WordPress hooks
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $wp_hook WordPress hook name.
      * @param string $event   Internal event name.
@@ -389,7 +387,7 @@ class Event_Manager {
     /**
      * Create event listener for WordPress filters
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $wp_filter WordPress filter name.
      * @param string $event     Internal event name.

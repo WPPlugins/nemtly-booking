@@ -43,14 +43,16 @@ class Shortcodes {
         );
 
         // Validate event ID
-        $event_id = absint( $atts['event_id'] );
+        $event_id = ! empty( $atts['event_id'] ) ? absint( $atts['event_id'] ) : 0;
+
+        // If no ID provided, try to get current post ID
         if ( ! $event_id ) {
-            return '<p class="nb-error">' . esc_html__( 'Error: Event ID is required for the booking form.', 'nemtly-booking' ) . '</p>';
+            $event_id = get_the_ID();
         }
 
         // Check if event exists
         if ( ! $this->event_exists( $event_id ) ) {
-            return '<p class="nb-error">' . esc_html__( 'Error: Event not found.', 'nemtly-booking' ) . '</p>';
+            return '';
         }
 
         // Enqueue scripts and styles
@@ -115,7 +117,7 @@ class Shortcodes {
 
         ob_start();
         ?>
-        <div class="nb-events-display <?php echo esc_attr( $css_class ); ?>" 
+        <div class="nb-events-display <?php echo esc_attr( $css_class ); ?>"
             data-limit="<?php echo esc_attr( $limit ); ?>"
             data-show-filters="<?php echo esc_attr( $show_filters ? 'true' : 'false' ); ?>"
             data-show-pagination="<?php echo esc_attr( $show_pagination ? 'true' : 'false' ); ?>">
@@ -196,17 +198,23 @@ class Shortcodes {
             // Enqueue built styles
             wp_enqueue_style(
                 'nemtly-booking-form-styles',
-                plugin_dir_url( dirname( __DIR__ ) ) . 'assets/css/booking-form-styles.css',
+                plugin_dir_url( dirname( __DIR__ ) ) . 'assets/css/booking-form.css',
                 [],
                 NEMTLY_BOOKING_VERSION
             );
 
             // Enqueue built scripts
+            $asset_path = plugin_dir_path( dirname( __DIR__ ) ) . 'assets/js/booking-form.asset.php';
+            $asset      = file_exists( $asset_path ) ? require $asset_path : [
+                'dependencies' => [ 'wp-element', 'wp-api-fetch', 'wp-i18n' ],
+                'version'      => NEMTLY_BOOKING_VERSION,
+            ];
+
             wp_enqueue_script(
                 'nemtly-booking-form',
                 plugin_dir_url( dirname( __DIR__ ) ) . 'assets/js/booking-form.js',
-                [ 'wp-element', 'wp-api-fetch', 'wp-i18n' ],
-                NEMTLY_BOOKING_VERSION,
+                $asset['dependencies'],
+                $asset['version'],
                 true
             );
 
@@ -262,11 +270,17 @@ class Shortcodes {
             );
 
             // Enqueue built scripts
+            $asset_path = plugin_dir_path( dirname( __DIR__ ) ) . 'assets/js/events-frontend.asset.php';
+            $asset      = file_exists( $asset_path ) ? require $asset_path : [
+                'dependencies' => [ 'wp-element', 'wp-api-fetch', 'wp-i18n' ],
+                'version'      => NEMTLY_BOOKING_VERSION,
+            ];
+
             wp_enqueue_script(
                 'nemtly-events-frontend',
                 plugin_dir_url( dirname( __DIR__ ) ) . 'assets/js/events-frontend.js',
-                [ 'wp-element', 'wp-api-fetch', 'wp-i18n' ],
-                NEMTLY_BOOKING_VERSION,
+                $asset['dependencies'],
+                $asset['version'],
                 true
             );
 

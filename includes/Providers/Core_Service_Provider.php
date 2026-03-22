@@ -5,7 +5,7 @@
  * Registers core services in the container
  *
  * @package NemtlyBooking
- * @since   PBUKING_SINCE
+ * @since   PBOOKING_SINCE
  */
 
 namespace NemtlyBooking\Providers;
@@ -18,14 +18,13 @@ use NemtlyBooking\Core\Shortcodes;
 /**
  * Core Service Provider class
  *
- * @since PBUKING_SINCE
+ * @since PBOOKING_SINCE
  */
 class Core_Service_Provider extends Service_Provider {
-
     /**
      * Register core services
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param Container $container The dependency injection container.
      */
@@ -41,7 +40,6 @@ class Core_Service_Provider extends Service_Provider {
                 return $instance;
             }
         );
-
         // Shortcodes
         $container->register(
             'shortcodes',
@@ -49,7 +47,23 @@ class Core_Service_Provider extends Service_Provider {
                 return new Shortcodes();
             }
         );
-
+        // Token Service
+        $container->register(
+            'token_service',
+            function () {
+                return new \NemtlyBooking\Services\Token_Service();
+            }
+        );
+        // Dashboard Shortcode
+        $container->register(
+            'dashboard_shortcode',
+            function ( $c ) {
+                return new \NemtlyBooking\Shortcodes\Dashboard_Shortcode(
+                    $c->get( 'token_service' ),
+                    $c->get( 'booking_repository' )
+                );
+            }
+        );
         $this->mark_registered();
     }
 }

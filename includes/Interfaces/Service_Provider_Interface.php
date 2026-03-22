@@ -5,7 +5,7 @@
  * Interface for service providers that register services in the container
  *
  * @package NemtlyBooking
- * @since   PBUKING_SINCE
+ * @since   PBOOKING_SINCE
  */
 
 namespace NemtlyBooking\Interfaces;
@@ -15,14 +15,14 @@ use NemtlyBooking\Core\Container;
 /**
  * Service Provider Interface
  *
- * @since PBUKING_SINCE
+ * @since PBOOKING_SINCE
  */
 interface Service_Provider_Interface {
 
     /**
      * Register services in the container
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param Container $container The dependency injection container.
      */
@@ -31,7 +31,7 @@ interface Service_Provider_Interface {
     /**
      * Boot services after registration
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param Container $container The dependency injection container.
      */

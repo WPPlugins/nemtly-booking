@@ -5,7 +5,7 @@
  * Manages service providers and their registration
  *
  * @package NemtlyBooking
- * @since   PBUKING_SINCE
+ * @since   PBOOKING_SINCE
  */
 
 namespace NemtlyBooking\Core;
@@ -15,7 +15,7 @@ use NemtlyBooking\Interfaces\Service_Provider_Interface;
 /**
  * Service Provider Manager class
  *
- * @since PBUKING_SINCE
+ * @since PBOOKING_SINCE
  */
 class Service_Provider_Manager {
 
@@ -43,7 +43,7 @@ class Service_Provider_Manager {
     /**
      * Constructor
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param Container $container The dependency injection container.
      */
@@ -54,7 +54,7 @@ class Service_Provider_Manager {
     /**
      * Register a service provider
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param Service_Provider_Interface $provider Service provider instance.
      */
@@ -72,7 +72,7 @@ class Service_Provider_Manager {
     /**
      * Boot all registered service providers
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      */
     public function boot() {
         foreach ( $this->providers as $provider ) {
@@ -86,7 +86,7 @@ class Service_Provider_Manager {
     /**
      * Get all registered providers
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return Service_Provider_Interface[]
      */
@@ -97,7 +97,7 @@ class Service_Provider_Manager {
     /**
      * Get all booted providers
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return Service_Provider_Interface[]
      */
@@ -108,7 +108,7 @@ class Service_Provider_Manager {
     /**
      * Check if a provider is registered
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $provider_class Provider class name.
      *
@@ -121,7 +121,7 @@ class Service_Provider_Manager {
     /**
      * Check if a provider is booted
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $provider_class Provider class name.
      *

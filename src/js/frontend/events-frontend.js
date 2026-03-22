@@ -23,7 +23,14 @@ import '../../css/events-frontend.css';
 /**
  * Filter Buttons Component
  */
+import BookingModal from '../components/BookingModal';
+
+/**
+ * Filter Buttons Component
+ * ... (unchanged)
+ */
 const FilterButtons = ({ activeFilter, onFilterChange }) => {
+    // ... (unchanged)
     const filters = [
         {
             key: 'all',
@@ -110,6 +117,10 @@ const EventsDisplay = ({
     const [totalPages, setTotalPages] = useState(1);
     const [activeFilter, setActiveFilter] = useState('all');
 
+    // Modal state
+    const [selectedEvent, setSelectedEvent] = useState(null);
+    const [isModalOpen, setIsModalOpen] = useState(false);
+
     // Load events with current filter and page
     const loadEvents = async (filter = activeFilter, page = 1) => {
         setLoading(true);
@@ -136,7 +147,6 @@ const EventsDisplay = ({
                 setCurrentPage(data.data.pagination.current_page);
             }
         } catch (error) {
-            console.error('Error loading events:', error);
         } finally {
             setLoading(false);
         }
@@ -164,14 +174,15 @@ const EventsDisplay = ({
     };
 
     // Handle book event
-    const handleBookEvent = (eventId, eventSlug) => {
-        // Navigate to dedicated booking page
-        if (eventSlug) {
-            window.location.href = `/book-event/${eventSlug}`;
-        } else {
-            // Fallback to event ID (less ideal but functional)
-            window.location.href = `/book-event/${eventId}`;
-        }
+    const handleBookEvent = (event) => {
+        setSelectedEvent(event);
+        setIsModalOpen(true);
+    };
+
+    // Close modal
+    const handleCloseModal = () => {
+        setIsModalOpen(false);
+        setTimeout(() => setSelectedEvent(null), 300); // Clear after animation
     };
 
     // Initialize on mount
@@ -294,7 +305,7 @@ const EventsDisplay = ({
                                             <li>
                                                 <button
                                                     className="nb-inline-flex nb-items-center nb-gap-2 nb-px-4 nb-py-2.5 nb-bg-emerald-500 nb-text-white nb-rounded-lg nb-font-medium nb-text-sm hover:nb-bg-emerald-600 focus:nb-outline-none focus:nb-ring-2 focus:nb-ring-emerald-500 focus:nb-ring-offset-2 nb-transition-all nb-duration-200 nb-shadow-sm hover:nb-shadow-md"
-                                                    onClick={() => handleBookEvent(event.id, event.slug)}
+                                                    onClick={() => handleBookEvent(event)}
                                                     data-event-id={event.id}
                                                 >
                                                     <svg className="nb-w-4 nb-h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -320,6 +331,13 @@ const EventsDisplay = ({
                     onPageChange={handlePageChange}
                 />
             )}
+
+            {/* Booking Modal */}
+            <BookingModal
+                isOpen={isModalOpen}
+                onClose={handleCloseModal}
+                event={selectedEvent}
+            />
         </div>
     );
 };
@@ -379,11 +397,10 @@ const Pagination = ({ currentPage, totalPages, onPageChange }) => {
             {pages.map(page => (
                 <button
                     key={page}
-                    className={`nb-px-3 nb-py-2.5 nb-rounded-lg nb-border nb-font-medium nb-transition-all nb-duration-200 nb-shadow-sm focus:nb-outline-none focus:nb-ring-2 focus:nb-ring-slate-500 focus:nb-ring-offset-2 ${
-                        page === currentPage 
-                            ? 'nb-bg-slate-600 nb-text-white nb-border-slate-600 nb-shadow-md' 
+                    className={`nb-px-3 nb-py-2.5 nb-rounded-lg nb-border nb-font-medium nb-transition-all nb-duration-200 nb-shadow-sm focus:nb-outline-none focus:nb-ring-2 focus:nb-ring-slate-500 focus:nb-ring-offset-2 ${page === currentPage
+                            ? 'nb-bg-slate-600 nb-text-white nb-border-slate-600 nb-shadow-md'
                             : 'nb-border-slate-200 nb-bg-white nb-text-slate-700 hover:nb-bg-slate-50 hover:nb-border-slate-300'
-                    }`}
+                        }`}
                     onClick={() => onPageChange(page)}
                     aria-current={page === currentPage ? 'page' : undefined}
                 >

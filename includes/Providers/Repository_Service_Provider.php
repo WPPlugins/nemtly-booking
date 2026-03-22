@@ -5,7 +5,7 @@
  * Registers repository services in the container
  *
  * @package NemtlyBooking
- * @since   PBUKING_SINCE
+ * @since   PBOOKING_SINCE
  */
 
 namespace NemtlyBooking\Providers;
@@ -19,14 +19,14 @@ use NemtlyBooking\Repositories\User_Repository;
 /**
  * Repository Service Provider class
  *
- * @since PBUKING_SINCE
+ * @since PBOOKING_SINCE
  */
 class Repository_Service_Provider extends Service_Provider {
 
     /**
      * Register repository services
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param Container $container The dependency injection container.
      */

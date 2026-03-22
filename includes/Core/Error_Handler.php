@@ -5,7 +5,7 @@
  * Centralized error handling for the plugin
  *
  * @package NemtlyBooking
- * @since   PBUKING_SINCE
+ * @since   PBOOKING_SINCE
  */
 
 namespace NemtlyBooking\Core;
@@ -20,14 +20,14 @@ use WP_REST_Response;
 /**
  * Error Handler class
  *
- * @since PBUKING_SINCE
+ * @since PBOOKING_SINCE
  */
 class Error_Handler {
 
     /**
      * Handle exceptions and convert to appropriate responses
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param \Exception $exception Exception to handle.
      * @param string     $context   Error context (api, admin, frontend).
@@ -54,7 +54,7 @@ class Error_Handler {
     /**
      * Handle API exceptions
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param \Exception $exception Exception to handle.
      *
@@ -79,7 +79,7 @@ class Error_Handler {
     /**
      * Handle admin exceptions
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param \Exception $exception Exception to handle.
      *
@@ -122,7 +122,7 @@ class Error_Handler {
     /**
      * Handle frontend exceptions
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param \Exception $exception Exception to handle.
      *
@@ -148,7 +148,7 @@ class Error_Handler {
     /**
      * Handle generic exceptions
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param \Exception $exception Exception to handle.
      *
@@ -171,7 +171,7 @@ class Error_Handler {
     /**
      * Log exception
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param \Exception $exception Exception to log.
      */
@@ -187,16 +187,12 @@ class Error_Handler {
             $log_data['error_code'] = $exception->get_error_code();
             $log_data['error_data'] = $exception->get_error_data();
         }
-
-        if ( defined( 'DEBUG_LOG' ) && DEBUG_LOG ) {
-            error_log( 'Nemtly Booking Exception: ' . wp_json_encode( $log_data ) );
-        }
     }
 
     /**
      * Create validation exception
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $message           Error message.
      * @param array  $validation_errors Validation errors.
@@ -210,7 +206,7 @@ class Error_Handler {
     /**
      * Create repository exception
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $message   Error message.
      * @param string $error_code Error code.
@@ -225,7 +221,7 @@ class Error_Handler {
     /**
      * Create service exception
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $message   Error message.
      * @param string $error_code Error code.
@@ -240,7 +236,7 @@ class Error_Handler {
     /**
      * Handle WordPress errors
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param WP_Error $wp_error WordPress error object.
      * @param string   $context  Error context.
@@ -248,9 +244,6 @@ class Error_Handler {
      * @return WP_Error|WP_REST_Response|string Error response.
      */
     public static function handle_wp_error( WP_Error $wp_error, $context = 'api' ) {
-        // Log the error
-        error_log( 'Nemtly Booking WP_Error: ' . $wp_error->get_error_message() );
-
         switch ( $context ) {
             case 'api':
                 return $wp_error;
@@ -273,7 +266,7 @@ class Error_Handler {
     /**
      * Check if error is recoverable
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param \Exception $exception Exception to check.
      *
@@ -298,7 +291,7 @@ class Error_Handler {
     /**
      * Get user-friendly error message
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param \Exception $exception Exception to get message for.
      *

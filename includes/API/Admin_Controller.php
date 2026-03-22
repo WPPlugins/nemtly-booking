@@ -5,7 +5,7 @@
  * REST API controller for admin-specific endpoints and dashboard data
  *
  * @package NemtlyBooking
- * @since   PBUKING_SINCE
+ * @since   PBOOKING_SINCE
  */
 
 namespace NemtlyBooking\API;
@@ -20,7 +20,7 @@ use WP_Error;
  *
  * Handles REST API endpoints for admin dashboard, settings, and analytics
  *
- * @since PBUKING_SINCE
+ * @since PBOOKING_SINCE
  */
 class Admin_Controller extends Nemtly_API {
 
@@ -41,7 +41,7 @@ class Admin_Controller extends Nemtly_API {
     /**
      * Constructor
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param Container $container Dependency injection container.
      */
@@ -53,7 +53,7 @@ class Admin_Controller extends Nemtly_API {
     /**
      * Register the routes for admin endpoints
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      */
     public function register_routes() {
         // Dashboard data endpoint
@@ -163,7 +163,7 @@ class Admin_Controller extends Nemtly_API {
     /**
      * Get dashboard data
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param WP_REST_Request $request Full details about the request.
      *
@@ -215,7 +215,7 @@ class Admin_Controller extends Nemtly_API {
     /**
      * Get analytics data
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param WP_REST_Request $request Full details about the request.
      *
@@ -251,7 +251,7 @@ class Admin_Controller extends Nemtly_API {
     /**
      * Get settings
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param WP_REST_Request $request Full details about the request.
      *
@@ -280,7 +280,7 @@ class Admin_Controller extends Nemtly_API {
     /**
      * Update settings
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param WP_REST_Request $request Full details about the request.
      *
@@ -315,7 +315,7 @@ class Admin_Controller extends Nemtly_API {
     /**
      * Get system status
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param WP_REST_Request $request Full details about the request.
      *
@@ -355,7 +355,7 @@ class Admin_Controller extends Nemtly_API {
     /**
      * Export data
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param WP_REST_Request $request Full details about the request.
      *
@@ -396,7 +396,7 @@ class Admin_Controller extends Nemtly_API {
     /**
      * Check admin permissions
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return bool True if user has admin permissions, false otherwise.
      */
@@ -407,7 +407,7 @@ class Admin_Controller extends Nemtly_API {
     /**
      * Get settings arguments for validation
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return array Settings arguments.
      */
@@ -453,7 +453,7 @@ class Admin_Controller extends Nemtly_API {
     /**
      * Get total events count
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return int Total events count.
      */
@@ -472,7 +472,7 @@ class Admin_Controller extends Nemtly_API {
     /**
      * Get total bookings count
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return int Total bookings count.
      */
@@ -486,7 +486,7 @@ class Admin_Controller extends Nemtly_API {
     /**
      * Get pending bookings count
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return int Pending bookings count.
      */
@@ -500,7 +500,7 @@ class Admin_Controller extends Nemtly_API {
     /**
      * Get confirmed bookings count
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return int Confirmed bookings count.
      */
@@ -514,7 +514,7 @@ class Admin_Controller extends Nemtly_API {
     /**
      * Get cancelled bookings count
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return int Cancelled bookings count.
      */
@@ -528,7 +528,7 @@ class Admin_Controller extends Nemtly_API {
     /**
      * Get recent activity
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return array Recent activity data.
      */
@@ -540,7 +540,7 @@ class Admin_Controller extends Nemtly_API {
     /**
      * Get upcoming events
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return array Upcoming events data.
      */
@@ -552,7 +552,7 @@ class Admin_Controller extends Nemtly_API {
     /**
      * Get booking trends
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return array Booking trends data.
      */
@@ -564,7 +564,7 @@ class Admin_Controller extends Nemtly_API {
     /**
      * Get booking analytics
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $period Analytics period.
      *
@@ -578,7 +578,7 @@ class Admin_Controller extends Nemtly_API {
     /**
      * Get event analytics
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $period Analytics period.
      *
@@ -592,7 +592,7 @@ class Admin_Controller extends Nemtly_API {
     /**
      * Get revenue analytics
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $period Analytics period.
      *
@@ -606,7 +606,7 @@ class Admin_Controller extends Nemtly_API {
     /**
      * Get popular events
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $period Analytics period.
      *
@@ -620,7 +620,7 @@ class Admin_Controller extends Nemtly_API {
     /**
      * Get booking sources
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $period Analytics period.
      *
@@ -634,7 +634,7 @@ class Admin_Controller extends Nemtly_API {
     /**
      * Get database version
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return string Database version.
      */
@@ -647,7 +647,7 @@ class Admin_Controller extends Nemtly_API {
     /**
      * Get active plugins
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return array Active plugins list.
      */
@@ -662,7 +662,7 @@ class Admin_Controller extends Nemtly_API {
     /**
      * Check database tables
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return array Database tables status.
      */
@@ -679,7 +679,7 @@ class Admin_Controller extends Nemtly_API {
     /**
      * Prepare export data
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $type Data type to export.
      * @param string $date_from Start date.
@@ -695,7 +695,7 @@ class Admin_Controller extends Nemtly_API {
     /**
      * Generate export filename
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $type Data type.
      * @param string $format Export format.
@@ -710,7 +710,7 @@ class Admin_Controller extends Nemtly_API {
     /**
      * Export CSV data
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param array  $data Export data.
      * @param string $filename Filename.
@@ -722,7 +722,7 @@ class Admin_Controller extends Nemtly_API {
     /**
      * Export JSON data
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param array  $data Export data.
      * @param string $filename Filename.

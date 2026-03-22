@@ -5,7 +5,7 @@
  * Interface for notification service operations
  *
  * @package NemtlyBooking
- * @since   PBUKING_SINCE
+ * @since   PBOOKING_SINCE
  */
 
 namespace NemtlyBooking\Interfaces;
@@ -13,14 +13,14 @@ namespace NemtlyBooking\Interfaces;
 /**
  * Notification Service Interface
  *
- * @since PBUKING_SINCE
+ * @since PBOOKING_SINCE
  */
 interface Notification_Service_Interface extends Service_Interface {
 
     /**
      * Send booking confirmation notification
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param array $data Booking data.
      *
@@ -31,7 +31,7 @@ interface Notification_Service_Interface extends Service_Interface {
     /**
      * Send booking status change notification
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param array $data Status change data.
      *
@@ -42,7 +42,7 @@ interface Notification_Service_Interface extends Service_Interface {
     /**
      * Send booking cancellation notification
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param array $data Cancellation data.
      *
@@ -53,7 +53,7 @@ interface Notification_Service_Interface extends Service_Interface {
     /**
      * Send reminder notification
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param array $data Reminder data.
      *
@@ -64,7 +64,7 @@ interface Notification_Service_Interface extends Service_Interface {
     /**
      * Send admin notification
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $type Notification type.
      * @param mixed  $data Notification data.
@@ -76,7 +76,7 @@ interface Notification_Service_Interface extends Service_Interface {
     /**
      * Get email settings
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return array Email settings.
      */
@@ -85,7 +85,7 @@ interface Notification_Service_Interface extends Service_Interface {
     /**
      * Check if notifications are enabled
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return bool True if enabled, false otherwise.
      */
@@ -94,7 +94,7 @@ interface Notification_Service_Interface extends Service_Interface {
     /**
      * Process custom template
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $template Template string.
      * @param array  $data    Template data.

@@ -16,9 +16,6 @@ class URL_Rewrite {
         add_action( 'init', [ $this, 'add_booking_rewrite_rules' ] );
         add_filter( 'query_vars', [ $this, 'add_booking_query_vars' ] );
         add_filter( 'template_include', [ $this, 'load_booking_template' ] );
-
-        // Flush rewrite rules on plugin activation
-        register_activation_hook( NEMTLY_BOOKING_FILE, [ $this, 'flush_rewrite_rules' ] );
     }
 
     /**

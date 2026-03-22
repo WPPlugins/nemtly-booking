@@ -5,7 +5,7 @@
  * Base interface for all service classes
  *
  * @package NemtlyBooking
- * @since   PBUKING_SINCE
+ * @since   PBOOKING_SINCE
  */
 
 namespace NemtlyBooking\Interfaces;
@@ -13,21 +13,21 @@ namespace NemtlyBooking\Interfaces;
 /**
  * Service Interface
  *
- * @since PBUKING_SINCE
+ * @since PBOOKING_SINCE
  */
 interface Service_Interface {
 
     /**
      * Initialize the service
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      */
     public function init();
 
     /**
      * Get service name
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return string Service name.
      */
@@ -36,7 +36,7 @@ interface Service_Interface {
     /**
      * Check if service is available
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return bool True if available, false otherwise.
      */

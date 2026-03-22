@@ -2,7 +2,7 @@
 /**
  * Admin Bookings Management Page Template
  *
- * @since   PBUKING_SINCE
+ * @since   PBOOKING_SINCE
  * @package Pulse_Booking
  *
  * @var array $bookings    Array of booking objects

@@ -4,7 +4,7 @@
  *
  * Represents a calculated recurring event instance
  *
- * @since   PBUKING_SINCE
+ * @since   PBOOKING_SINCE
  * @package Nemtly_Booking
  */
 
@@ -17,7 +17,7 @@ use NemtlyBooking\Core\Event_Creator;
  *
  * Represents a recurring event instance calculated from master event
  *
- * @since PBUKING_SINCE
+ * @since PBOOKING_SINCE
  */
 class Virtual_Instance {
 
@@ -59,7 +59,7 @@ class Virtual_Instance {
     /**
      * Constructor
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $instance_id     Virtual instance ID.
      * @param int    $master_event_id Master event post ID.
@@ -74,7 +74,7 @@ class Virtual_Instance {
     /**
      * Get instance data as array (API-ready format)
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return array Instance data.
      */
@@ -118,7 +118,7 @@ class Virtual_Instance {
     /**
      * Get master event data
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return array Master event data.
      */
@@ -133,7 +133,7 @@ class Virtual_Instance {
     /**
      * Load master event data from database
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return array Master event data.
      */
@@ -162,7 +162,7 @@ class Virtual_Instance {
     /**
      * Get instance title with date
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return string Instance title.
      */
@@ -184,7 +184,7 @@ class Virtual_Instance {
     /**
      * Get instance status (handles exceptions)
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return string Instance status.
      */
@@ -202,7 +202,7 @@ class Virtual_Instance {
     /**
      * Check if this instance has exceptions
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return bool True if has exceptions.
      */
@@ -215,7 +215,7 @@ class Virtual_Instance {
     /**
      * Get exception data for this instance
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return array|null Exception data or null.
      */
@@ -231,7 +231,7 @@ class Virtual_Instance {
     /**
      * Check if instance is cancelled
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return bool True if cancelled.
      */
@@ -242,7 +242,7 @@ class Virtual_Instance {
     /**
      * Get booking count for this instance
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return int Booking count.
      */
@@ -255,7 +255,7 @@ class Virtual_Instance {
     /**
      * Check if instance is full
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return bool True if full.
      */
@@ -272,7 +272,7 @@ class Virtual_Instance {
     /**
      * Get DateTime object for this instance
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return \DateTime Instance datetime.
      */
@@ -286,7 +286,7 @@ class Virtual_Instance {
     /**
      * Convert instance to REST API response format
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return array REST API formatted data.
      */
@@ -297,7 +297,7 @@ class Virtual_Instance {
     /**
      * Static method to create instance from master event and date
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param int    $master_event_id Master event ID.
      * @param string $date            Instance date (Y-m-d).

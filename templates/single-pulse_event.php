@@ -238,22 +238,7 @@ if ( file_exists( get_template_directory() . '/header.php' ) ) {
                         </div>
                     </div>
 
-                    <!-- Booking Form Sidebar -->
-                    <div class="lg:nb-col-span-1">
-                        <!-- Booking Form Container -->
-                        <div id="nb-booking-form-container"
-                            data-event-id="<?php echo esc_attr( $nemtly_booking_event_id ); ?>"
-                            data-event-title="<?php echo esc_attr( get_the_title() ); ?>"
-                            data-event-date="<?php echo esc_attr( $nemtly_booking_event_date ); ?>"
-                            data-event-time="<?php echo esc_attr( $nemtly_booking_event_time ); ?>"
-                            data-location="<?php echo esc_attr( $nemtly_booking_location ); ?>">
-                            <!-- Booking form will be loaded here via JavaScript -->
-                            <div class="nb-text-center nb-py-8 nb-text-gray-500">
-                                <div class="nb-animate-spin nb-rounded-full nb-h-8 nb-w-8 nb-border-b-2 nb-border-gray-900 nb-mx-auto"></div>
-                                <p class="nb-mt-2"><?php esc_html_e( 'Loading booking form...', 'nemtly-booking' ); ?></p>
-                            </div>
-                        </div>
-                    </div>
+                    <!-- Sidebar content removed to restrict form to shortcode usage -->
                 </div>
             </div>
         </article>

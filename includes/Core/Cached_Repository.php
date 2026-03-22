@@ -5,7 +5,7 @@
  * Base repository class with caching capabilities
  *
  * @package NemtlyBooking
- * @since   PBUKING_SINCE
+ * @since   PBOOKING_SINCE
  */
 
 namespace NemtlyBooking\Core;
@@ -15,7 +15,7 @@ use NemtlyBooking\Interfaces\Repository_Interface;
 /**
  * Cached Repository class
  *
- * @since PBUKING_SINCE
+ * @since PBOOKING_SINCE
  */
 abstract class Cached_Repository implements Repository_Interface {
 
@@ -36,7 +36,7 @@ abstract class Cached_Repository implements Repository_Interface {
     /**
      * Constructor
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $cache_group     Cache group.
      * @param int    $cache_expiration Cache expiration in seconds.
@@ -49,7 +49,7 @@ abstract class Cached_Repository implements Repository_Interface {
     /**
      * Get cached data or execute callback
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string   $key      Cache key.
      * @param callable $callback Callback to execute if not cached.
@@ -72,7 +72,7 @@ abstract class Cached_Repository implements Repository_Interface {
     /**
      * Set cache data
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $key  Cache key.
      * @param mixed  $data Data to cache.
@@ -90,7 +90,7 @@ abstract class Cached_Repository implements Repository_Interface {
     /**
      * Delete cache data
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $key Cache key.
      *
@@ -107,7 +107,7 @@ abstract class Cached_Repository implements Repository_Interface {
     /**
      * Clear all cache for this repository
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return bool True on success, false on failure.
      */
@@ -122,7 +122,7 @@ abstract class Cached_Repository implements Repository_Interface {
     /**
      * Generate cache key from arguments
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $method Method name.
      * @param array  $args   Method arguments.
@@ -140,7 +140,7 @@ abstract class Cached_Repository implements Repository_Interface {
     /**
      * Find a record by ID with caching
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param int $id Record ID.
      *
@@ -160,7 +160,7 @@ abstract class Cached_Repository implements Repository_Interface {
     /**
      * Find all records with caching
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param array $args Query arguments.
      *
@@ -180,7 +180,7 @@ abstract class Cached_Repository implements Repository_Interface {
     /**
      * Count records with caching
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param array $args Query arguments.
      *
@@ -200,7 +200,7 @@ abstract class Cached_Repository implements Repository_Interface {
     /**
      * Create a new record and invalidate cache
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param mixed $data Record data.
      *
@@ -219,7 +219,7 @@ abstract class Cached_Repository implements Repository_Interface {
     /**
      * Update a record and invalidate cache
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param int   $id   Record ID.
      * @param array $data Updated data.
@@ -239,7 +239,7 @@ abstract class Cached_Repository implements Repository_Interface {
     /**
      * Delete a record and invalidate cache
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param int $id Record ID.
      *
@@ -258,7 +258,7 @@ abstract class Cached_Repository implements Repository_Interface {
     /**
      * Find a record by ID without caching (to be implemented by subclasses)
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param int $id Record ID.
      *
@@ -269,7 +269,7 @@ abstract class Cached_Repository implements Repository_Interface {
     /**
      * Find all records without caching (to be implemented by subclasses)
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param array $args Query arguments.
      *
@@ -280,7 +280,7 @@ abstract class Cached_Repository implements Repository_Interface {
     /**
      * Count records without caching (to be implemented by subclasses)
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param array $args Query arguments.
      *
@@ -291,7 +291,7 @@ abstract class Cached_Repository implements Repository_Interface {
     /**
      * Create a new record without caching (to be implemented by subclasses)
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param mixed $data Record data.
      *
@@ -302,7 +302,7 @@ abstract class Cached_Repository implements Repository_Interface {
     /**
      * Update a record without caching (to be implemented by subclasses)
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param int   $id   Record ID.
      * @param array $data Updated data.
@@ -314,7 +314,7 @@ abstract class Cached_Repository implements Repository_Interface {
     /**
      * Delete a record without caching (to be implemented by subclasses)
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param int $id Record ID.
      *
@@ -325,7 +325,7 @@ abstract class Cached_Repository implements Repository_Interface {
     /**
      * Invalidate cache after create operation
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param mixed $result Created record.
      */
@@ -336,7 +336,7 @@ abstract class Cached_Repository implements Repository_Interface {
     /**
      * Invalidate cache after update operation
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param int   $id     Record ID.
      * @param mixed $result Updated record.
@@ -349,7 +349,7 @@ abstract class Cached_Repository implements Repository_Interface {
     /**
      * Invalidate cache after delete operation
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param int $id Record ID.
      */

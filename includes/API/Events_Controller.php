@@ -2,7 +2,7 @@
 /**
  * Events REST API Controller
  *
- * @since   PBUKING_SINCE
+ * @since   PBOOKING_SINCE
  * @package Nemtly_Booking
  */
 
@@ -27,7 +27,7 @@ use NemtlyBooking\Core\Container;
  *
  * Handles REST API endpoints for events
  *
- * @since PBUKING_SINCE
+ * @since PBOOKING_SINCE
  */
 class Events_Controller extends Nemtly_API {
 
@@ -48,7 +48,7 @@ class Events_Controller extends Nemtly_API {
     /**
      * Constructor
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param Container $container Dependency injection container.
      */
@@ -60,7 +60,7 @@ class Events_Controller extends Nemtly_API {
     /**
      * Register the routes for events
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      */
     public function register_routes() {
         // Register collection endpoints
@@ -211,7 +211,7 @@ class Events_Controller extends Nemtly_API {
     /**
      * Get a collection of events
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param WP_REST_Request $request Full details about the request.
      *
@@ -262,7 +262,6 @@ class Events_Controller extends Nemtly_API {
                 'offset'         => $offset,
                 'orderby'        => 'meta_value',
                 'meta_key'       => Event_Creator::META_EVENT_DATE,
-                'order'          => 'ASC',
             ];
             // Add search if provided
             if ( $search ) {
@@ -306,7 +305,7 @@ class Events_Controller extends Nemtly_API {
     /**
      * Get a single event
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param WP_REST_Request $request Full details about the request.
      *
@@ -337,15 +336,21 @@ class Events_Controller extends Nemtly_API {
                 [ 'status' => 404 ]
             );
         }
-        $data = $this->prepare_item_for_response( $post, $request );
+        $response = $this->prepare_item_for_response( $post, $request );
+        $data     = $response->get_data();
 
-        return rest_ensure_response( $data );
+        return rest_ensure_response(
+            [
+                'success' => true,
+                'result'  => $data,
+            ]
+        );
     }
 
     /**
      * Delete a single event
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param WP_REST_Request $request Full details about the request.
      *
@@ -553,6 +558,8 @@ class Events_Controller extends Nemtly_API {
             'image_url'   => $image_url,
             'is_bookable' => $event->get_status() === 'publish',
             'slug'        => $post ? $post->post_name : '',
+            'price'       => (float) $event->get_price(),
+            'currency'    => $this->container->get( 'settings_service' )->get_setting( 'currency', 'USD' ),
         ];
     }
 
@@ -643,7 +650,7 @@ class Events_Controller extends Nemtly_API {
     /**
      * Get event availability
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param WP_REST_Request $request Full details about the request.
      *
@@ -717,7 +724,7 @@ class Events_Controller extends Nemtly_API {
     /**
      * Check permissions for public endpoints with rate limiting
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return bool
      */
@@ -762,7 +769,7 @@ class Events_Controller extends Nemtly_API {
     /**
      * Get client IP address
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return string
      */
@@ -786,7 +793,7 @@ class Events_Controller extends Nemtly_API {
     /**
      * Generate a nonce for public API access
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return string
      */
@@ -797,7 +804,7 @@ class Events_Controller extends Nemtly_API {
     /**
      * Get public nonce endpoint
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param WP_REST_Request $request Full details about the request.
      *
@@ -815,7 +822,7 @@ class Events_Controller extends Nemtly_API {
     /**
      * Get availability message
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param bool $is_available Whether spots are available.
      * @param bool $can_book Whether booking is still open.
@@ -851,7 +858,7 @@ class Events_Controller extends Nemtly_API {
     /**
      * Create a single event
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param WP_REST_Request $request Full details about the request.
      *
@@ -875,6 +882,7 @@ class Events_Controller extends Nemtly_API {
             'is_recurring'       => $request->get_param( 'is_recurring' ),
             'post_status'        => $request->get_param( 'status' ) ?? 'draft',
             'featured_image'     => $request->get_param( 'featured_image' ),
+            'price'              => $request->get_param( 'price' ),
         ];
 
         // Create event using Event_Creator
@@ -896,7 +904,7 @@ class Events_Controller extends Nemtly_API {
     /**
      * Update a single event
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param WP_REST_Request $request Full details about the request.
      *
@@ -959,6 +967,9 @@ class Events_Controller extends Nemtly_API {
         if ( $request->get_param( 'featured_image' ) !== null ) {
             $update_data['featured_image'] = $request->get_param( 'featured_image' );
         }
+        if ( $request->get_param( 'price' ) !== null ) {
+            $update_data['price'] = $request->get_param( 'price' );
+        }
 
         try {
             // Update event using Event_Service
@@ -981,7 +992,7 @@ class Events_Controller extends Nemtly_API {
     /**
      * Prepare a single event output for response
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param \WP_Post         $post    Event post object.
      * @param \WP_REST_Request $request Request object.
@@ -1002,6 +1013,7 @@ class Events_Controller extends Nemtly_API {
         $recurrence_end     = get_post_meta( $post->ID, Event_Creator::META_RECURRENCE_END, true );
         $parent_event_id    = get_post_meta( $post->ID, Event_Creator::META_PARENT_EVENT_ID, true );
         $is_recurring       = get_post_meta( $post->ID, Event_Creator::META_IS_RECURRING, true );
+        $price              = get_post_meta( $post->ID, Event_Creator::META_PRICE, true );
         $featured_image_id  = get_post_thumbnail_id( $post->ID );
         $featured_image_url = $featured_image_id ? wp_get_attachment_url( $featured_image_id ) : '';
         $data               = [
@@ -1025,6 +1037,7 @@ class Events_Controller extends Nemtly_API {
             'recurrence_end'     => $recurrence_end,
             'parent_event_id'    => $parent_event_id,
             'is_recurring'       => (bool) $is_recurring,
+            'price'              => (float) $price,
             'featured_image'     => $featured_image_url,
             'created_at'         => $post->post_date,
             'updated_at'         => $post->post_modified,
@@ -1044,7 +1057,7 @@ class Events_Controller extends Nemtly_API {
     /**
      * Get the Event schema, conforming to JSON Schema
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return array
      */
@@ -1164,6 +1177,13 @@ class Events_Controller extends Nemtly_API {
                     'context'     => [ 'view', 'edit' ],
                     'readonly'    => true,
                 ],
+                'price'              => [
+                    'description' => __( 'Event price.', 'nemtly-booking' ),
+                    'type'        => 'number',
+                    'minimum'     => 0,
+                    'context'     => [ 'view', 'edit' ],
+                    'default'     => 0,
+                ],
             ],
         ];
 
@@ -1173,7 +1193,7 @@ class Events_Controller extends Nemtly_API {
     /**
      * Get the query params for collections
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return array Collection parameters.
      */
@@ -1278,7 +1298,7 @@ class Events_Controller extends Nemtly_API {
     /**
      * Duplicate a single event
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param WP_REST_Request $request Full details about the request.
      *
@@ -1307,6 +1327,7 @@ class Events_Controller extends Nemtly_API {
             'recurrence_pattern' => get_post_meta( $post->ID, Event_Creator::META_RECURRENCE_PATTERN, true ),
             'recurrence_count'   => get_post_meta( $post->ID, Event_Creator::META_RECURRENCE_COUNT, true ),
             'recurrence_end'     => get_post_meta( $post->ID, Event_Creator::META_RECURRENCE_END, true ),
+            'price'              => get_post_meta( $post->ID, Event_Creator::META_PRICE, true ),
             'post_status'        => 'draft', // Always create duplicates as drafts
         ];
         // Create the duplicate event

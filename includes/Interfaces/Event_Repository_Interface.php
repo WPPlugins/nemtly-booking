@@ -5,7 +5,7 @@
  * Interface for event repository operations
  *
  * @package NemtlyBooking
- * @since   PBUKING_SINCE
+ * @since   PBOOKING_SINCE
  */
 
 namespace NemtlyBooking\Interfaces;
@@ -13,14 +13,14 @@ namespace NemtlyBooking\Interfaces;
 /**
  * Event Repository Interface
  *
- * @since PBUKING_SINCE
+ * @since PBOOKING_SINCE
  */
 interface Event_Repository_Interface extends Repository_Interface {
 
     /**
      * Find events by date range
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $start_date Start date.
      * @param string $end_date   End date.
@@ -33,7 +33,7 @@ interface Event_Repository_Interface extends Repository_Interface {
     /**
      * Find upcoming events
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param int   $limit Number of events to return.
      * @param array $args  Query arguments.
@@ -45,7 +45,7 @@ interface Event_Repository_Interface extends Repository_Interface {
     /**
      * Find events by status
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $status Event status.
      * @param array  $args   Query arguments.
@@ -57,7 +57,7 @@ interface Event_Repository_Interface extends Repository_Interface {
     /**
      * Find recurring events
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param array $args Query arguments.
      *
@@ -68,7 +68,7 @@ interface Event_Repository_Interface extends Repository_Interface {
     /**
      * Get event statistics
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return array Statistics data.
      */
@@ -77,7 +77,7 @@ interface Event_Repository_Interface extends Repository_Interface {
     /**
      * Find events by location
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $location Event location.
      * @param array  $args     Query arguments.
@@ -89,7 +89,7 @@ interface Event_Repository_Interface extends Repository_Interface {
     /**
      * Search events
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $search_term Search term.
      * @param array  $args        Query arguments.

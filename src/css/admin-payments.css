@@ -1,0 +1,13 @@
+/* Payments Admin Page Styles */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+.nb-wrap {
+    @apply nb-p-6;
+}
+
+/* Custom font for IDs */
+.nb-font-mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+}

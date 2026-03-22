@@ -63,7 +63,6 @@ const BookingList = ({ onEditBooking, onCreateNew }) => {
                 throw new Error(response.message || __('Failed to load bookings.', 'nemtly-booking'));
             } else {
                 // Fallback for unexpected response format
-                console.warn('Unexpected response format:', response);
                 setBookings([]);
                 setTotalItems(0);
                 setTotalPages(1);
@@ -73,7 +72,6 @@ const BookingList = ({ onEditBooking, onCreateNew }) => {
                 }]);
             }
         } catch (error) {
-            console.error('Error loading bookings:', error);
             setNotices([{
                 type: 'error',
                 message: error.message || __('Failed to load bookings.', 'nemtly-booking')
@@ -150,7 +148,6 @@ const BookingList = ({ onEditBooking, onCreateNew }) => {
                 await loadBookings(currentPage, itemsPerPage, filters);
             }
         } catch (err) {
-            console.error('Error deleting booking:', err);
             setNotices([{
                 type: 'error',
                 message: err.message || __('Failed to delete booking.', 'nemtly-booking')
@@ -183,7 +180,6 @@ const BookingList = ({ onEditBooking, onCreateNew }) => {
             // Refresh the bookings list
             await loadBookings(currentPage, itemsPerPage, filters);
         } catch (err) {
-            console.error('Error updating booking status:', err);
             setNotices([{
                 type: 'error',
                 message: err.message || __('Failed to update booking status.', 'nemtly-booking')

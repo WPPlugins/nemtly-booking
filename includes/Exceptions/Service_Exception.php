@@ -5,7 +5,7 @@
  * Exception for service layer errors
  *
  * @package NemtlyBooking
- * @since   PBUKING_SINCE
+ * @since   PBOOKING_SINCE
  */
 
 namespace NemtlyBooking\Exceptions;
@@ -13,14 +13,14 @@ namespace NemtlyBooking\Exceptions;
 /**
  * Service Exception class
  *
- * @since PBUKING_SINCE
+ * @since PBOOKING_SINCE
  */
 class Service_Exception extends Nemtly_Booking_Exception {
 
     /**
      * Constructor
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $message   Exception message.
      * @param string $error_code Error code.

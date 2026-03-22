@@ -76,6 +76,8 @@ class Event_Service {
                 'status'             => sanitize_text_field( $data['status'] ?? 'draft' ),
                 'event_type'         => sanitize_text_field( $data['event_type'] ?? 'one-on-one' ),
                 'buffer_time'        => intval( $data['buffer_time'] ?? 0 ),
+                'price'              => floatval( $data['price'] ?? 0 ),
+                'featured_image'     => $data['featured_image'] ?? '',
             ]
         );
 
@@ -164,6 +166,9 @@ class Event_Service {
         }
         if ( isset( $data['buffer_time'] ) ) {
             $event->set_buffer_time( intval( $data['buffer_time'] ) );
+        }
+        if ( isset( $data['price'] ) ) {
+            $event->set_price( floatval( $data['price'] ) );
         }
         if ( isset( $data['featured_image'] ) ) {
             // Handle featured image using WordPress native functions

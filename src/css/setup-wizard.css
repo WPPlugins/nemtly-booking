@@ -1,0 +1,194 @@
+:root {
+    --nb-primary: #6366f1;
+    --nb-primary-hover: #4f46e5;
+    --nb-bg-soft: #f8fafc;
+    --nb-text-main: #1e293b;
+    --nb-text-muted: #64748b;
+    --nb-border: #e2e8f0;
+    --nb-white: #ffffff;
+    --nb-shadow: 0 20px 50px rgba(0, 0, 0, 0.1);
+    --nb-radius: 16px;
+}
+
+.nemtly-setup-wizard-wrapper {
+    max-width: 640px;
+    margin: 80px auto;
+    background: var(--nb-white);
+    border-radius: var(--nb-radius);
+    box-shadow: var(--nb-shadow);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    overflow: hidden;
+    position: relative;
+}
+
+/* Focused Background Effect */
+body.toplevel_page_nemtly-booking-setup {
+    background-color: var(--nb-bg-soft) !important;
+}
+
+.nemtly-wizard-header {
+    background: var(--nb-white);
+    padding: 40px 40px 0;
+    text-align: center;
+}
+
+.nemtly-wizard-header h1 {
+    font-size: 28px;
+    font-weight: 800;
+    margin: 0 0 12px 0;
+    color: var(--nb-text-main);
+    letter-spacing: -0.025em;
+}
+
+.nemtly-wizard-progress-container {
+    height: 6px;
+    background: var(--nb-border);
+    border-radius: 3px;
+    margin: 24px 40px 0;
+    overflow: hidden;
+}
+
+.nemtly-wizard-progress-bar {
+    height: 100%;
+    background: var(--nb-primary);
+    transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.nemtly-wizard-content {
+    padding: 40px;
+}
+
+.nemtly-wizard-step h2 {
+    font-size: 22px;
+    font-weight: 700;
+    margin: 0 0 16px 0;
+    color: var(--nb-text-main);
+}
+
+.nemtly-wizard-step p {
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--nb-text-muted);
+    margin-bottom: 24px;
+}
+
+.nemtly-wizard-body {
+    min-height: 240px;
+}
+
+.nemtly-wizard-footer {
+    margin-top: 40px;
+    padding: 32px 40px;
+    background: var(--nb-bg-soft);
+    border-top: 1px solid var(--nb-border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.nemtly-wizard-footer-left {
+    display: flex;
+    gap: 12px;
+}
+
+/* Button Overrides */
+.nemtly-setup-wizard-wrapper .components-button {
+    height: 44px;
+    padding: 0 24px;
+    font-weight: 600;
+    border-radius: 8px;
+    transition: all 0.2s ease;
+}
+
+.nemtly-setup-wizard-wrapper .components-button.is-primary {
+    background: var(--nb-primary);
+    border: none;
+}
+
+.nemtly-setup-wizard-wrapper .components-button.is-primary:hover {
+    background: var(--nb-primary-hover);
+    transform: translateY(-1px);
+}
+
+.nemtly-setup-wizard-wrapper .components-button.is-secondary {
+    border: 1px solid var(--nb-border);
+    color: var(--nb-text-main);
+}
+
+.nemtly-setup-wizard-wrapper .components-button.is-link {
+    color: var(--nb-text-muted);
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.nemtly-setup-wizard-wrapper .components-button.is-link:hover {
+    color: var(--nb-text-main);
+}
+
+/* Persona Selection Cards */
+.persona-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 24px;
+}
+
+.persona-card {
+    border: 2px solid var(--nb-border);
+    border-radius: 12px;
+    padding: 20px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-align: left;
+}
+
+.persona-card:hover {
+    border-color: var(--nb-primary);
+    background: rgba(99, 102, 241, 0.04);
+}
+
+.persona-card.is-active {
+    border-color: var(--nb-primary);
+    background: rgba(99, 102, 241, 0.08);
+}
+
+.persona-card h3 {
+    font-size: 16px;
+    font-weight: 600;
+    margin: 0 0 4px 0;
+}
+
+.persona-card p {
+    font-size: 13px;
+    margin: 0;
+    color: var(--nb-text-muted);
+}
+
+/* Form Styling */
+.nemtly-form-group {
+    margin-bottom: 24px;
+}
+
+.nemtly-form-group label {
+    display: block;
+    font-weight: 600;
+    font-size: 14px;
+    margin-bottom: 8px;
+    color: var(--nb-text-main);
+}
+
+.nemtly-form-group input,
+.nemtly-form-group select {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1px solid var(--nb-border);
+    border-radius: 8px;
+    font-size: 14px;
+    transition: border-color 0.2s ease;
+}
+
+.nemtly-form-group input:focus {
+    border-color: var(--nb-primary);
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+}

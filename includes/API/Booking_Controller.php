@@ -2,13 +2,16 @@
 /**
  * Bookings REST API Controller
  *
- * @since   PBUKING_SINCE
+ * @since   PBOOKING_SINCE
  * @package Nemtly_Booking
  */
 
 namespace NemtlyBooking\API;
 
 use NemtlyBooking\Models\Booking;
+use NemtlyBooking\Models\Payment;
+use NemtlyBooking\Services\Payment_Service;
+use NemtlyBooking\Services\Settings_Service;
 use WP_REST_Request;
 use WP_REST_Response;
 use WP_REST_Server;
@@ -24,7 +27,7 @@ use NemtlyBooking\Core\Container;
  *
  * Handles REST API endpoints for bookings
  *
- * @since PBUKING_SINCE
+ * @since PBOOKING_SINCE
  */
 class Booking_Controller extends Nemtly_API {
 
@@ -41,6 +44,20 @@ class Booking_Controller extends Nemtly_API {
      * @var Booking_Service
      */
     private $booking_service;
+
+    /**
+     * Payment service
+     *
+     * @var Payment_Service
+     */
+    private $payment_service;
+
+    /**
+     * Settings service
+     *
+     * @var Settings_Service
+     */
+    private $settings_service;
 
     /**
      * Booking repository
@@ -64,6 +81,13 @@ class Booking_Controller extends Nemtly_API {
     private $event_manager;
 
     /**
+     * Payment repository
+     *
+     * @var Payment_Repository_Interface
+     */
+    private $payment_repository;
+
+    /**
      * Dependency injection container
      *
      * @var Container
@@ -73,7 +97,7 @@ class Booking_Controller extends Nemtly_API {
     /**
      * Constructor
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param Container $container Dependency injection container.
      */
@@ -86,14 +110,30 @@ class Booking_Controller extends Nemtly_API {
         $this->event_repository   = $container->get( 'event_repository' );
         $this->event_manager      = $container->get( 'event_manager' );
         $this->booking_service    = $container->get( 'booking_service' );
+        $this->payment_service    = $container->get( 'payment_service' );
+        $this->payment_repository = $container->get( 'payment_repository' );
+        $this->settings_service   = $container->get( 'settings_service' );
     }
 
     /**
      * Register the routes for bookings
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      */
     public function register_routes() {
+        // Public endpoint for frontend to know which payment methods are available
+        register_rest_route(
+            $this->namespace,
+            '/payment-methods',
+            [
+                [
+                    'methods'             => WP_REST_Server::READABLE,
+                    'callback'            => [ $this, 'get_payment_methods' ],
+                    'permission_callback' => '__return_true',
+                ],
+            ]
+        );
+
         // Register collection endpoints
         register_rest_route(
             $this->namespace,
@@ -245,6 +285,28 @@ class Booking_Controller extends Nemtly_API {
     }
 
     /**
+     * Get available payment methods for the booking form (public).
+     *
+     * @param WP_REST_Request $request Request object.
+     * @return WP_REST_Response
+     */
+    public function get_payment_methods( $request ) {
+        $data = [
+            'accept_stripe'               => (bool) $this->settings_service->get_setting( 'accept_stripe', true ),
+            'accept_manual_payment'       => (bool) $this->settings_service->get_setting( 'accept_manual_payment', false ),
+            'manual_payment_label'        => $this->settings_service->get_setting( 'manual_payment_label', '' ),
+            'manual_payment_instructions' => $this->settings_service->get_setting( 'manual_payment_instructions', '' ),
+        ];
+        return new WP_REST_Response(
+            [
+                'success' => true,
+                'data'    => $data,
+            ],
+            200
+        );
+    }
+
+    /**
      * Get a collection of bookings
      *
      * @param WP_REST_Request $request Full data about the request.
@@ -312,9 +374,6 @@ class Booking_Controller extends Nemtly_API {
                 try {
                     $response_data[] = $this->prepare_item_for_response( $booking, $request );
                 } catch ( \Exception $e ) {
-                    // Log error but don't break the entire response
-                    error_log( sprintf( 'Error preparing booking %d for response: %s', $booking->get_id(), $e->getMessage() ) );
-                    // Skip this booking or add a minimal representation
                     continue;
                 }
             }
@@ -422,6 +481,9 @@ class Booking_Controller extends Nemtly_API {
      */
     public function create_item( $request ) {
         $booking_data = $request->get_json_params();
+        if ( empty( $booking_data ) ) {
+            $booking_data = $request->get_body_params();
+        }
 
         // Validate required fields
         $required_fields = [ 'event_id', 'attendee_name', 'attendee_email' ];
@@ -440,12 +502,69 @@ class Booking_Controller extends Nemtly_API {
         }
 
         try {
-            $booking = $this->booking_service->create_booking( $booking_data );
+            // Check if event is paid
+            $event = $this->event_repository->find( $booking_data['event_id'] );
+            $price = (float) $event->get_price();
+
+            // Add payment info to meta if paid
+            if ( $price > 0 ) {
+                $currency                                       = $this->settings_service->get_setting( 'currency', 'USD' );
+                $booking_data['booking_meta']['payment_amount'] = $price;
+                $booking_data['booking_meta']['currency']       = $currency;
+
+                // If paid, default status is pending
+                if ( empty( $booking_data['booking_status'] ) ) {
+                    $booking_data['booking_status'] = 'pending';
+                }
+            }
+
+            $booking       = $this->booking_service->create_booking( $booking_data );
+            $response_data = $this->prepare_item_for_response( $booking, $request );
+
+            // Handle payment if applicable
+            if ( $price > 0 ) {
+                $payment_method   = isset( $booking_data['payment_method'] ) ? sanitize_text_field( $booking_data['payment_method'] ) : 'stripe';
+                $accept_stripe    = (bool) $this->settings_service->get_setting( 'accept_stripe', true );
+                $accept_manual    = (bool) $this->settings_service->get_setting( 'accept_manual_payment', false );
+                $currency         = $this->settings_service->get_setting( 'currency', 'USD' );
+
+                $use_manual = ( 'manual' === $payment_method && $accept_manual ) || ( ! $accept_stripe && $accept_manual );
+                if ( $use_manual ) {
+                    $this->create_pending_manual_payment( $booking, $price, $currency );
+                    $response_data['requires_payment']    = false;
+                    $response_data['payment_method']     = 'manual';
+                    $response_data['manual_instructions'] = $this->settings_service->get_setting( 'manual_payment_instructions', '' );
+                } elseif ( $accept_stripe ) {
+                    try {
+                        $payment_result = $this->payment_service->initiate_payment( $booking );
+                        if ( ! empty( $payment_result['success'] ) && ! empty( $payment_result['client_secret'] ) ) {
+                            $response_data['client_secret']    = $payment_result['client_secret'];
+                            $response_data['requires_payment'] = true;
+                            $response_data['stripe_pk']        = $this->settings_service->get_setting( 'stripe_publishable_key' );
+                        } else {
+                            $this->create_pending_stripe_fallback_payment( $booking, $price, $currency );
+                            $response_data['requires_payment'] = false;
+                            $response_data['payment_pending']   = true;
+                            $response_data['message']           = __( 'Booking saved. We will contact you to complete payment.', 'nemtly-booking' );
+                        }
+                    } catch ( \Exception $e ) {
+                        $this->create_pending_stripe_fallback_payment( $booking, $price, $currency );
+                        $response_data['requires_payment'] = false;
+                        $response_data['payment_pending']   = true;
+                        $response_data['message']           = __( 'Booking saved. We will contact you to complete payment.', 'nemtly-booking' );
+                    }
+                } else {
+                    $this->create_pending_stripe_fallback_payment( $booking, $price, $currency );
+                    $response_data['requires_payment'] = false;
+                    $response_data['payment_pending']   = true;
+                    $response_data['message']          = __( 'Booking saved. We will contact you to complete payment.', 'nemtly-booking' );
+                }
+            }
 
             return new WP_REST_Response(
                 [
                     'success' => true,
-                    'data'    => $this->prepare_item_for_response( $booking, $request ),
+                    'data'    => $response_data,
                     'message' => __( 'Booking created successfully.', 'nemtly-booking' ),
                 ],
                 201
@@ -457,6 +576,50 @@ class Booking_Controller extends Nemtly_API {
                 [ 'status' => 400 ]
             );
         }
+    }
+
+    /**
+     * Create a pending payment record for manual/offline payment.
+     *
+     * @param Booking $booking  Booking entity.
+     * @param float   $amount   Amount.
+     * @param string  $currency Currency code.
+     */
+    private function create_pending_manual_payment( $booking, $amount, $currency ) {
+        $payment_data = [
+            'payable_id'     => $booking->get_id(),
+            'payable_type'   => 'booking',
+            'booking_id'     => $booking->get_id(),
+            'transaction_id' => 'manual-' . $booking->get_id(),
+            'amount'         => $amount,
+            'currency'       => $currency,
+            'status'         => 'pending',
+            'gateway'        => 'manual',
+        ];
+        $payment = new Payment( $payment_data );
+        $this->payment_repository->create( $payment );
+    }
+
+    /**
+     * Create a pending payment record when Stripe initiation fails (soft fallback).
+     *
+     * @param Booking $booking  Booking entity.
+     * @param float   $amount   Amount.
+     * @param string  $currency Currency code.
+     */
+    private function create_pending_stripe_fallback_payment( $booking, $amount, $currency ) {
+        $payment_data = [
+            'payable_id'     => $booking->get_id(),
+            'payable_type'   => 'booking',
+            'booking_id'     => $booking->get_id(),
+            'transaction_id' => '',
+            'amount'         => $amount,
+            'currency'       => $currency,
+            'status'         => 'pending',
+            'gateway'        => 'stripe',
+        ];
+        $payment = new Payment( $payment_data );
+        $this->payment_repository->create( $payment );
     }
 
     /**
@@ -676,11 +839,13 @@ class Booking_Controller extends Nemtly_API {
             try {
                 $event = $this->event_repository->find( $event_id );
             } catch ( \Exception $e ) {
-                // Log error but don't break the response
-                error_log( sprintf( 'Error finding event %d for booking %d: %s', $event_id, $booking->get_id(), $e->getMessage() ) );
                 $event = null;
             }
         }
+
+        // Get payment information
+        $payments = $this->payment_repository->find_by_booking_id( $booking->get_id() );
+        $payment  = ! empty( $payments ) ? $payments[0]->to_array() : null;
 
         return [
             'id'             => $booking->get_id(),
@@ -704,6 +869,7 @@ class Booking_Controller extends Nemtly_API {
                 'time'     => method_exists( $event, 'get_time' ) ? $event->get_time() : '',
                 'location' => method_exists( $event, 'get_location' ) ? $event->get_location() : '',
             ] : null,
+            'payment'        => $payment,
         ];
     }
 

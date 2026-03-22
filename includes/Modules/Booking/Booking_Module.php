@@ -4,7 +4,7 @@
  *
  * Handles admin interface for managing bookings
  *
- * @since   PBUKING_SINCE
+ * @since   PBOOKING_SINCE
  * @package Nemtly_Booking
  */
 
@@ -17,7 +17,7 @@ use NemtlyBooking\Services\Booking_Service;
 /**
  * Booking Module class
  *
- * @since PBUKING_SINCE
+ * @since PBOOKING_SINCE
  */
 class Booking_Module extends Module {
 
@@ -45,7 +45,7 @@ class Booking_Module extends Module {
     /**
      * Constructor
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param Container $container The dependency injection container.
      */
@@ -62,7 +62,7 @@ class Booking_Module extends Module {
     /**
      * Initialize the module
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      */
     public function init() {
         // Get booking service from container
@@ -73,7 +73,7 @@ class Booking_Module extends Module {
     /**
      * Register shortcodes
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      */
     public function register_shortcodes() {
         add_shortcode( 'nemtly_booking_form', [ $this, 'booking_form_shortcode' ] );
@@ -85,7 +85,7 @@ class Booking_Module extends Module {
      *
      * @param String $hook the hook name.
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      */
     public function enqueue_admin_assets( $hook ) {
         // Enqueue assets for bookings page
@@ -102,7 +102,7 @@ class Booking_Module extends Module {
     /**
      * Enqueue assets for bookings page
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      */
     private function enqueue_bookings_page_assets() {
         // Enqueue admin bookings assets
@@ -145,7 +145,7 @@ class Booking_Module extends Module {
     /**
      * Enqueue assets for statistics page
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      */
     private function enqueue_statistics_page_assets() {
         wp_enqueue_style(
@@ -159,7 +159,7 @@ class Booking_Module extends Module {
     /**
      * Render bookings management page
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      */
     public function render_bookings_page() {
         // Check if we should use the React app
@@ -225,7 +225,7 @@ class Booking_Module extends Module {
     /**
      * Render statistics page
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      */
     public function render_statistics_page() {
         $statistics = $this->booking_service->get_booking_statistics();
@@ -236,7 +236,7 @@ class Booking_Module extends Module {
     /**
      * Render admin page
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      */
     public function ajax_get_bookings() {
         // Verify nonce
@@ -273,7 +273,7 @@ class Booking_Module extends Module {
     /**
      * Update booking status via AJAX
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      */
     public function ajax_update_booking_status() {
         // Verify nonce
@@ -316,7 +316,7 @@ class Booking_Module extends Module {
     /**
      * Handle AJAX request to delete a booking
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      */
     public function ajax_delete_booking() {
         // Verify nonce

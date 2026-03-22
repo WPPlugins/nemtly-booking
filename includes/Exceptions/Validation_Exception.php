@@ -5,7 +5,7 @@
  * Exception for validation errors
  *
  * @package NemtlyBooking
- * @since   PBUKING_SINCE
+ * @since   PBOOKING_SINCE
  */
 
 namespace NemtlyBooking\Exceptions;
@@ -13,7 +13,7 @@ namespace NemtlyBooking\Exceptions;
 /**
  * Validation Exception class
  *
- * @since PBUKING_SINCE
+ * @since PBOOKING_SINCE
  */
 class Validation_Exception extends Nemtly_Booking_Exception {
 
@@ -27,7 +27,7 @@ class Validation_Exception extends Nemtly_Booking_Exception {
     /**
      * Constructor
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $message            Exception message.
      * @param array  $validation_errors  Validation errors.
@@ -42,7 +42,7 @@ class Validation_Exception extends Nemtly_Booking_Exception {
     /**
      * Get validation errors
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return array Validation errors.
      */
@@ -53,7 +53,7 @@ class Validation_Exception extends Nemtly_Booking_Exception {
     /**
      * Add validation error
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $field   Field name.
      * @param string $message Error message.
@@ -65,7 +65,7 @@ class Validation_Exception extends Nemtly_Booking_Exception {
     /**
      * Check if has validation errors
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return bool True if has errors, false otherwise.
      */

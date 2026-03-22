@@ -1,0 +1,13 @@
+.nemtly-event-date {
+    display: flex;
+    align-items: center;
+    color: currentColor;
+
+    svg {
+        margin-right: 0.5rem;
+    }
+
+    .nemtly-event-time-separator {
+        margin: 0 0.5rem;
+    }
+}

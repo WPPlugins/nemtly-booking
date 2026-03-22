@@ -5,7 +5,7 @@
  * Interface for event subscribers
  *
  * @package NemtlyBooking
- * @since   PBUKING_SINCE
+ * @since   PBOOKING_SINCE
  */
 
 namespace NemtlyBooking\Interfaces;
@@ -13,14 +13,14 @@ namespace NemtlyBooking\Interfaces;
 /**
  * Event Subscriber Interface
  *
- * @since PBUKING_SINCE
+ * @since PBOOKING_SINCE
  */
 interface Event_Subscriber_Interface {
 
     /**
      * Get subscribed events
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return array Array of event names and their corresponding methods.
      */

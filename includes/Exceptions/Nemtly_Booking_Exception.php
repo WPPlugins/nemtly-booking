@@ -5,7 +5,7 @@
  * Base exception class for all plugin exceptions
  *
  * @package NemtlyBooking
- * @since   PBUKING_SINCE
+ * @since   PBOOKING_SINCE
  */
 
 namespace NemtlyBooking\Exceptions;
@@ -13,7 +13,7 @@ namespace NemtlyBooking\Exceptions;
 /**
  * Nemtly Booking Exception class
  *
- * @since PBUKING_SINCE
+ * @since PBOOKING_SINCE
  */
 class Nemtly_Booking_Exception extends \Exception {
 
@@ -41,7 +41,7 @@ class Nemtly_Booking_Exception extends \Exception {
     /**
      * Constructor
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $message     Exception message.
      * @param string $error_code  Error code.
@@ -61,7 +61,7 @@ class Nemtly_Booking_Exception extends \Exception {
     /**
      * Get error code
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return string Error code.
      */
@@ -72,7 +72,7 @@ class Nemtly_Booking_Exception extends \Exception {
     /**
      * Get error data
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return array Error data.
      */
@@ -83,7 +83,7 @@ class Nemtly_Booking_Exception extends \Exception {
     /**
      * Get HTTP status code
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return int HTTP status code.
      */
@@ -94,7 +94,7 @@ class Nemtly_Booking_Exception extends \Exception {
     /**
      * Convert to WP_Error
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return \WP_Error WordPress error object.
      */
@@ -114,7 +114,7 @@ class Nemtly_Booking_Exception extends \Exception {
     /**
      * Convert to array
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return array Exception data as array.
      */

@@ -35,6 +35,7 @@ const EventForm = ({ eventId = null, mode = 'create', initialData = null, onSave
         event_type: 'one-on-one',
         buffer_time: 0,
         featured_image: '',
+        price: 0.00,
     });
 
     const [eventTypes, setEventTypes] = useState({});
@@ -58,21 +59,15 @@ const EventForm = ({ eventId = null, mode = 'create', initialData = null, onSave
 
     // Load event types
     useEffect(() => {
-        console.log('Loading event types...');
         apiFetch({
             path: '/nemtly-booking/v1/settings/event-types',
         })
             .then((response) => {
-                console.log('Event types response:', response);
                 if (response.success) {
                     setEventTypes(response.data);
-                    console.log('Event types loaded:', response.data);
-                } else {
-                    console.error('Event types API returned success: false');
                 }
             })
             .catch((error) => {
-                console.error('Failed to load event types:', error);
                 setNotices(prev => [...prev, {
                     type: 'error',
                     message: __('Failed to load event types. Some features may not work correctly.', 'nemtly-booking')
@@ -94,7 +89,8 @@ const EventForm = ({ eventId = null, mode = 'create', initialData = null, onSave
             apiFetch({
                 path: `/nemtly-booking/v1/events/${eventId}`,
             })
-                .then((event) => {
+                .then((response) => {
+                    const event = response?.result ?? response;
                     setFormData({
                         title: event.title?.rendered || event.title || '',
                         content: event.content?.rendered || event.content || '',
@@ -113,6 +109,7 @@ const EventForm = ({ eventId = null, mode = 'create', initialData = null, onSave
                         recurrence_end: event.recurrence_end || '',
                         event_type: event.event_type || 'one-on-one',
                         buffer_time: event.buffer_time || 0,
+                        price: parseFloat(event.price) || 0.00,
                     });
                 })
                 .catch((error) => {
@@ -139,7 +136,6 @@ const EventForm = ({ eventId = null, mode = 'create', initialData = null, onSave
     const openMediaUpload = () => {
         // Check if WordPress media library is available
         if (!media) {
-            console.error('WordPress media library not available');
             setNotices([{
                 type: 'error',
                 message: __('Media uploader is not available. Please refresh the page and try again.', 'nemtly-booking')
@@ -168,7 +164,6 @@ const EventForm = ({ eventId = null, mode = 'create', initialData = null, onSave
 
             frame.open();
         } catch (error) {
-            console.error('Error opening media uploader:', error);
             setNotices([{
                 type: 'error',
                 message: __('Failed to open media uploader. Please try again.', 'nemtly-booking')
@@ -209,6 +204,11 @@ const EventForm = ({ eventId = null, mode = 'create', initialData = null, onSave
         // Validate booking_cutoff is non-negative
         if (formData.booking_cutoff < 0) {
             errors.push(__('Booking cutoff cannot be negative.', 'nemtly-booking'));
+        }
+
+        // Validate price is non-negative
+        if (formData.price < 0) {
+            errors.push(__('Price cannot be negative.', 'nemtly-booking'));
         }
 
         // Recurrence validation
@@ -259,6 +259,7 @@ const EventForm = ({ eventId = null, mode = 'create', initialData = null, onSave
             event_type: formData.event_type,
             buffer_time: parseInt(formData.buffer_time) || 0,
             featured_image: formData.featured_image,
+            price: parseFloat(formData.price) || 0.00,
         };
 
 
@@ -394,11 +395,11 @@ const EventForm = ({ eventId = null, mode = 'create', initialData = null, onSave
                             <label className="nb-block nb-text-sm nb-font-medium nb-text-gray-700 nb-mb-2">
                                 {__('Featured Image', 'nemtly-booking')}
                             </label>
-                            
+
                             {formData.featured_image ? (
                                 <div className="nb-image-preview nb-mb-4">
-                                    <img 
-                                        src={formData.featured_image} 
+                                    <img
+                                        src={formData.featured_image}
                                         alt={__('Event featured image', 'nemtly-booking')}
                                         className="nb-max-w-xs nb-rounded-lg nb-border nb-border-gray-200"
                                     />
@@ -414,15 +415,15 @@ const EventForm = ({ eventId = null, mode = 'create', initialData = null, onSave
                                 </div>
                             ) : (
                                 <div className="nb-upload-area nb-border-2 nb-border-dashed nb-border-gray-300 nb-rounded-lg nb-p-6 nb-text-center nb-bg-gray-50 hover:nb-bg-gray-100 nb-transition-colors nb-cursor-pointer"
-                                     onClick={() => {
-                                         // Try WordPress media library first
-                                         if (media) {
-                                             openMediaUpload();
-                                         } else {
-                                             // Fallback to file input
-                                             document.getElementById('featured-image-input').click();
-                                         }
-                                     }}>
+                                    onClick={() => {
+                                        // Try WordPress media library first
+                                        if (media) {
+                                            openMediaUpload();
+                                        } else {
+                                            // Fallback to file input
+                                            document.getElementById('featured-image-input').click();
+                                        }
+                                    }}>
                                     <svg className="nb-mx-auto nb-h-12 nb-w-12 nb-text-gray-400" stroke="currentColor" fill="none" viewBox="0 0 48 48">
                                         <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                                     </svg>
@@ -432,7 +433,7 @@ const EventForm = ({ eventId = null, mode = 'create', initialData = null, onSave
                                     <p className="nb-mt-1 nb-text-xs nb-text-gray-500">
                                         {__('PNG, JPG, GIF up to 10MB', 'nemtly-booking')}
                                     </p>
-                                    
+
                                     {/* Fallback file input for when media library is not available */}
                                     <input
                                         type="file"
@@ -571,6 +572,18 @@ const EventForm = ({ eventId = null, mode = 'create', initialData = null, onSave
                         <h3>{__('Booking Settings', 'nemtly-booking')}</h3>
                     </CardHeader>
                     <CardBody>
+                        <div className="nb-form-row nb-mb-6">
+                            <NumberControl
+                                label={__('Price ($)', 'nemtly-booking')}
+                                value={formData.price}
+                                onChange={(value) => handleInputChange('price', parseFloat(value) || 0.00)}
+                                min={0}
+                                step={0.01}
+                                help={__('Event price in USD. Set to 0.00 for free events.', 'nemtly-booking')}
+                                __next40pxDefaultSize
+                            />
+                        </div>
+
                         <div className="nb-form-row nb-form-columns nb-mb-6 nb-grid nb-grid-cols-1 md:nb-grid-cols-3 nb-gap-4">
                             <NumberControl
                                 label={__('Maximum Attendees', 'nemtly-booking')}

@@ -5,7 +5,7 @@
  * Manages event type definitions, presets, and templates
  *
  * @package NemtlyBooking
- * @since   PBUKING_SINCE
+ * @since   PBOOKING_SINCE
  */
 
 namespace NemtlyBooking\Services;
@@ -15,14 +15,14 @@ namespace NemtlyBooking\Services;
  *
  * Handles event type presets, custom templates, and configuration
  *
- * @since PBUKING_SINCE
+ * @since PBOOKING_SINCE
  */
 class Event_Types_Service {
 
     /**
      * Default event types with their preset configurations
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @var array
      */
@@ -76,7 +76,7 @@ class Event_Types_Service {
     /**
      * Get all available event types (default + custom templates)
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return array Array of event types with configurations
      */
@@ -90,7 +90,7 @@ class Event_Types_Service {
     /**
      * Get default event types
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return array Array of default event types
      */
@@ -101,7 +101,7 @@ class Event_Types_Service {
     /**
      * Get custom event templates
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return array Array of custom templates
      */
@@ -126,7 +126,7 @@ class Event_Types_Service {
     /**
      * Get event type configuration by key
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $type_key Event type key
      *
@@ -141,7 +141,7 @@ class Event_Types_Service {
     /**
      * Save custom event template
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param array $template_data Template configuration
      *
@@ -197,7 +197,7 @@ class Event_Types_Service {
     /**
      * Delete custom event template
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $template_id Template ID
      *
@@ -241,7 +241,7 @@ class Event_Types_Service {
     /**
      * Check if template is in use by any events
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $template_id Template ID
      *
@@ -252,8 +252,8 @@ class Event_Types_Service {
 
         $count = $wpdb->get_var(
             $wpdb->prepare(
-                "SELECT COUNT(*) FROM {$wpdb->postmeta} 
-                 WHERE meta_key = 'nemtly_event_type' 
+                "SELECT COUNT(*) FROM {$wpdb->postmeta}
+                 WHERE meta_key = 'nemtly_event_type'
                  AND meta_value = %s",
                 'template_' . $template_id
             )
@@ -265,7 +265,7 @@ class Event_Types_Service {
     /**
      * Validate template data
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param array $template_data Template data to validate
      *
@@ -305,7 +305,7 @@ class Event_Types_Service {
     /**
      * Apply event type configuration to event data
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param array  $event_data Event data array
      * @param string $event_type Event type key

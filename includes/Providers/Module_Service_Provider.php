@@ -5,7 +5,7 @@
  * Registers modules in the container
  *
  * @package NemtlyBooking
- * @since   PBUKING_SINCE
+ * @since   PBOOKING_SINCE
  */
 
 namespace NemtlyBooking\Providers;
@@ -18,14 +18,14 @@ use NemtlyBooking\Modules\Booking\Booking_Module;
 /**
  * Module Service Provider class
  *
- * @since PBUKING_SINCE
+ * @since PBOOKING_SINCE
  */
 class Module_Service_Provider extends Service_Provider {
 
     /**
      * Register modules
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param Container $container The dependency injection container.
      */

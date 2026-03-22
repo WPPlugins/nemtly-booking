@@ -5,7 +5,7 @@
  * Interface for booking repository operations
  *
  * @package NemtlyBooking
- * @since   PBUKING_SINCE
+ * @since   PBOOKING_SINCE
  */
 
 namespace NemtlyBooking\Interfaces;
@@ -13,14 +13,14 @@ namespace NemtlyBooking\Interfaces;
 /**
  * Booking Repository Interface
  *
- * @since PBUKING_SINCE
+ * @since PBOOKING_SINCE
  */
 interface Booking_Repository_Interface extends Repository_Interface {
 
     /**
      * Find bookings by event ID
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param int   $event_id Event ID.
      * @param array $args     Query arguments.
@@ -32,7 +32,7 @@ interface Booking_Repository_Interface extends Repository_Interface {
     /**
      * Find bookings by user ID
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param int   $user_id User ID.
      * @param array $args    Query arguments.
@@ -44,7 +44,7 @@ interface Booking_Repository_Interface extends Repository_Interface {
     /**
      * Find bookings by status
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $status Booking status.
      * @param array  $args   Query arguments.
@@ -56,7 +56,7 @@ interface Booking_Repository_Interface extends Repository_Interface {
     /**
      * Count bookings for an event
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param int $event_id Event ID.
      *
@@ -67,7 +67,7 @@ interface Booking_Repository_Interface extends Repository_Interface {
     /**
      * Count bookings by status
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $status Booking status.
      *
@@ -78,7 +78,7 @@ interface Booking_Repository_Interface extends Repository_Interface {
     /**
      * Get booking statistics
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return array Statistics data.
      */
@@ -87,7 +87,7 @@ interface Booking_Repository_Interface extends Repository_Interface {
     /**
      * Find bookings by date range
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $start_date Start date.
      * @param string $end_date   End date.

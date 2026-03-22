@@ -70,7 +70,6 @@ const CreateBookingForm = ( {onSave, onCancel} ) => {
                 throw new Error( response.message || __( 'Failed to load events.', 'nemtly-booking' ) );
             }
         } catch (error) {
-            console.error( 'Error loading events:', error );
             setNotices( [{
                 type: 'error',
                 message: error.message || __( 'Failed to load events.', 'nemtly-booking' )
@@ -197,7 +196,6 @@ const CreateBookingForm = ( {onSave, onCancel} ) => {
                 throw new Error( response.message || __( 'Failed to create booking.', 'nemtly-booking' ) );
             }
         } catch (error) {
-            console.error( 'Error creating booking:', error );
             setNotices( [{
                 type: 'error',
                 message: error.message || __( 'Failed to create booking.', 'nemtly-booking' )

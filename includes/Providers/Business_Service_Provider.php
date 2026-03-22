@@ -5,7 +5,7 @@
  * Registers business logic services in the container
  *
  * @package NemtlyBooking
- * @since   PBUKING_SINCE
+ * @since   PBOOKING_SINCE
  */
 
 namespace NemtlyBooking\Providers;
@@ -18,18 +18,19 @@ use NemtlyBooking\Services\Notification_Service;
 use NemtlyBooking\Services\Email_Notification_Service;
 use NemtlyBooking\Services\Event_Types_Service;
 use NemtlyBooking\Services\Settings_Service;
+use NemtlyBooking\Subscribers\Booking_Payment_Subscriber;
 
 /**
  * Business Service Provider class
  *
- * @since PBUKING_SINCE
+ * @since PBOOKING_SINCE
  */
 class Business_Service_Provider extends Service_Provider {
 
     /**
      * Register business services
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param Container $container The dependency injection container.
      */
@@ -92,6 +93,30 @@ class Business_Service_Provider extends Service_Provider {
             }
         );
 
+        // Booking Payment Subscriber
+        $container->register(
+            'booking_payment_subscriber',
+            function ( $container ) {
+                return new Booking_Payment_Subscriber(
+                    $container->get( 'booking_repository' )
+                );
+            }
+        );
+
         $this->mark_registered();
+    }
+
+    /**
+     * Boot services
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param Container $container The dependency injection container.
+     */
+    public function boot( Container $container ) {
+        $subscriber = $container->get( 'booking_payment_subscriber' );
+        $subscriber->register();
+
+        $this->mark_booted();
     }
 }

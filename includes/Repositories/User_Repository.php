@@ -14,7 +14,7 @@ use NemtlyBooking\Models\Booking;
  *
  * Abstracts user data access and management
  *
- * @since PBUKING_SINCE
+ * @since PBOOKING_SINCE
  */
 class User_Repository {
 

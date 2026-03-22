@@ -7,7 +7,9 @@
 
 namespace NemtlyBooking\Models;
 
-class Booking {
+use NemtlyBooking\Interfaces\Payable;
+
+class Booking implements Payable {
     /**
      * Booking ID
      *
@@ -431,5 +433,47 @@ class Booking {
      */
     public function is_guest_booking() {
         return null === $this->user_id;
+    }
+
+    /**
+     * Get the type of the payable entity.
+     *
+     * @return string
+     */
+    public function get_type() {
+        return 'booking';
+    }
+
+    /**
+     * Get the amount to be paid.
+     *
+     * @return float
+     */
+    public function get_payment_amount() {
+        // TODO: This should ideally come from the Event price or a calculated total.
+        // For now, returning dummy or meta value if exists, or 0.
+        return isset( $this->booking_meta['payment_amount'] ) ? (float) $this->booking_meta['payment_amount'] : 0.0;
+    }
+
+    /**
+     * Get the currency code.
+     *
+     * @return string
+     */
+    public function get_payment_currency() {
+        return isset( $this->booking_meta['currency'] ) ? $this->booking_meta['currency'] : 'USD';
+    }
+
+    /**
+     * Get a description for the payment.
+     *
+     * @return string
+     */
+    public function get_payment_description() {
+        return sprintf(
+            /* translators: %d: Booking ID */
+            esc_html__( 'Booking #%d', 'nemtly-booking' ),
+            $this->id
+        );
     }
 }

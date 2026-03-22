@@ -2,7 +2,6 @@
  * WordPress dependencies
  */
 import { __ } from '@wordpress/i18n';
-import { edit, trash, seen, copy } from '@wordpress/icons';
 
 /**
  * Internal dependencies
@@ -232,7 +231,7 @@ const EventListTable = ({
     }
 
     return (
-        <div className="">
+        <div>
             <div className="sm:nb-flex sm:nb-items-center">
                 <div className="sm:nb-flex-auto">
                     <h1 className="nb-text-base nb-font-semibold nb-text-gray-900">

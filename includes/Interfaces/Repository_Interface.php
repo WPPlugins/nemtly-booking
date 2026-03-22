@@ -5,7 +5,7 @@
  * Base interface for all repository classes
  *
  * @package NemtlyBooking
- * @since   PBUKING_SINCE
+ * @since   PBOOKING_SINCE
  */
 
 namespace NemtlyBooking\Interfaces;
@@ -13,14 +13,14 @@ namespace NemtlyBooking\Interfaces;
 /**
  * Repository Interface
  *
- * @since PBUKING_SINCE
+ * @since PBOOKING_SINCE
  */
 interface Repository_Interface {
 
     /**
      * Find a record by ID
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param int $id Record ID.
      *
@@ -31,7 +31,7 @@ interface Repository_Interface {
     /**
      * Find all records
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param array $args Query arguments.
      *
@@ -42,7 +42,7 @@ interface Repository_Interface {
     /**
      * Create a new record
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param mixed $data Record data.
      *
@@ -53,7 +53,7 @@ interface Repository_Interface {
     /**
      * Update a record
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param int   $id   Record ID.
      * @param array $data Updated data.
@@ -65,7 +65,7 @@ interface Repository_Interface {
     /**
      * Delete a record
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param int $id Record ID.
      *
@@ -76,7 +76,7 @@ interface Repository_Interface {
     /**
      * Count records
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param array $args Query arguments.
      *

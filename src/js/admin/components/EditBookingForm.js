@@ -80,7 +80,6 @@ const EditBookingForm = ({ bookingId, onSave, onCancel }) => {
                 throw new Error(response.message || __('Failed to load booking data.', 'nemtly-booking'));
             }
         } catch (error) {
-            console.error('Error loading booking:', error);
             setNotices([{
                 type: 'error',
                 message: error.message || __('Failed to load booking data.', 'nemtly-booking')
@@ -175,7 +174,6 @@ const EditBookingForm = ({ bookingId, onSave, onCancel }) => {
                 throw new Error(response.message || __('Failed to update booking.', 'nemtly-booking'));
             }
         } catch (error) {
-            console.error('Error updating booking:', error);
             setNotices([{
                 type: 'error',
                 message: error.message || __('Failed to update booking.', 'nemtly-booking')

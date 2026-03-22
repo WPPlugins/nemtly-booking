@@ -79,8 +79,6 @@ const BookingListTable = ({
                 setTimeout(() => setCopiedId(null), 2000);
             } else {
                 // Fallback: show the booking ID in a user-friendly way
-                console.warn('Clipboard API not available in this context');
-                
                 // Create a temporary input element for manual copy
                 const tempInput = document.createElement('input');
                 tempInput.value = bookingId;
@@ -99,7 +97,6 @@ const BookingListTable = ({
                 setTimeout(() => setCopiedId(null), 2000);
             }
         } catch (err) {
-            console.warn('Clipboard operation failed:', err);
             // Show user a message that they need to copy manually
             alert(__('Please copy the booking ID manually: ', 'nemtly-booking') + bookingId);
         }
@@ -358,6 +355,16 @@ const BookingListTable = ({
                                                             >
                                                                 {__('Edit', 'nemtly-booking')}
                                                             </button>
+
+                                                            {booking.payment && (
+                                                                <a
+                                                                    href="admin.php?page=nemtly-booking-payments"
+                                                                    className="nb-block nb-w-full nb-px-4 nb-py-2 nb-text-left nb-text-sm nb-text-gray-700 hover:nb-bg-gray-100 nb-no-underline"
+                                                                    onClick={closeMenu}
+                                                                >
+                                                                    {__('View payment', 'nemtly-booking')}
+                                                                </a>
+                                                            )}
 
                                                             {booking.booking_status === 'pending' && (
                                                                 <button

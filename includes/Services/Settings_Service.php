@@ -5,7 +5,7 @@
  * Manages global plugin settings including email configuration
  *
  * @package NemtlyBooking
- * @since   PBUKING_SINCE
+ * @since   PBOOKING_SINCE
  */
 
 namespace NemtlyBooking\Services;
@@ -15,14 +15,14 @@ namespace NemtlyBooking\Services;
  *
  * Handles global plugin settings and configuration
  *
- * @since PBUKING_SINCE
+ * @since PBOOKING_SINCE
  */
 class Settings_Service {
 
     /**
      * Settings option name
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @var string
      */
@@ -31,7 +31,7 @@ class Settings_Service {
     /**
      * Default settings
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @var array
      */
@@ -47,6 +47,16 @@ class Settings_Service {
         'reminder_hours'              => 24,
         'reminder_subject'            => 'Reminder: {event_title} tomorrow',
         'reminder_message'            => '',
+
+        // Payment Settings
+        'stripe_publishable_key'      => '',
+        'stripe_secret_key'           => '',
+        'stripe_webhook_secret'       => '',
+        'currency'                    => 'USD',
+        'accept_stripe'               => true,
+        'accept_manual_payment'       => false,
+        'manual_payment_label'        => '',
+        'manual_payment_instructions' => '',
 
         // Booking Settings
         'default_booking_status'      => 'confirmed',
@@ -64,7 +74,7 @@ class Settings_Service {
     /**
      * Get all settings
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return array Settings array
      */
@@ -78,7 +88,7 @@ class Settings_Service {
     /**
      * Get a specific setting value
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $key           Setting key
      * @param mixed  $default_value Default value if setting doesn't exist
@@ -98,7 +108,7 @@ class Settings_Service {
     /**
      * Update settings
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param array $new_settings New settings array
      *
@@ -139,7 +149,7 @@ class Settings_Service {
     /**
      * Update a single setting
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $key   Setting key
      * @param mixed  $value Setting value
@@ -153,7 +163,7 @@ class Settings_Service {
     /**
      * Reset settings to defaults
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return bool True on success, false on failure
      */
@@ -170,7 +180,7 @@ class Settings_Service {
     /**
      * Get email settings
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return array Email settings
      */
@@ -194,7 +204,7 @@ class Settings_Service {
     /**
      * Get availability settings
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return array Availability settings
      */
@@ -214,7 +224,7 @@ class Settings_Service {
     /**
      * Validate settings
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param array $settings Settings to validate
      *
@@ -268,6 +278,25 @@ class Settings_Service {
             }
         }
 
+        // Validate Payment Settings
+        if ( ! empty( $settings['stripe_publishable_key'] ) ) {
+            if ( 0 !== strpos( $settings['stripe_publishable_key'], 'pk_' ) ) {
+                $errors[] = __( 'Invalid Stripe Publishable Key. It should start with "pk_"', 'nemtly-booking' );
+            }
+        }
+
+        if ( ! empty( $settings['stripe_secret_key'] ) ) {
+            if ( 0 !== strpos( $settings['stripe_secret_key'], 'sk_' ) && 0 !== strpos( $settings['stripe_secret_key'], 'rk_' ) ) {
+                $errors[] = __( 'Invalid Stripe Secret Key. It should start with "sk_" or "rk_"', 'nemtly-booking' );
+            }
+        }
+
+        if ( ! empty( $settings['stripe_webhook_secret'] ) ) {
+            if ( 0 !== strpos( $settings['stripe_webhook_secret'], 'whsec_' ) ) {
+                $errors[] = __( 'Invalid Stripe Webhook Secret. It should start with "whsec_"', 'nemtly-booking' );
+            }
+        }
+
         if ( ! empty( $errors ) ) {
             return new \WP_Error( 'validation_failed', implode( '. ', $errors ) );
         }
@@ -278,7 +307,7 @@ class Settings_Service {
     /**
      * Sanitize settings
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param array $settings Settings to sanitize.
      *
@@ -315,7 +344,17 @@ class Settings_Service {
                 case 'cancellation_allowed':
                 case 'reminder_enabled':
                 case 'global_availability_enabled':
+                case 'accept_stripe':
+                case 'accept_manual_payment':
                     $sanitized[ $key ] = (bool) $value;
+                    break;
+
+                case 'manual_payment_label':
+                    $sanitized[ $key ] = sanitize_text_field( $value );
+                    break;
+
+                case 'manual_payment_instructions':
+                    $sanitized[ $key ] = wp_kses_post( $value );
                     break;
 
                 case 'reminder_hours':
@@ -349,7 +388,7 @@ class Settings_Service {
     /**
      * Get default confirmation email message
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return string Default confirmation message
      */
@@ -379,7 +418,7 @@ This is an automated confirmation email. Please do not reply to this message.',
     /**
      * Get default reminder email message
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return string Default reminder message
      */

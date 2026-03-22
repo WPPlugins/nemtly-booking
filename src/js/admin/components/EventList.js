@@ -42,7 +42,6 @@ const EventList = ({ onCreateNew, onEditEvent }) => {
                 throw new Error(response.message || __('Failed to load events.', 'nemtly-booking'));
             } else {
                 // Fallback for unexpected response format
-                console.warn('Unexpected response format:', response);
                 setEvents([]);
                 setTotalItems(0);
                 setTotalPages(1);
@@ -54,7 +53,6 @@ const EventList = ({ onCreateNew, onEditEvent }) => {
                 ]);
             }
         } catch (error) {
-            console.error('Error loading events:', error);
             setNotices([
                 {
                     type: 'error',
@@ -141,7 +139,6 @@ const EventList = ({ onCreateNew, onEditEvent }) => {
                 await loadEvents(currentPage, itemsPerPage);
             }
         } catch (err) {
-            console.error('Error deleting event:', err);
             setNotices([
                 {
                     type: 'error',

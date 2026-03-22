@@ -5,7 +5,7 @@
  * Centralized validation logic for event data
  *
  * @package NemtlyBooking
- * @since   PBUKING_SINCE
+ * @since   PBOOKING_SINCE
  */
 
 namespace NemtlyBooking\Services;
@@ -18,7 +18,7 @@ use WP_Error;
  * Provides validation methods for event data that can be used
  * across Event_Creator and API controllers
  *
- * @since PBUKING_SINCE
+ * @since PBOOKING_SINCE
  */
 class Event_Validator {
 
@@ -38,7 +38,7 @@ class Event_Validator {
     /**
      * Validate complete event data
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param array $event_data Event data to validate.
      *
@@ -132,7 +132,7 @@ class Event_Validator {
     /**
      * Validate date format (Y-m-d)
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $date Date string to validate.
      *
@@ -146,7 +146,7 @@ class Event_Validator {
     /**
      * Validate time format (H:i)
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $time Time string to validate.
      *
@@ -159,7 +159,7 @@ class Event_Validator {
     /**
      * Get supported recurrence patterns
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return array Recurrence patterns.
      */
@@ -170,7 +170,7 @@ class Event_Validator {
     /**
      * Validate WordPress post status for events
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $status Post status to validate.
      *

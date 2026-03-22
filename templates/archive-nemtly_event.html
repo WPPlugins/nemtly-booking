@@ -1,0 +1,49 @@
+<!-- wp:template-part {"slug":"header","tagName":"header"} /-->
+
+<!-- wp:group {"layout":{"type":"constrained"}} -->
+<div class="wp-block-group">
+
+    <!-- wp:group {"align":"wide","style":{"spacing":{"padding":{"top":"4rem","bottom":"2rem"}}}} -->
+    <div class="wp-block-group alignwide" style="padding-top:4rem;padding-bottom:2rem">
+        <!-- wp:query-title {"type":"archive","textAlign":"center"} /-->
+    </div>
+    <!-- /wp:group -->
+
+    <!-- wp:query {"query":{"perPage":9,"pages":0,"offset":0,"postType":"nemtly_event","order":"desc","orderBy":"date","author":"","search":"","exclude":[],"sticky":"","inherit":true},"align":"wide","layout":{"type":"default"}} -->
+    <div class="wp-block-query alignwide">
+        <!-- wp:post-template {"layout":{"type":"grid","columnCount":3}} -->
+        <!-- wp:group {"style":{"border":{"width":"1px","radius":"8px"},"spacing":{"padding":{"top":"0","right":"0","bottom":"0","left":"0"}}}} -->
+        <div class="wp-block-group"
+            style="border-width:1px;border-radius:8px;padding-top:0;padding-right:0;padding-bottom:0;padding-left:0">
+            <!-- wp:post-featured-image {"isLink":true,"height":"200px","style":{"border":{"radius":{"topLeft":"8px","topRight":"8px"}}}} /-->
+
+            <!-- wp:group {"style":{"spacing":{"padding":{"top":"1.5rem","right":"1.5rem","bottom":"1.5rem","left":"1.5rem"}}}} -->
+            <div class="wp-block-group"
+                style="padding-top:1.5rem;padding-right:1.5rem;padding-bottom:1.5rem;padding-left:1.5rem">
+                <!-- wp:nemtly/event-date {"showTime":false,"style":{"typography":{"fontSize":"0.875rem"},"color":{"text":"#666666"}}} /-->
+
+                <!-- wp:post-title {"isLink":true,"level":3,"style":{"spacing":{"margin":{"top":"0.5rem","bottom":"0.5rem"}}}} /-->
+
+                <!-- wp:nemtly/price /-->
+
+                <!-- wp:post-excerpt {"moreText":""} /-->
+
+                <!-- wp:nemtly/booking-trigger {"text":"Book"} /-->
+            </div>
+            <!-- /wp:group -->
+        </div>
+        <!-- /wp:group -->
+        <!-- /wp:post-template -->
+
+        <!-- wp:query-pagination {"layout":{"type":"flex","justifyContent":"center"}} -->
+        <!-- wp:query-pagination-previous /-->
+        <!-- wp:query-pagination-numbers /-->
+        <!-- wp:query-pagination-next /-->
+        <!-- /wp:query-pagination -->
+    </div>
+    <!-- /wp:query -->
+
+</div>
+<!-- /wp:group -->
+
+<!-- wp:template-part {"slug":"footer","tagName":"footer"} /-->

@@ -5,7 +5,7 @@
  * Abstract base class for service providers
  *
  * @package NemtlyBooking
- * @since   PBUKING_SINCE
+ * @since   PBOOKING_SINCE
  */
 
 namespace NemtlyBooking\Core;
@@ -15,7 +15,7 @@ use NemtlyBooking\Interfaces\Service_Provider_Interface;
 /**
  * Base Service Provider class
  *
- * @since PBUKING_SINCE
+ * @since PBOOKING_SINCE
  */
 abstract class Service_Provider implements Service_Provider_Interface {
 
@@ -36,7 +36,7 @@ abstract class Service_Provider implements Service_Provider_Interface {
     /**
      * Register services in the container
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param Container $container The dependency injection container.
      */
@@ -45,7 +45,7 @@ abstract class Service_Provider implements Service_Provider_Interface {
     /**
      * Boot services after registration
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param Container $container The dependency injection container.
      */
@@ -56,7 +56,7 @@ abstract class Service_Provider implements Service_Provider_Interface {
     /**
      * Check if provider is registered
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return bool
      */
@@ -67,7 +67,7 @@ abstract class Service_Provider implements Service_Provider_Interface {
     /**
      * Check if provider is booted
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return bool
      */
@@ -78,7 +78,7 @@ abstract class Service_Provider implements Service_Provider_Interface {
     /**
      * Mark provider as registered
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      */
     protected function mark_registered() {
         $this->registered = true;
@@ -87,7 +87,7 @@ abstract class Service_Provider implements Service_Provider_Interface {
     /**
      * Mark provider as booted
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      */
     protected function mark_booted() {
         $this->booted = true;

@@ -16,7 +16,7 @@ use NemtlyBooking\Models\Event;
  *
  * Handles email notifications for booking events
  *
- * @since PBUKING_SINCE
+ * @since PBOOKING_SINCE
  */
 class Notification_Service {
 
@@ -40,11 +40,10 @@ class Notification_Service {
     /**
      * Register event listeners
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      */
     private function register_event_listeners() {
-        // Listen for booking creation
-        $this->event_manager->add_listener( 'booking.created', [ $this, 'send_booking_confirmation' ] );
+        // Booking-created confirmation is sent by Email_Notification_Service via nemtly_booking_event_booking_created to avoid duplicate emails.
 
         // Listen for booking status changes
         $this->event_manager->add_listener( 'booking.status_changed', [ $this, 'send_status_notification' ] );
@@ -59,7 +58,7 @@ class Notification_Service {
     /**
      * Get email settings with fallbacks
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return array Email settings array
      */
@@ -86,7 +85,7 @@ class Notification_Service {
     /**
      * Get email settings with fallbacks (public helper function)
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return array Email settings array
      */
@@ -97,7 +96,7 @@ class Notification_Service {
     /**
      * Get default confirmation message
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return string Default confirmation message
      */
@@ -127,7 +126,7 @@ This is an automated confirmation email. Please do not reply to this message.',
     /**
      * Get default reminder message
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return string Default reminder message
      */
@@ -169,6 +168,12 @@ This is an automated reminder email. Please do not reply to this message.',
         }
 
         $booking = $data['booking'] ?? null;
+        if ( ! $booking ) {
+            $booking_array = isset( $data['id'] ) || isset( $data['attendee_email'] ) ? $data : null;
+            if ( $booking_array ) {
+                $booking = new Booking( $booking_array );
+            }
+        }
         if ( ! $booking ) {
             return false;
         }
@@ -737,7 +742,7 @@ This is an automated reminder email. Please do not reply to this message.',
     /**
      * Process custom template with placeholders
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $template   The template string with placeholders
      * @param array  $data       Data array containing values for placeholders
@@ -761,7 +766,7 @@ This is an automated reminder email. Please do not reply to this message.',
     /**
      * Replace placeholders in template
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $template Template string
      * @param array  $data     Data array
@@ -790,7 +795,7 @@ This is an automated reminder email. Please do not reply to this message.',
     /**
      * Format template as HTML email
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $content Email content
      * @return string Formatted HTML email
@@ -813,7 +818,7 @@ This is an automated reminder email. Please do not reply to this message.',
     /**
      * Format template as plain text email
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $content Email content
      * @return string Formatted plain text email
@@ -834,7 +839,7 @@ This is an automated reminder email. Please do not reply to this message.',
     /**
      * Wrap HTML content in proper email structure
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $content HTML content
      * @return string Wrapped HTML content
@@ -859,7 +864,7 @@ This is an automated reminder email. Please do not reply to this message.',
     /**
      * Convert plain text to HTML
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $text Plain text content
      * @return string HTML formatted content
@@ -1061,7 +1066,6 @@ This is an automated reminder email. Please do not reply to this message.',
      * @param string $subject Email subject.
      */
     private function log_email_sent( $to, $subject ) {
-        error_log( sprintf( '[Pulse Booking] Email sent to %s: %s', $to, $subject ) );
     }
 
     /**
@@ -1072,10 +1076,5 @@ This is an automated reminder email. Please do not reply to this message.',
      * @param string $reason  Failure reason.
      */
     private function log_email_failed( $to, $subject, $reason = '' ) {
-        $log_message = sprintf( '[Pulse Booking] Email failed to %s: %s', $to, $subject );
-        if ( ! empty( $reason ) ) {
-            $log_message .= ' Reason: ' . $reason;
-        }
-        error_log( $log_message );
     }
 }

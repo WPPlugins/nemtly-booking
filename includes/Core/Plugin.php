@@ -2,7 +2,7 @@
 /**
  * Main Plugin Class
  *
- * @since   PBUKING_SINCE
+ * @since   PBOOKING_SINCE
  * @package Nemtly_Booking
  */
 
@@ -10,15 +10,17 @@ namespace NemtlyBooking\Core;
 
 use NemtlyBooking\API\Events_Controller;
 use NemtlyBooking\Core\Module_Manager;
+use NemtlyBooking\Blocks\Block_Registry;
 
 /**
  * Plugin class
  *
  * Main plugin bootstrap class that initializes all components
  *
- * @since PBUKING_SINCE
+ * @since PBOOKING_SINCE
  */
 class Plugin {
+
 
     /**
      * Plugin instance
@@ -70,13 +72,21 @@ class Plugin {
     private $url_rewrite;
 
     /**
+     * Block Registry
+     *
+     * @var Block_Registry
+     */
+    private $block_registry;
+
+    /**
      * Get plugin instance
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return Plugin
      */
-    public static function get_instance() {
+    public static function get_instance()
+    {
         if ( null === self::$instance ) {
             self::$instance = new self();
         }
@@ -87,9 +97,10 @@ class Plugin {
     /**
      * Constructor
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      */
-    private function __construct() {
+    private function __construct()
+    {
         $this->define_constants();
         $this->init_container();
         $this->init_hooks();
@@ -97,15 +108,28 @@ class Plugin {
         // Initialize URL rewrite rules
         $this->url_rewrite = new URL_Rewrite();
 
+        // Initialize Block Registry
+        $this->block_registry = new Block_Registry( $this->container );
+        add_action( 'init', [ $this->block_registry, 'init' ] );
+
+        // Initialize Block Template Manager
+        $template_manager = new Block_Template_Manager();
+        $template_manager->init();
+
+        // Initialize Pattern Manager
+        $pattern_manager = new Pattern_Manager();
+        $pattern_manager->init();
+
         require_once NEMTLY_BOOKING_PATH . 'functions/common.php';
     }
 
     /**
      * Initialize dependency injection container
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      */
-    private function init_container() {
+    private function init_container()
+    {
         $this->container         = new Container();
         $this->service_container = new Service_Container( $this->container );
         $this->module_manager    = new Module_Manager( $this->container );
@@ -115,11 +139,12 @@ class Plugin {
     /**
      * Define plugin constants
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      */
-    private function define_constants() {
-        $this->define( 'NEMTLY_BOOKING_VERSION', '1.0.0' );
-        $this->define( 'NEMTLY_BOOKING_FILE', NEMTLY_BOOKING_FILE ); // Use the constant from main file
+    private function define_constants()
+    {
+        $this->define( 'NEMTLY_BOOKING_VERSION', '1.1.0' );
+        $this->define( 'NEMTLY_BOOKING_DIR', plugin_dir_path( NEMTLY_BOOKING_FILE ) );
         $this->define( 'NEMTLY_BOOKING_PATH', plugin_dir_path( NEMTLY_BOOKING_FILE ) );
         $this->define( 'NEMTLY_BOOKING_URL', plugin_dir_url( NEMTLY_BOOKING_FILE ) );
         $this->define( 'NEMTLY_BOOKING_ASSETS', NEMTLY_BOOKING_URL . 'assets' );
@@ -132,7 +157,8 @@ class Plugin {
      * @param string $name  The name of the constant to define.
      * @param mixed  $value The value of the constant.
      */
-    private function define( $name, $value ) {
+    private function define( $name, $value )
+    {
         if ( ! defined( $name ) ) {
             define( $name, $value );
         }
@@ -141,9 +167,10 @@ class Plugin {
     /**
      * Initialize hooks
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      */
-    private function init_hooks() {
+    private function init_hooks()
+    {
         register_activation_hook( NEMTLY_BOOKING_FILE, [ $this, 'activate' ] );
         register_deactivation_hook( NEMTLY_BOOKING_FILE, [ $this, 'deactivate' ] );
         add_action( 'init', [ $this, 'init' ] );
@@ -151,17 +178,18 @@ class Plugin {
         // Initialize REST API
         add_action( 'rest_api_init', [ $this, 'init_rest_api' ] );
 
+        // Stripe webhook endpoint (action-based URL).
+        add_action( 'init', [ $this, 'maybe_handle_stripe_webhook' ], 20 );
+
         // Register post types
         add_action( 'init', [ $this, 'register_post_types' ] );
-
-        // Template loading
-        add_filter( 'template_include', [ $this, 'load_event_templates' ] );
 
         // Add Open Graph meta tags
         add_action( 'wp_head', [ $this, 'add_event_meta_tags' ] );
 
-        // Enqueue single event page scripts
-        add_action( 'wp_enqueue_scripts', [ $this, 'enqueue_single_event_scripts' ] );
+        // Support sorting by meta_value in REST API for events
+        add_filter( 'rest_nemtly_event_collection_params', [ $this, 'add_rest_orderby_params' ] );
+        add_filter( 'rest_nemtly_event_query', [ $this, 'handle_rest_orderby_params' ], 10, 2 );
 
         // Initialize admin functionality
         if ( is_admin() ) {
@@ -172,9 +200,10 @@ class Plugin {
     /**
      * Initialize plugin
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      */
-    public function init() {
+    public function init()
+    {
         // Register custom post types
         $this->register_post_types();
 
@@ -195,11 +224,37 @@ class Plugin {
     }
 
     /**
+     * Handle Stripe webhook when request is to ?action=nemtly_stripe_payment_response
+     *
+     * @since PBOOKING_SINCE
+     */
+    public function maybe_handle_stripe_webhook() {
+        if ( ! isset( $_GET['action'] ) || 'nemtly_stripe_payment_response' !== sanitize_text_field( wp_unslash( $_GET['action'] ) ) ) {
+            return;
+        }
+        if ( ! isset( $_SERVER['REQUEST_METHOD'] ) || 'POST' !== $_SERVER['REQUEST_METHOD'] ) {
+            return;
+        }
+        $payload = file_get_contents( 'php://input' );
+        if ( false === $payload ) {
+            $payload = '';
+        }
+        $sig_header = '';
+        if ( isset( $_SERVER['HTTP_STRIPE_SIGNATURE'] ) && is_string( $_SERVER['HTTP_STRIPE_SIGNATURE'] ) ) {
+            $sig_header = sanitize_text_field( wp_unslash( $_SERVER['HTTP_STRIPE_SIGNATURE'] ) );
+        }
+        $payment_service = $this->container->get( 'payment_service' );
+        $payment_service->handle_webhook( $payload, $sig_header );
+        exit;
+    }
+
+    /**
      * Register modules
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      */
-    private function register_modules() {
+    private function register_modules()
+    {
         // Register core modules
         $event_module   = $this->container->get( 'event_module' );
         $booking_module = $this->container->get( 'booking_module' );
@@ -217,9 +272,10 @@ class Plugin {
     /**
      * Initialize REST API
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      */
-    public function init_rest_api() {
+    public function init_rest_api()
+    {
         // Initialize REST API controllers via service container
         $this->service_container->init_api_controllers();
     }
@@ -227,21 +283,34 @@ class Plugin {
     /**
      * Plugin activation
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      */
-    public function activate() {
+    public function activate()
+    {
         // Create database tables if needed
         $this->create_tables();
-        // Flush rewrite rules
+
+        // Schedule hourly reminder event
+        if ( ! wp_next_scheduled( 'nemtly_booking_hourly_reminder' ) ) {
+            wp_schedule_event( time(), 'hourly', 'nemtly_booking_hourly_reminder' );
+        }
+
+        // Register CPT and custom rewrite rules before flushing so they are written to the rules table
+        $this->register_post_types();
+        $this->url_rewrite->add_booking_rewrite_rules();
         flush_rewrite_rules();
     }
 
     /**
      * Plugin deactivation
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      */
-    public function deactivate() {
+    public function deactivate()
+    {
+        // Clear scheduled hooks
+        wp_clear_scheduled_hook( 'nemtly_booking_hourly_reminder' );
+
         // Flush rewrite rules
         flush_rewrite_rules();
     }
@@ -249,9 +318,10 @@ class Plugin {
     /**
      * Create database tables
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      */
-    private function create_tables() {
+    private function create_tables()
+    {
         global $wpdb;
         $charset_collate = $wpdb->get_charset_collate();
         $table_name      = nemtly_booking_get_bookings_table();
@@ -279,18 +349,40 @@ class Plugin {
             KEY booking_date (booking_date)
         ) $charset_collate;";
 
+        $payments_table = nemtly_booking_get_payments_table();
+
+        $sql .= "CREATE TABLE IF NOT EXISTS {$payments_table} (
+            id bigint(20) NOT NULL AUTO_INCREMENT,
+            payable_id bigint(20) NOT NULL DEFAULT 0,
+            payable_type varchar(50) NOT NULL DEFAULT 'booking',
+            booking_id bigint(20) NOT NULL DEFAULT 0,
+            transaction_id varchar(255) NOT NULL,
+            amount decimal(10,2) NOT NULL,
+            currency varchar(3) NOT NULL DEFAULT 'USD',
+            status varchar(20) NOT NULL DEFAULT 'pending',
+            gateway varchar(50) NOT NULL DEFAULT 'stripe',
+            gateway_response longtext DEFAULT NULL,
+            created_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            PRIMARY KEY  (id),
+            KEY payable_id (payable_id),
+            KEY payable_type (payable_type),
+            KEY booking_id (booking_id),
+            KEY transaction_id (transaction_id),
+            KEY status (status)
+        ) $charset_collate;";
+
         require_once ABSPATH . 'wp-admin/includes/upgrade.php';
         dbDelta( $sql );
     }
 
-
-
     /**
      * Register custom post types
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      */
-    public function register_post_types() {
+    public function register_post_types()
+    {
         // Register Event post type
         register_post_type(
             'nemtly_event',
@@ -327,29 +419,21 @@ class Plugin {
     /**
      * Load event templates
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $template The template path.
      *
      * @return string
      */
-    public function load_event_templates( $template ) {
-        if ( is_singular( 'nemtly_event' ) ) {
-            $event_template = NEMTLY_BOOKING_DIR . 'templates/single-nemtly_event.php';
-            if ( file_exists( $event_template ) ) {
-                return $event_template;
-            }
-        }
 
-        return $template;
-    }
 
     /**
      * Add event meta tags for SEO
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      */
-    public function add_event_meta_tags() {
+    public function add_event_meta_tags()
+    {
         global $post;
 
         if ( ! $post || 'nemtly_event' !== $post->post_type || ! is_singular( 'nemtly_event' ) ) {
@@ -372,89 +456,28 @@ class Plugin {
 
         <!-- Event-specific Open Graph tags -->
         <?php if ( $nemtly_booking_event_date && $nemtly_booking_event_time ) : ?>
-            <meta property="event:start_time" content="<?php echo esc_attr( $nemtly_booking_event_date . 'T' . $nemtly_booking_event_time . ':00' ); ?>" />
+            <meta property="event:start_time"
+                content="<?php echo esc_attr( $nemtly_booking_event_date . 'T' . $nemtly_booking_event_time . ':00' ); ?>" />
         <?php endif; ?>
         <?php if ( $nemtly_booking_location ) : ?>
             <meta property="event:location" content="<?php echo esc_attr( $nemtly_booking_location ); ?>" />
         <?php endif; ?>
-        <?php
+		<?php
     }
 
-    /**
-     * Enqueue single event page scripts
-     *
-     * @since PBUKING_SINCE
-     */
-    public function enqueue_single_event_scripts() {
-        // Only enqueue on single event pages
-        if ( ! is_singular( 'nemtly_event' ) ) {
-            return;
-        }
-
-        // Enqueue single event styles
-        wp_enqueue_style(
-            'nemtly-single-event',
-            plugin_dir_url( dirname( __DIR__ ) ) . 'assets/css/single-event.css',
-            [],
-            NEMTLY_BOOKING_VERSION
-        );
-
-        // Enqueue single event scripts
-        wp_enqueue_script(
-            'nemtly-single-event',
-            plugin_dir_url( dirname( __DIR__ ) ) . 'assets/js/single-event.js',
-            [ 'wp-element', 'wp-api-fetch', 'wp-i18n' ],
-            NEMTLY_BOOKING_VERSION,
-            true
-        );
-
-        // Localize script
-        wp_localize_script(
-            'nemtly-single-event',
-            'nemtlySingleEvent',
-            [
-                'nonce'     => wp_create_nonce( 'nemtly_booking_nonce' ),
-                'ajaxUrl'   => admin_url( 'admin-ajax.php' ),
-                'restUrl'   => rest_url( 'nemtly-booking/v1/' ),
-                'restNonce' => wp_create_nonce( 'wp_rest' ),
-                'strings'   => [
-                    'loading'        => __( 'Loading...', 'nemtly-booking' ),
-                    'processing'     => __( 'Processing...', 'nemtly-booking' ),
-                    'error'          => __( 'An error occurred. Please try again.', 'nemtly-booking' ),
-                    'success'        => __( 'Booking successful!', 'nemtly-booking' ),
-                    'confirmBooking' => __( 'Confirm Booking', 'nemtly-booking' ),
-                    'cancel'         => __( 'Cancel', 'nemtly-booking' ),
-                    'requiredField'  => __( 'This field is required.', 'nemtly-booking' ),
-                    'invalidEmail'   => __( 'Please enter a valid email address.', 'nemtly-booking' ),
-                ],
-            ]
-        );
-
-        // Set up REST API nonce for wp-api-fetch
-        wp_add_inline_script(
-            'nemtly-single-event',
-            sprintf(
-                'wp.apiFetch.use( wp.apiFetch.createNonceMiddleware( %s ) );',
-                wp_json_encode( wp_create_nonce( 'wp_rest' ) )
-            ),
-            'before'
-        );
-
-        // Set script translations
-        wp_set_script_translations( 'nemtly-single-event', 'nemtly-booking' );
-    }
 
 
     /**
      * Handle REST API authentication
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param \WP_Error|null $errors Authentication errors.
      *
      * @return \WP_Error|null
      */
-    public function rest_authentication_handler( $errors ) {
+    public function rest_authentication_handler( $errors )
+    {
         // If there are already errors, return them
         if ( $errors ) {
             return $errors;
@@ -473,5 +496,34 @@ class Plugin {
         }
 
         return null;
+    }
+
+    /**
+     * Add meta_value to the allowed orderby parameters in REST API
+     *
+     * @param array $params Collection parameters.
+     * @return array
+     */
+    public function add_rest_orderby_params( $params ) {
+        $params['orderby']['enum'][] = 'meta_value';
+        return $params;
+    }
+
+    /**
+     * Handle meta_value sorting in REST API query
+     *
+     * @param array           $args    Key value array of query var to query value.
+     * @param \WP_REST_Request $request The request used to generate the query.
+     * @return array
+     */
+    public function handle_rest_orderby_params( $args, $request ) {
+        $orderby = $request->get_param( 'orderby' );
+
+        if ( 'meta_value' === $orderby ) {
+            $args['meta_key'] = 'nemtly_event_date';
+            $args['orderby']  = 'meta_value';
+        }
+
+        return $args;
     }
 }

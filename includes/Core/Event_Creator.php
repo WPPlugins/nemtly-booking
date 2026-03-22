@@ -15,7 +15,7 @@ use NemtlyBooking\Services\Event_Validator;
 /**
  * Event Creator class
  *
- * @since PBUKING_SINCE
+ * @since PBOOKING_SINCE
  */
 class Event_Creator {
 
@@ -34,6 +34,8 @@ class Event_Creator {
     const META_RECURRENCE_END     = 'nemtly_recurrence_end';
     const META_PARENT_EVENT_ID    = 'nemtly_parent_event_id';
     const META_IS_RECURRING       = 'nemtly_is_recurring';
+    const META_PRICE              = 'nemtly_price';
+    const META_FEATURED_IMAGE     = '_thumbnail_id';
 
 
     /**
@@ -46,14 +48,14 @@ class Event_Creator {
     public function create_event( $event_data ) {
         // Validate using centralized validator
         $validation_result = Event_Validator::validate_event_data( $event_data );
-        if ( is_wp_error( $validation_result ) ) {
+        if ( \is_wp_error( $validation_result ) ) {
             return $validation_result;
         }
         // Sanitize data
         $sanitized_data = $this->sanitize_event_data( $event_data );
         // Create the main event post
         $post_id = $this->create_event_post( $sanitized_data );
-        if ( is_wp_error( $post_id ) ) {
+        if ( \is_wp_error( $post_id ) ) {
             return $post_id;
         }
         // Save event meta data
@@ -81,24 +83,25 @@ class Event_Creator {
      */
     private function sanitize_event_data( $event_data ) {
         return [
-            'title'              => sanitize_text_field( $event_data['title'] ?? '' ),
-            'description'        => wp_kses_post( $event_data['description'] ?? '' ),
-            'event_date'         => sanitize_text_field( $event_data['event_date'] ?? '' ),
-            'event_time'         => sanitize_text_field( $event_data['event_time'] ?? '' ),
-            'event_duration'     => absint( $event_data['event_duration'] ?? 60 ),
-            'location'           => sanitize_text_field( $event_data['location'] ?? '' ),
-            'max_attendees'      => absint( $event_data['max_attendees'] ?? 0 ),
-            'booking_cutoff'     => absint( $event_data['booking_cutoff'] ?? 0 ),
+            'title'              => \sanitize_text_field( $event_data['title'] ?? '' ),
+            'description'        => \wp_kses_post( $event_data['description'] ?? '' ),
+            'event_date'         => \sanitize_text_field( $event_data['event_date'] ?? '' ),
+            'event_time'         => \sanitize_text_field( $event_data['event_time'] ?? '' ),
+            'event_duration'     => \absint( $event_data['event_duration'] ?? 60 ),
+            'location'           => \sanitize_text_field( $event_data['location'] ?? '' ),
+            'max_attendees'      => \absint( $event_data['max_attendees'] ?? 0 ),
+            'booking_cutoff'     => \absint( $event_data['booking_cutoff'] ?? 0 ),
             'allow_waitlist'     => (bool) ( $event_data['allow_waitlist'] ?? false ),
-            'recurrence_pattern' => sanitize_text_field( $event_data['recurrence_pattern'] ?? 'none' ),
-            'recurrence_count'   => absint( $event_data['recurrence_count'] ?? 1 ),
-            'recurrence_end'     => sanitize_text_field( $event_data['recurrence_end'] ?? '' ),
+            'recurrence_pattern' => \sanitize_text_field( $event_data['recurrence_pattern'] ?? 'none' ),
+            'recurrence_count'   => \absint( $event_data['recurrence_count'] ?? 1 ),
+            'recurrence_end'     => \sanitize_text_field( $event_data['recurrence_end'] ?? '' ),
             'is_recurring'       => (bool) ( $event_data['is_recurring'] ?? false ),
-            'post_status'        => sanitize_text_field( $event_data['post_status'] ?? 'draft' ),
+            'post_status'        => \sanitize_text_field( $event_data['post_status'] ?? 'draft' ),
             // featured_image can be an attachment ID, external URL or base64 data URL.
             // Don't run sanitize_url() here because data URLs will be stripped — validation/handling
             // is performed in the image handling methods.
             'featured_image'     => $event_data['featured_image'] ?? '',
+            'price'              => isset( $event_data['price'] ) ? (float) $event_data['price'] : 0,
         ];
     }
 
@@ -147,6 +150,7 @@ class Event_Creator {
             self::META_RECURRENCE_COUNT   => $event_data['recurrence_count'],
             self::META_RECURRENCE_END     => $event_data['recurrence_end'],
             self::META_IS_RECURRING       => $event_data['is_recurring'],
+            self::META_PRICE              => $event_data['price'],
         ];
 
         foreach ( $meta_fields as $meta_key => $meta_value ) {
@@ -157,7 +161,7 @@ class Event_Creator {
     /**
      * Create recurrence rule for master event
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param array $event_data Event data with recurrence settings.
      *

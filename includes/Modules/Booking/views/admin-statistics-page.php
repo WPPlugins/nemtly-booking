@@ -2,7 +2,7 @@
 /**
  * Admin Booking Statistics Page Template
  *
- * @since   PBUKING_SINCE
+ * @since   PBOOKING_SINCE
  * @package Pulse_Booking
  *
  * @var array $statistics  Booking statistics

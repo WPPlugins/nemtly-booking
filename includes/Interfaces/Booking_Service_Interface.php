@@ -5,7 +5,7 @@
  * Interface for booking service operations
  *
  * @package NemtlyBooking
- * @since   PBUKING_SINCE
+ * @since   PBOOKING_SINCE
  */
 
 namespace NemtlyBooking\Interfaces;
@@ -15,14 +15,14 @@ use NemtlyBooking\Models\Booking;
 /**
  * Booking Service Interface
  *
- * @since PBUKING_SINCE
+ * @since PBOOKING_SINCE
  */
 interface Booking_Service_Interface extends Service_Interface {
 
     /**
      * Create a new booking
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param array $data Booking data.
      *
@@ -33,7 +33,7 @@ interface Booking_Service_Interface extends Service_Interface {
     /**
      * Update booking status
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param int    $booking_id Booking ID.
      * @param string $status    New status.
@@ -45,7 +45,7 @@ interface Booking_Service_Interface extends Service_Interface {
     /**
      * Cancel a booking
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param int $booking_id Booking ID.
      *
@@ -56,7 +56,7 @@ interface Booking_Service_Interface extends Service_Interface {
     /**
      * Confirm a booking
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param int $booking_id Booking ID.
      *
@@ -67,7 +67,7 @@ interface Booking_Service_Interface extends Service_Interface {
     /**
      * Get bookings for an event
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param int   $event_id Event ID.
      * @param array $args    Query arguments.
@@ -79,7 +79,7 @@ interface Booking_Service_Interface extends Service_Interface {
     /**
      * Get bookings for a user
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param int   $user_id User ID.
      * @param array $args    Query arguments.
@@ -91,7 +91,7 @@ interface Booking_Service_Interface extends Service_Interface {
     /**
      * Check booking availability
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param int $event_id Event ID.
      *
@@ -102,7 +102,7 @@ interface Booking_Service_Interface extends Service_Interface {
     /**
      * Get booking statistics
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return array Statistics data.
      */
@@ -111,7 +111,7 @@ interface Booking_Service_Interface extends Service_Interface {
     /**
      * Validate booking data
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param array $data Booking data.
      *

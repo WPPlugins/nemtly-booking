@@ -5,7 +5,7 @@
  * Centralized caching system for repository operations
  *
  * @package NemtlyBooking
- * @since   PBUKING_SINCE
+ * @since   PBOOKING_SINCE
  */
 
 namespace NemtlyBooking\Core;
@@ -13,7 +13,7 @@ namespace NemtlyBooking\Core;
 /**
  * Cache Manager class
  *
- * @since PBUKING_SINCE
+ * @since PBOOKING_SINCE
  */
 class Cache_Manager {
 
@@ -62,7 +62,7 @@ class Cache_Manager {
     /**
      * Get cache key
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $key   Cache key.
      * @param string $group Cache group.
@@ -80,7 +80,7 @@ class Cache_Manager {
     /**
      * Get cached data
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $key Cache key.
      * @param string $group Cache group.
@@ -95,7 +95,7 @@ class Cache_Manager {
     /**
      * Set cached data
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $key        Cache key.
      * @param mixed  $data       Data to cache.
@@ -116,7 +116,7 @@ class Cache_Manager {
     /**
      * Delete cached data
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $key   Cache key.
      * @param string $group Cache group.
@@ -131,7 +131,7 @@ class Cache_Manager {
     /**
      * Clear all cache for a group
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string $group Cache group.
      *
@@ -144,7 +144,7 @@ class Cache_Manager {
     /**
      * Clear all plugin cache
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return bool True on success, false on failure.
      */
@@ -161,7 +161,7 @@ class Cache_Manager {
     /**
      * Get or set cache with callback
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param string   $key        Cache key.
      * @param callable $callback   Callback to generate data if not cached.
@@ -186,7 +186,7 @@ class Cache_Manager {
     /**
      * Invalidate cache for an event
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param int $event_id Event ID.
      */
@@ -207,7 +207,7 @@ class Cache_Manager {
     /**
      * Invalidate cache for a booking
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param int $booking_id Booking ID.
      * @param int $event_id   Event ID.
@@ -229,7 +229,7 @@ class Cache_Manager {
     /**
      * Invalidate cache for a user
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @param int $user_id User ID.
      */
@@ -242,7 +242,7 @@ class Cache_Manager {
     /**
      * Get cache statistics
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return array Cache statistics.
      */
@@ -263,7 +263,7 @@ class Cache_Manager {
     /**
      * Check if caching is available
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return bool True if caching is available, false otherwise.
      */
@@ -274,7 +274,7 @@ class Cache_Manager {
     /**
      * Get cache configuration
      *
-     * @since PBUKING_SINCE
+     * @since PBOOKING_SINCE
      *
      * @return array Cache configuration.
      */
