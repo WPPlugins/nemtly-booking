@@ -28,11 +28,12 @@ class Event_Validator {
      * @var array
      */
     const RECURRENCE_PATTERNS = [
-        'none'    => 'None (Single Event)',
-        'daily'   => 'Daily',
-        'weekly'  => 'Weekly',
-        'monthly' => 'Monthly',
-        'yearly'  => 'Yearly',
+        'none'         => 'None (Single Event)',
+        'availability' => 'Availability (Slot-based)',
+        'daily'        => 'Daily',
+        'weekly'       => 'Weekly',
+        'monthly'      => 'Monthly',
+        'yearly'       => 'Yearly',
     ];
 
     /**
@@ -94,6 +95,11 @@ class Event_Validator {
             }
         }
 
+        // Timezone validation
+        if ( ! empty( $event_data['timezone'] ) && ! self::is_valid_timezone( $event_data['timezone'] ) ) {
+            $errors['timezone'] = __( 'Invalid timezone. Use a valid IANA timezone identifier.', 'nemtly-booking' );
+        }
+
         // Recurrence pattern validation
         if ( ! empty( $event_data['recurrence_pattern'] ) ) {
             if ( ! array_key_exists( $event_data['recurrence_pattern'], self::RECURRENCE_PATTERNS ) ) {
@@ -101,11 +107,11 @@ class Event_Validator {
             }
         }
 
-        // Recurrence count validation
+        // Recurrence count validation (0 = no limit).
         if ( isset( $event_data['recurrence_count'] ) ) {
             $count = absint( $event_data['recurrence_count'] );
-            if ( $count < 1 || $count > 365 ) {
-                $errors['recurrence_count'] = __( 'Recurrence count must be between 1 and 365.', 'nemtly-booking' );
+            if ( $count > 365 ) {
+                $errors['recurrence_count'] = __( 'Recurrence count must be between 0 and 365.', 'nemtly-booking' );
             }
         }
 
@@ -165,6 +171,24 @@ class Event_Validator {
      */
     public static function get_recurrence_patterns() {
         return self::RECURRENCE_PATTERNS;
+    }
+
+    /**
+     * Validate IANA timezone identifier
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param string $timezone Timezone string to validate.
+     *
+     * @return bool True if valid, false otherwise.
+     */
+    public static function is_valid_timezone( $timezone ) {
+        try {
+            new \DateTimeZone( $timezone );
+            return true;
+        } catch ( \Exception $e ) {
+            return false;
+        }
     }
 
     /**

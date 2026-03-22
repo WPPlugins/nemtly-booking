@@ -485,6 +485,14 @@ class Booking_Controller extends Nemtly_API {
             $booking_data = $request->get_body_params();
         }
 
+        // Map frontend slot field names to service-expected names.
+        if ( ! empty( $booking_data['booking_time'] ) && empty( $booking_data['booking_start'] ) ) {
+            $booking_data['booking_start'] = $booking_data['booking_time'];
+        }
+        if ( ! empty( $booking_data['booking_end_time'] ) && empty( $booking_data['booking_end'] ) ) {
+            $booking_data['booking_end'] = $booking_data['booking_end_time'];
+        }
+
         // Validate required fields
         $required_fields = [ 'event_id', 'attendee_name', 'attendee_email' ];
         foreach ( $required_fields as $field ) {
@@ -518,21 +526,40 @@ class Booking_Controller extends Nemtly_API {
                 }
             }
 
+            // Handle admin payment actions — override status before creating booking
+            $admin_payment_action = isset( $booking_data['admin_payment_action'] ) ? sanitize_text_field( $booking_data['admin_payment_action'] ) : '';
+
+            if ( $price > 0 && ! empty( $admin_payment_action ) ) {
+                // Admin-created bookings with payment action are auto-confirmed
+                $booking_data['booking_status'] = 'confirmed';
+            }
+
             $booking       = $this->booking_service->create_booking( $booking_data );
             $response_data = $this->prepare_item_for_response( $booking, $request );
 
-            // Handle payment if applicable
-            if ( $price > 0 ) {
-                $payment_method   = isset( $booking_data['payment_method'] ) ? sanitize_text_field( $booking_data['payment_method'] ) : 'stripe';
-                $accept_stripe    = (bool) $this->settings_service->get_setting( 'accept_stripe', true );
-                $accept_manual    = (bool) $this->settings_service->get_setting( 'accept_manual_payment', false );
-                $currency         = $this->settings_service->get_setting( 'currency', 'USD' );
+            // Handle payment based on admin action or standard flow
+            if ( $price > 0 && ! empty( $admin_payment_action ) ) {
+                // Admin-created booking: handle payment based on selected action
+                $currency = $this->settings_service->get_setting( 'currency', 'USD' );
+
+                if ( 'manual_offline' === $admin_payment_action ) {
+                    // Payment already collected — create a succeeded payment record
+                    $this->create_admin_offline_payment( $booking, $price, $currency );
+                    $response_data['requires_payment'] = false;
+                }
+                // 'waive' — no payment record created, booking is confirmed
+            } elseif ( $price > 0 ) {
+                // Standard (frontend) payment flow
+                $payment_method = isset( $booking_data['payment_method'] ) ? sanitize_text_field( $booking_data['payment_method'] ) : 'stripe';
+                $accept_stripe  = (bool) $this->settings_service->get_setting( 'accept_stripe', true );
+                $accept_manual  = (bool) $this->settings_service->get_setting( 'accept_manual_payment', false );
+                $currency       = $this->settings_service->get_setting( 'currency', 'USD' );
 
                 $use_manual = ( 'manual' === $payment_method && $accept_manual ) || ( ! $accept_stripe && $accept_manual );
                 if ( $use_manual ) {
                     $this->create_pending_manual_payment( $booking, $price, $currency );
                     $response_data['requires_payment']    = false;
-                    $response_data['payment_method']     = 'manual';
+                    $response_data['payment_method']      = 'manual';
                     $response_data['manual_instructions'] = $this->settings_service->get_setting( 'manual_payment_instructions', '' );
                 } elseif ( $accept_stripe ) {
                     try {
@@ -544,19 +571,19 @@ class Booking_Controller extends Nemtly_API {
                         } else {
                             $this->create_pending_stripe_fallback_payment( $booking, $price, $currency );
                             $response_data['requires_payment'] = false;
-                            $response_data['payment_pending']   = true;
-                            $response_data['message']           = __( 'Booking saved. We will contact you to complete payment.', 'nemtly-booking' );
+                            $response_data['payment_pending']  = true;
+                            $response_data['message']          = __( 'Booking saved. We will contact you to complete payment.', 'nemtly-booking' );
                         }
                     } catch ( \Exception $e ) {
                         $this->create_pending_stripe_fallback_payment( $booking, $price, $currency );
                         $response_data['requires_payment'] = false;
-                        $response_data['payment_pending']   = true;
-                        $response_data['message']           = __( 'Booking saved. We will contact you to complete payment.', 'nemtly-booking' );
+                        $response_data['payment_pending']  = true;
+                        $response_data['message']          = __( 'Booking saved. We will contact you to complete payment.', 'nemtly-booking' );
                     }
                 } else {
                     $this->create_pending_stripe_fallback_payment( $booking, $price, $currency );
                     $response_data['requires_payment'] = false;
-                    $response_data['payment_pending']   = true;
+                    $response_data['payment_pending']  = true;
                     $response_data['message']          = __( 'Booking saved. We will contact you to complete payment.', 'nemtly-booking' );
                 }
             }
@@ -596,7 +623,34 @@ class Booking_Controller extends Nemtly_API {
             'status'         => 'pending',
             'gateway'        => 'manual',
         ];
-        $payment = new Payment( $payment_data );
+        $payment      = new Payment( $payment_data );
+        $this->payment_repository->create( $payment );
+    }
+
+    /**
+     * Create a succeeded payment record for admin offline/manual payment.
+     *
+     * Used when an admin creates a booking and indicates payment was already
+     * collected offline (cash, bank transfer, etc.).
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param Booking $booking  Booking entity.
+     * @param float   $amount   Amount.
+     * @param string  $currency Currency code.
+     */
+    private function create_admin_offline_payment( $booking, $amount, $currency ) {
+        $payment_data = [
+            'payable_id'     => $booking->get_id(),
+            'payable_type'   => 'booking',
+            'booking_id'     => $booking->get_id(),
+            'transaction_id' => 'admin-offline-' . $booking->get_id(),
+            'amount'         => $amount,
+            'currency'       => $currency,
+            'status'         => 'succeeded',
+            'gateway'        => 'offline',
+        ];
+        $payment      = new Payment( $payment_data );
         $this->payment_repository->create( $payment );
     }
 
@@ -618,7 +672,7 @@ class Booking_Controller extends Nemtly_API {
             'status'         => 'pending',
             'gateway'        => 'stripe',
         ];
-        $payment = new Payment( $payment_data );
+        $payment      = new Payment( $payment_data );
         $this->payment_repository->create( $payment );
     }
 

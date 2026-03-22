@@ -15,7 +15,14 @@ use NemtlyBooking\Core\Event_Creator;
 /**
  * Virtual Instance class
  *
- * Represents a recurring event instance calculated from master event
+ * Represents a single occurrence of a recurring event, calculated on-the-fly
+ * from the master event rather than stored in the database. This avoids creating
+ * hundreds of duplicate posts for recurring events (see Recurrence_Calculator
+ * for the rationale). A virtual instance inherits all properties from its master
+ * event but has its own date, and can be individually modified via exceptions.
+ *
+ * Master data is lazy-loaded and cached per instance to avoid repeated DB hits
+ * when rendering lists of recurring occurrences.
  *
  * @since PBOOKING_SINCE
  */
@@ -97,6 +104,7 @@ class Virtual_Instance {
             'status'             => $this->get_instance_status(),
             'event_date'         => $this->date,
             'event_time'         => $time,
+            'timezone'           => $master_data['event_timezone'] ?? '',
             'event_duration'     => $master_data['event_duration'] ?? 60,
             'location'           => $master_data['location'] ?? '',
             'max_attendees'      => $master_data['max_attendees'] ?? 0,
@@ -148,6 +156,7 @@ class Virtual_Instance {
             'content'            => wp_kses_post( wpautop( $post->post_content ) ),
             'status'             => $post->post_status,
             'event_time'         => get_post_meta( $post->ID, Event_Creator::META_EVENT_TIME, true ),
+            'event_timezone'     => get_post_meta( $post->ID, Event_Creator::META_EVENT_TIMEZONE, true ),
             'event_duration'     => get_post_meta( $post->ID, Event_Creator::META_EVENT_DURATION, true ),
             'location'           => get_post_meta( $post->ID, Event_Creator::META_LOCATION, true ),
             'max_attendees'      => get_post_meta( $post->ID, Event_Creator::META_MAX_ATTENDEES, true ),
@@ -176,7 +185,14 @@ class Virtual_Instance {
             }
         }
         // Add date to title for clarity
-        $formatted_date = wp_date( get_option( 'date_format' ), strtotime( $this->date ) );
+        $event_timezone = $master_data['event_timezone'] ?? '';
+        try {
+            $tz             = new \DateTimeZone( $event_timezone ? $event_timezone : wp_timezone_string() );
+            $dt             = new \DateTime( $this->date, $tz );
+            $formatted_date = wp_date( get_option( 'date_format' ), $dt->getTimestamp(), $tz );
+        } catch ( \Exception $e ) {
+            $formatted_date = wp_date( get_option( 'date_format' ), strtotime( $this->date ) );
+        }
 
         return $base_title . ' (' . $formatted_date . ')';
     }

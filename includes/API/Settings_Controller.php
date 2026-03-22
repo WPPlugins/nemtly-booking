@@ -112,9 +112,15 @@ class Settings_Controller extends Nemtly_API {
             $settings_service = new \NemtlyBooking\Services\Settings_Service();
             $settings         = $settings_service->get_settings();
 
-            $settings['stripe_webhook_url'] = esc_url_raw(
+            $default_webhook_url = esc_url_raw(
                 add_query_arg( 'action', 'nemtly_stripe_payment_response', home_url( '/' ) )
             );
+
+            $settings['stripe_webhook_url_default'] = $default_webhook_url;
+
+            if ( empty( $settings['stripe_webhook_url'] ) ) {
+                $settings['stripe_webhook_url'] = $default_webhook_url;
+            }
 
             return new WP_REST_Response(
                 [
@@ -346,28 +352,6 @@ class Settings_Controller extends Nemtly_API {
                 'type'        => 'string',
                 'required'    => false,
             ],
-            'global_availability_enabled' => [
-                'description' => __( 'Enable global availability settings', 'nemtly-booking' ),
-                'type'        => 'boolean',
-                'required'    => false,
-            ],
-            'available_days'              => [
-                'description' => __( 'Available days of the week', 'nemtly-booking' ),
-                'type'        => 'array',
-                'items'       => [ 'type' => 'string' ],
-                'required'    => false,
-            ],
-            'available_hours_start'       => [
-                'description' => __( 'Available hours start time', 'nemtly-booking' ),
-                'type'        => 'string',
-                'required'    => false,
-            ],
-            'available_hours_end'         => [
-                'description' => __( 'Available hours end time', 'nemtly-booking' ),
-                'type'        => 'string',
-                'required'    => false,
-            ],
-
             'reminder_enabled'            => [
                 'description' => __( 'Enable reminder emails', 'nemtly-booking' ),
                 'type'        => 'boolean',
@@ -388,16 +372,6 @@ class Settings_Controller extends Nemtly_API {
                 'type'        => 'string',
                 'required'    => false,
             ],
-            'buffer_time_default'         => [
-                'description' => __( 'Default buffer time in minutes', 'nemtly-booking' ),
-                'type'        => 'integer',
-                'required'    => false,
-            ],
-            'slot_duration_default'       => [
-                'description' => __( 'Default slot duration in minutes', 'nemtly-booking' ),
-                'type'        => 'integer',
-                'required'    => false,
-            ],
             'accept_stripe'               => [
                 'description' => __( 'Accept Stripe payments', 'nemtly-booking' ),
                 'type'        => 'boolean',
@@ -413,11 +387,27 @@ class Settings_Controller extends Nemtly_API {
                 'type'        => 'string',
                 'required'    => false,
             ],
-            'manual_payment_instructions'  => [
+            'manual_payment_instructions' => [
                 'description' => __( 'Instructions shown to customer after choosing manual payment', 'nemtly-booking' ),
                 'type'        => 'string',
                 'required'    => false,
             ],
+            'google_client_id'            => [
+                'description' => __( 'Google OAuth 2.0 Client ID', 'nemtly-booking' ),
+                'type'        => 'string',
+                'required'    => false,
+            ],
+            'google_client_secret'        => [
+                'description' => __( 'Google OAuth 2.0 Client Secret', 'nemtly-booking' ),
+                'type'        => 'string',
+                'required'    => false,
+            ],
+            'google_calendar_id'          => [
+                'description' => __( 'Google Calendar ID to sync bookings to', 'nemtly-booking' ),
+                'type'        => 'string',
+                'required'    => false,
+            ],
+
         ];
     }
 
@@ -455,8 +445,13 @@ class Settings_Controller extends Nemtly_API {
                 'type'        => 'integer',
                 'required'    => false,
             ],
-            'buffer_time'    => [
-                'description' => __( 'Buffer time in minutes', 'nemtly-booking' ),
+            'buffer_before'  => [
+                'description' => __( 'Buffer time in minutes before event', 'nemtly-booking' ),
+                'type'        => 'integer',
+                'required'    => false,
+            ],
+            'buffer_after'   => [
+                'description' => __( 'Buffer time in minutes after event', 'nemtly-booking' ),
                 'type'        => 'integer',
                 'required'    => false,
             ],

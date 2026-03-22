@@ -44,6 +44,41 @@ class Event {
     private $time;
 
     /**
+     * Event end date
+     *
+     * @var string
+     */
+    private $end_date;
+
+    /**
+     * Event end time
+     *
+     * @var string
+     */
+    private $end_time;
+
+    /**
+     * Event date in UTC
+     *
+     * @var string
+     */
+    private $date_utc;
+
+    /**
+     * Event time in UTC
+     *
+     * @var string
+     */
+    private $time_utc;
+
+    /**
+     * Event timezone (IANA string, e.g. America/New_York)
+     *
+     * @var string
+     */
+    private $timezone;
+
+    /**
      * Event duration in minutes
      *
      * @var int
@@ -128,11 +163,25 @@ class Event {
     private $event_type;
 
     /**
-     * Buffer time in minutes
+     * Availability schedule (keyed by day, each an array of time blocks)
+     *
+     * @var array
+     */
+    private $availability;
+
+    /**
+     * Buffer time in minutes before the event
      *
      * @var int
      */
-    private $buffer_time;
+    private $buffer_before;
+
+    /**
+     * Buffer time in minutes after the event
+     *
+     * @var int
+     */
+    private $buffer_after;
 
     /**
      * Event price
@@ -172,7 +221,8 @@ class Event {
      * @type bool   $is_recurring       Whether this is a recurring event.
      * @type string $status             The event status.
      * @type string $event_type         The event type.
-     * @type int    $buffer_time        The buffer time in minutes.
+     * @type int    $buffer_before      Minutes blocked before the event start.
+     * @type int    $buffer_after       Minutes blocked after the event end.
      */
     public function __construct( $args = [] ) {
         $this->id                 = ! empty( $args['id'] ) ? $args['id'] : 0;
@@ -180,6 +230,11 @@ class Event {
         $this->description        = ! empty( $args['description'] ) ? $args['description'] : '';
         $this->date               = ! empty( $args['date'] ) ? $args['date'] : '';
         $this->time               = ! empty( $args['time'] ) ? $args['time'] : '';
+        $this->end_date           = ! empty( $args['end_date'] ) ? $args['end_date'] : '';
+        $this->end_time           = ! empty( $args['end_time'] ) ? $args['end_time'] : '';
+        $this->date_utc           = ! empty( $args['date_utc'] ) ? $args['date_utc'] : '';
+        $this->time_utc           = ! empty( $args['time_utc'] ) ? $args['time_utc'] : '';
+        $this->timezone           = ! empty( $args['timezone'] ) ? $args['timezone'] : \wp_timezone_string();
         $this->duration           = ! empty( $args['duration'] ) ? (int) $args['duration'] : 60;
         $this->location           = ! empty( $args['location'] ) ? $args['location'] : '';
         $this->max_attendees      = ! empty( $args['max_attendees'] ) ? (int) $args['max_attendees'] : 0;
@@ -192,7 +247,9 @@ class Event {
         $this->is_recurring       = ! empty( $args['is_recurring'] ) ? (bool) $args['is_recurring'] : false;
         $this->status             = ! empty( $args['status'] ) ? $args['status'] : 'draft';
         $this->event_type         = ! empty( $args['event_type'] ) ? $args['event_type'] : 'one-on-one';
-        $this->buffer_time        = ! empty( $args['buffer_time'] ) ? (int) $args['buffer_time'] : 0;
+        $this->availability       = ! empty( $args['availability'] ) ? (array) $args['availability'] : [];
+        $this->buffer_before      = isset( $args['buffer_before'] ) ? (int) $args['buffer_before'] : 0;
+        $this->buffer_after       = isset( $args['buffer_after'] ) ? (int) $args['buffer_after'] : 0;
         $this->price              = ! empty( $args['price'] ) ? (float) $args['price'] : 0;
         $this->featured_image     = ! empty( $args['featured_image'] ) ? $args['featured_image'] : '';
     }
@@ -202,7 +259,7 @@ class Event {
      *
      * @return int
      */
-    public function get_id() {
+    public function get_id(): int {
         return $this->id;
     }
 
@@ -211,7 +268,7 @@ class Event {
      *
      * @return string
      */
-    public function get_title() {
+    public function get_title(): string {
         return $this->title;
     }
 
@@ -220,7 +277,7 @@ class Event {
      *
      * @param string $title The event title.
      */
-    public function set_title( $title ) {
+    public function set_title( string $title ): void {
         $this->title = $title;
     }
 
@@ -229,7 +286,7 @@ class Event {
      *
      * @return string
      */
-    public function get_description() {
+    public function get_description(): string {
         return $this->description;
     }
 
@@ -238,7 +295,7 @@ class Event {
      *
      * @param string $description The event description.
      */
-    public function set_description( $description ) {
+    public function set_description( string $description ): void {
         $this->description = $description;
     }
 
@@ -247,7 +304,7 @@ class Event {
      *
      * @return string
      */
-    public function get_date() {
+    public function get_date(): string {
         return $this->date;
     }
 
@@ -256,7 +313,7 @@ class Event {
      *
      * @param string $date The event date.
      */
-    public function set_date( $date ) {
+    public function set_date( string $date ): void {
         $this->date = $date;
     }
 
@@ -265,7 +322,7 @@ class Event {
      *
      * @return string
      */
-    public function get_time() {
+    public function get_time(): string {
         return $this->time;
     }
 
@@ -274,8 +331,106 @@ class Event {
      *
      * @param string $time The event time.
      */
-    public function set_time( $time ) {
+    public function set_time( string $time ): void {
         $this->time = $time;
+    }
+
+    /**
+     * Get the event end date.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @return string
+     */
+    public function get_end_date(): string {
+        return $this->end_date;
+    }
+
+    /**
+     * Set the event end date.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param string $end_date The event end date.
+     */
+    public function set_end_date( string $end_date ): void {
+        $this->end_date = $end_date;
+    }
+
+    /**
+     * Get the event end time.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @return string
+     */
+    public function get_end_time(): string {
+        return $this->end_time;
+    }
+
+    /**
+     * Set the event end time.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param string $end_time The event end time.
+     */
+    public function set_end_time( string $end_time ): void {
+        $this->end_time = $end_time;
+    }
+
+    /**
+     * Get the event date in UTC.
+     *
+     * @return string
+     */
+    public function get_date_utc(): string {
+        return $this->date_utc;
+    }
+
+    /**
+     * Set the event date in UTC.
+     *
+     * @param string $date_utc The event date in UTC.
+     */
+    public function set_date_utc( string $date_utc ): void {
+        $this->date_utc = $date_utc;
+    }
+
+    /**
+     * Get the event time in UTC.
+     *
+     * @return string
+     */
+    public function get_time_utc(): string {
+        return $this->time_utc;
+    }
+
+    /**
+     * Set the event time in UTC.
+     *
+     * @param string $time_utc The event time in UTC.
+     */
+    public function set_time_utc( string $time_utc ): void {
+        $this->time_utc = $time_utc;
+    }
+
+    /**
+     * Get the event timezone.
+     *
+     * @return string
+     */
+    public function get_timezone(): string {
+        return $this->timezone;
+    }
+
+    /**
+     * Set the event timezone.
+     *
+     * @param string $timezone IANA timezone string.
+     */
+    public function set_timezone( string $timezone ): void {
+        $this->timezone = $timezone;
     }
 
     /**
@@ -283,7 +438,7 @@ class Event {
      *
      * @return int
      */
-    public function get_duration() {
+    public function get_duration(): int {
         return $this->duration;
     }
 
@@ -292,7 +447,7 @@ class Event {
      *
      * @param int $duration The event duration.
      */
-    public function set_duration( $duration ) {
+    public function set_duration( int $duration ): void {
         $this->duration = $duration;
     }
 
@@ -301,7 +456,7 @@ class Event {
      *
      * @return string
      */
-    public function get_location() {
+    public function get_location(): string {
         return $this->location;
     }
 
@@ -310,7 +465,7 @@ class Event {
      *
      * @param string $location The event location.
      */
-    public function set_location( $location ) {
+    public function set_location( string $location ): void {
         $this->location = $location;
     }
 
@@ -319,7 +474,7 @@ class Event {
      *
      * @return int
      */
-    public function get_max_attendees() {
+    public function get_max_attendees(): int {
         return $this->max_attendees;
     }
 
@@ -328,7 +483,7 @@ class Event {
      *
      * @param int $max_attendees The maximum number of attendees.
      */
-    public function set_max_attendees( $max_attendees ) {
+    public function set_max_attendees( int $max_attendees ): void {
         $this->max_attendees = $max_attendees;
     }
 
@@ -337,7 +492,7 @@ class Event {
      *
      * @return int
      */
-    public function get_booking_cutoff() {
+    public function get_booking_cutoff(): int {
         return $this->booking_cutoff;
     }
 
@@ -346,7 +501,7 @@ class Event {
      *
      * @param int $booking_cutoff The booking cutoff time in hours.
      */
-    public function set_booking_cutoff( $booking_cutoff ) {
+    public function set_booking_cutoff( int $booking_cutoff ): void {
         $this->booking_cutoff = $booking_cutoff;
     }
 
@@ -355,7 +510,7 @@ class Event {
      *
      * @return bool
      */
-    public function get_allow_waitlist() {
+    public function get_allow_waitlist(): bool {
         return $this->allow_waitlist;
     }
 
@@ -364,7 +519,7 @@ class Event {
      *
      * @param bool $allow_waitlist Whether to allow waitlist.
      */
-    public function set_allow_waitlist( $allow_waitlist ) {
+    public function set_allow_waitlist( bool $allow_waitlist ): void {
         $this->allow_waitlist = $allow_waitlist;
     }
 
@@ -373,7 +528,7 @@ class Event {
      *
      * @return string
      */
-    public function get_recurrence_pattern() {
+    public function get_recurrence_pattern(): string {
         return $this->recurrence_pattern;
     }
 
@@ -382,7 +537,7 @@ class Event {
      *
      * @param string $recurrence_pattern The recurrence pattern.
      */
-    public function set_recurrence_pattern( $recurrence_pattern ) {
+    public function set_recurrence_pattern( string $recurrence_pattern ): void {
         $this->recurrence_pattern = $recurrence_pattern;
     }
 
@@ -391,7 +546,7 @@ class Event {
      *
      * @return int
      */
-    public function get_recurrence_count() {
+    public function get_recurrence_count(): int {
         return $this->recurrence_count;
     }
 
@@ -400,7 +555,7 @@ class Event {
      *
      * @param int $recurrence_count The recurrence count.
      */
-    public function set_recurrence_count( $recurrence_count ) {
+    public function set_recurrence_count( int $recurrence_count ): void {
         $this->recurrence_count = $recurrence_count;
     }
 
@@ -409,7 +564,7 @@ class Event {
      *
      * @return string
      */
-    public function get_recurrence_end() {
+    public function get_recurrence_end(): string {
         return $this->recurrence_end;
     }
 
@@ -418,7 +573,7 @@ class Event {
      *
      * @param string $recurrence_end The recurrence end date.
      */
-    public function set_recurrence_end( $recurrence_end ) {
+    public function set_recurrence_end( string $recurrence_end ): void {
         $this->recurrence_end = $recurrence_end;
     }
 
@@ -427,7 +582,7 @@ class Event {
      *
      * @return int
      */
-    public function get_parent_event_id() {
+    public function get_parent_event_id(): int {
         return $this->parent_event_id;
     }
 
@@ -436,7 +591,7 @@ class Event {
      *
      * @param int $parent_event_id The parent event ID.
      */
-    public function set_parent_event_id( $parent_event_id ) {
+    public function set_parent_event_id( int $parent_event_id ): void {
         $this->parent_event_id = $parent_event_id;
     }
 
@@ -445,7 +600,7 @@ class Event {
      *
      * @return bool
      */
-    public function get_is_recurring() {
+    public function get_is_recurring(): bool {
         return $this->is_recurring;
     }
 
@@ -454,7 +609,7 @@ class Event {
      *
      * @param bool $is_recurring Whether this is a recurring event.
      */
-    public function set_is_recurring( $is_recurring ) {
+    public function set_is_recurring( bool $is_recurring ): void {
         $this->is_recurring = $is_recurring;
     }
 
@@ -463,7 +618,7 @@ class Event {
      *
      * @return string
      */
-    public function get_status() {
+    public function get_status(): string {
         return $this->status;
     }
 
@@ -472,7 +627,7 @@ class Event {
      *
      * @param string $status The event status.
      */
-    public function set_status( $status ) {
+    public function set_status( string $status ): void {
         $this->status = $status;
     }
 
@@ -481,7 +636,7 @@ class Event {
      *
      * @return string
      */
-    public function get_event_type() {
+    public function get_event_type(): string {
         return $this->event_type;
     }
 
@@ -490,26 +645,70 @@ class Event {
      *
      * @param string $event_type The event type.
      */
-    public function set_event_type( $event_type ) {
+    public function set_event_type( string $event_type ): void {
         $this->event_type = $event_type;
     }
 
     /**
-     * Get the buffer time.
+     * Get the availability schedule.
      *
-     * @return int
+     * @since PBOOKING_SINCE
+     *
+     * @return array
      */
-    public function get_buffer_time() {
-        return $this->buffer_time;
+    public function get_availability(): array {
+        return $this->availability;
     }
 
     /**
-     * Set the buffer time.
+     * Set the availability schedule.
      *
-     * @param int $buffer_time The buffer time in minutes.
+     * @since PBOOKING_SINCE
+     *
+     * @param array $availability The availability schedule.
      */
-    public function set_buffer_time( $buffer_time ) {
-        $this->buffer_time = $buffer_time;
+    public function set_availability( array $availability ): void {
+        $this->availability = $availability;
+    }
+
+    /**
+     * Get the buffer time before the event.
+     *
+     * @return int
+     */
+    public function get_buffer_before(): int {
+        return $this->buffer_before;
+    }
+
+    /**
+     * Set the buffer time before the event.
+     *
+     * @param int $buffer_before Minutes blocked before the event start.
+     *
+     * @return void
+     */
+    public function set_buffer_before( int $buffer_before ): void {
+        $this->buffer_before = (int) $buffer_before;
+    }
+
+    /**
+     * Get the buffer time after the event.
+     *
+     * @return int
+     */
+    public function get_buffer_after(): int {
+        return $this->buffer_after;
+    }
+
+    /**
+     * Set the buffer time after the event.
+     *
+     * @param int $buffer_after Minutes blocked after the event end.
+     *
+     * @return void
+     */
+    public function set_buffer_after( int $buffer_after ): void {
+        $this->buffer_after = (int) $buffer_after;
     }
 
     /**
@@ -517,7 +716,7 @@ class Event {
      *
      * @return float
      */
-    public function get_price() {
+    public function get_price(): float {
         return $this->price;
     }
 
@@ -526,7 +725,7 @@ class Event {
      *
      * @param float $price The event price.
      */
-    public function set_price( $price ) {
+    public function set_price( float $price ): void {
         $this->price = $price;
     }
 
@@ -544,7 +743,7 @@ class Event {
      *
      * @param string|int $featured_image The featured image.
      */
-    public function set_featured_image( $featured_image ) {
+    public function set_featured_image( $featured_image ): void {
         $this->featured_image = $featured_image;
     }
 
@@ -555,13 +754,20 @@ class Event {
      *
      * @return string
      */
-    public function get_formatted_date() {
+    public function get_formatted_date(): string {
         if ( empty( $this->date ) ) {
             return '';
         }
 
-        $date = new \DateTime( $this->date );
-        return $date->format( 'F j, Y' );
+        try {
+            $tz = new \DateTimeZone( $this->timezone ? $this->timezone : \wp_timezone_string() );
+            $dt = new \DateTime( $this->date . ' ' . ( $this->time ? $this->time : '00:00' ), $tz );
+
+            return \wp_date( \get_option( 'date_format' ), $dt->getTimestamp(), $tz );
+        } catch ( \Exception $e ) {
+            $date = new \DateTime( $this->date );
+            return $date->format( 'F j, Y' );
+        }
     }
 
     /**
@@ -569,13 +775,20 @@ class Event {
      *
      * @return string
      */
-    public function get_formatted_time() {
+    public function get_formatted_time(): string {
         if ( empty( $this->time ) ) {
             return '';
         }
 
-        $time = new \DateTime( $this->time );
-        return $time->format( 'g:i A' );
+        try {
+            $tz = new \DateTimeZone( $this->timezone ? $this->timezone : \wp_timezone_string() );
+            $dt = new \DateTime( $this->date . ' ' . $this->time, $tz );
+
+            return \wp_date( \get_option( 'time_format' ), $dt->getTimestamp(), $tz );
+        } catch ( \Exception $e ) {
+            $time = new \DateTime( $this->time );
+            return $time->format( 'g:i A' );
+        }
     }
 
     /**
@@ -583,13 +796,18 @@ class Event {
      *
      * @return array
      */
-    public function to_array() {
+    public function to_array(): array {
         return [
             'id'                 => $this->id,
             'title'              => $this->title,
             'description'        => $this->description,
             'date'               => $this->date,
             'time'               => $this->time,
+            'end_date'           => $this->end_date,
+            'end_time'           => $this->end_time,
+            'date_utc'           => $this->date_utc,
+            'time_utc'           => $this->time_utc,
+            'timezone'           => $this->timezone,
             'duration'           => $this->duration,
             'location'           => $this->location,
             'max_attendees'      => $this->max_attendees,
@@ -602,7 +820,9 @@ class Event {
             'is_recurring'       => $this->is_recurring,
             'status'             => $this->status,
             'event_type'         => $this->event_type,
-            'buffer_time'        => $this->buffer_time,
+            'availability'       => $this->availability,
+            'buffer_before'      => $this->buffer_before,
+            'buffer_after'       => $this->buffer_after,
             'price'              => $this->price,
             'featured_image'     => $this->featured_image,
         ];

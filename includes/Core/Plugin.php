@@ -143,7 +143,7 @@ class Plugin {
      */
     private function define_constants()
     {
-        $this->define( 'NEMTLY_BOOKING_VERSION', '1.2.0' );
+        $this->define( 'NEMTLY_BOOKING_VERSION', '2.0.0' );
         $this->define( 'NEMTLY_BOOKING_DIR', plugin_dir_path( NEMTLY_BOOKING_FILE ) );
         $this->define( 'NEMTLY_BOOKING_PATH', plugin_dir_path( NEMTLY_BOOKING_FILE ) );
         $this->define( 'NEMTLY_BOOKING_URL', plugin_dir_url( NEMTLY_BOOKING_FILE ) );
@@ -181,8 +181,9 @@ class Plugin {
         // Stripe webhook endpoint (action-based URL).
         add_action( 'init', [ $this, 'maybe_handle_stripe_webhook' ], 20 );
 
-        // Register post types
+        // Register post types and taxonomies
         add_action( 'init', [ $this, 'register_post_types' ] );
+        add_action( 'init', [ $this, 'register_taxonomies' ] );
 
         // Add Open Graph meta tags
         add_action( 'wp_head', [ $this, 'add_event_meta_tags' ] );
@@ -235,14 +236,25 @@ class Plugin {
         if ( ! isset( $_SERVER['REQUEST_METHOD'] ) || 'POST' !== $_SERVER['REQUEST_METHOD'] ) {
             return;
         }
+
         $payload = file_get_contents( 'php://input' );
-        if ( false === $payload ) {
-            $payload = '';
+
+        if ( false === $payload || '' === $payload ) {
+            http_response_code( 400 );
+            exit;
         }
+
         $sig_header = '';
+
         if ( isset( $_SERVER['HTTP_STRIPE_SIGNATURE'] ) && is_string( $_SERVER['HTTP_STRIPE_SIGNATURE'] ) ) {
             $sig_header = sanitize_text_field( wp_unslash( $_SERVER['HTTP_STRIPE_SIGNATURE'] ) );
         }
+
+        if ( empty( $sig_header ) ) {
+            http_response_code( 400 );
+            exit;
+        }
+
         $payment_service = $this->container->get( 'payment_service' );
         $payment_service->handle_webhook( $payload, $sig_header );
         exit;
@@ -295,8 +307,9 @@ class Plugin {
             wp_schedule_event( time(), 'hourly', 'nemtly_booking_hourly_reminder' );
         }
 
-        // Register CPT and custom rewrite rules before flushing so they are written to the rules table
+        // Register CPT, taxonomies and custom rewrite rules before flushing so they are written to the rules table
         $this->register_post_types();
+        $this->register_taxonomies();
         $this->url_rewrite->add_booking_rewrite_rules();
         flush_rewrite_rules();
     }
@@ -326,7 +339,7 @@ class Plugin {
         $charset_collate = $wpdb->get_charset_collate();
         $table_name      = nemtly_booking_get_bookings_table();
 
-        $sql = "CREATE TABLE IF NOT EXISTS {$table_name} (
+        $sql = "CREATE TABLE {$table_name} (
             id bigint(20) NOT NULL AUTO_INCREMENT,
             event_id bigint(20) NOT NULL,
             user_id bigint(20) DEFAULT NULL,
@@ -340,7 +353,7 @@ class Plugin {
             booking_end datetime DEFAULT NULL,
             booking_meta longtext DEFAULT NULL,
             created_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            updated_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            updated_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
             PRIMARY KEY  (id),
             UNIQUE KEY booking_uuid (booking_uuid),
             KEY event_id (event_id),
@@ -351,7 +364,7 @@ class Plugin {
 
         $payments_table = nemtly_booking_get_payments_table();
 
-        $sql .= "CREATE TABLE IF NOT EXISTS {$payments_table} (
+        $sql .= "CREATE TABLE {$payments_table} (
             id bigint(20) NOT NULL AUTO_INCREMENT,
             payable_id bigint(20) NOT NULL DEFAULT 0,
             payable_type varchar(50) NOT NULL DEFAULT 'booking',
@@ -363,7 +376,7 @@ class Plugin {
             gateway varchar(50) NOT NULL DEFAULT 'stripe',
             gateway_response longtext DEFAULT NULL,
             created_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            updated_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            updated_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
             PRIMARY KEY  (id),
             KEY payable_id (payable_id),
             KEY payable_type (payable_type),
@@ -414,6 +427,29 @@ class Plugin {
                 'menu_position'   => 20,
             ]
         );
+
+        // Expose event meta fields to the REST API so blocks can read them in the editor.
+        $meta_fields = [
+            Event_Creator::META_EVENT_DATE     => 'string',
+            Event_Creator::META_EVENT_TIME     => 'string',
+            Event_Creator::META_EVENT_TIMEZONE  => 'string',
+            Event_Creator::META_EVENT_TYPE     => 'string',
+            Event_Creator::META_EVENT_DATE_UTC => 'string',
+            Event_Creator::META_EVENT_TIME_UTC => 'string',
+        ];
+
+        foreach ( $meta_fields as $meta_key => $type ) {
+            register_post_meta(
+                'nemtly_event',
+                $meta_key,
+                [
+                    'show_in_rest'  => true,
+                    'single'        => true,
+                    'type'          => $type,
+                    'auth_callback' => '__return_true',
+                ]
+            );
+        }
     }
 
     /**
@@ -496,6 +532,85 @@ class Plugin {
         }
 
         return null;
+    }
+
+    /**
+     * Register custom taxonomies for events
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @return void
+     */
+    public function register_taxonomies()
+    {
+        register_taxonomy(
+            'nemtly_event_category',
+            'nemtly_event',
+            [
+                'labels'            => [
+                    'name'              => __( 'Event Categories', 'nemtly-booking' ),
+                    'singular_name'     => __( 'Event Category', 'nemtly-booking' ),
+                    'search_items'      => __( 'Search Categories', 'nemtly-booking' ),
+                    'all_items'         => __( 'All Categories', 'nemtly-booking' ),
+                    'parent_item'       => __( 'Parent Category', 'nemtly-booking' ),
+                    'parent_item_colon' => __( 'Parent Category:', 'nemtly-booking' ),
+                    'edit_item'         => __( 'Edit Category', 'nemtly-booking' ),
+                    'update_item'       => __( 'Update Category', 'nemtly-booking' ),
+                    'add_new_item'      => __( 'Add New Category', 'nemtly-booking' ),
+                    'new_item_name'     => __( 'New Category Name', 'nemtly-booking' ),
+                    'menu_name'         => __( 'Categories', 'nemtly-booking' ),
+                    'not_found'         => __( 'No categories found.', 'nemtly-booking' ),
+                    'no_terms'          => __( 'No categories', 'nemtly-booking' ),
+                ],
+                'hierarchical'      => true,
+                'public'            => true,
+                'show_ui'           => false,
+                'show_in_menu'      => false,
+                'show_in_rest'      => true,
+                'rest_base'         => 'nemtly_event_category',
+                'show_admin_column' => false,
+                'rewrite'           => [
+                    'slug'         => 'events/category',
+                    'with_front'   => false,
+                    'hierarchical' => true,
+                ],
+            ]
+        );
+
+        register_taxonomy(
+            'nemtly_event_tag',
+            'nemtly_event',
+            [
+                'labels'            => [
+                    'name'                       => __( 'Event Tags', 'nemtly-booking' ),
+                    'singular_name'              => __( 'Event Tag', 'nemtly-booking' ),
+                    'search_items'               => __( 'Search Tags', 'nemtly-booking' ),
+                    'popular_items'              => __( 'Popular Tags', 'nemtly-booking' ),
+                    'all_items'                  => __( 'All Tags', 'nemtly-booking' ),
+                    'edit_item'                  => __( 'Edit Tag', 'nemtly-booking' ),
+                    'update_item'                => __( 'Update Tag', 'nemtly-booking' ),
+                    'add_new_item'               => __( 'Add New Tag', 'nemtly-booking' ),
+                    'new_item_name'              => __( 'New Tag Name', 'nemtly-booking' ),
+                    'separate_items_with_commas' => __( 'Separate tags with commas', 'nemtly-booking' ),
+                    'add_or_remove_items'        => __( 'Add or remove tags', 'nemtly-booking' ),
+                    'choose_from_most_used'      => __( 'Choose from the most used tags', 'nemtly-booking' ),
+                    'menu_name'                  => __( 'Tags', 'nemtly-booking' ),
+                    'not_found'                  => __( 'No tags found.', 'nemtly-booking' ),
+                    'no_terms'                   => __( 'No tags', 'nemtly-booking' ),
+                ],
+                'hierarchical'      => false,
+                'public'            => true,
+                'show_ui'           => false,
+                'show_in_menu'      => false,
+                'show_in_rest'      => true,
+                'rest_base'         => 'nemtly_event_tag',
+                'show_admin_column' => false,
+                'rewrite'           => [
+                    'slug'       => 'events/tag',
+                    'with_front' => false,
+                ],
+            ]
+        );
     }
 
     /**

@@ -17,6 +17,8 @@ use NemtlyBooking\Providers\Business_Service_Provider;
 use NemtlyBooking\Providers\API_Service_Provider;
 use NemtlyBooking\Providers\Module_Service_Provider;
 use NemtlyBooking\Providers\Payment_Service_Provider;
+use NemtlyBooking\Integrations\Google\Google_OAuth_Provider;
+use NemtlyBooking\Integrations\Google\Google_Calendar_Service;
 
 /**
  * Service Container class
@@ -91,6 +93,13 @@ class Service_Container {
         // Initialize shortcodes
         $this->container->get( 'shortcodes' );
         $this->container->get( 'dashboard_shortcode' );
+        // Initialize Google Calendar sync (registers booking hooks)
+        $google_calendar_service = new Google_Calendar_Service(
+            new Google_OAuth_Provider(),
+            $this->container->get( 'event_repository' )
+        );
+        add_action( 'nemtly_booking_event_booking_confirmed', [ $google_calendar_service, 'push_booking' ] );
+        add_action( 'nemtly_booking_event_booking_cancelled', [ $google_calendar_service, 'remove_booking' ] );
     }
 
     /**
@@ -117,6 +126,9 @@ class Service_Container {
         // Register Payment Controller routes
         $payment_controller = $this->container->get( 'payment_controller' );
         $payment_controller->register_routes();
+        // Register Google Auth Controller routes
+        $google_auth_controller = $this->container->get( 'google_auth_controller' );
+        $google_auth_controller->register_routes();
         // Register event subscribers
         $this->register_event_subscribers();
     }

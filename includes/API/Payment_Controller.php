@@ -221,8 +221,8 @@ class Payment_Controller extends WP_REST_Controller {
 			return new WP_REST_Response(
 				array(
 					'success' => true,
-					'message'  => __( 'Payment was already marked as paid.', 'nemtly-booking' ),
-					'data'     => $this->prepare_item_for_response( $payment, $request ),
+					'message' => __( 'Payment was already marked as paid.', 'nemtly-booking' ),
+					'data'    => $this->prepare_item_for_response( $payment, $request ),
 				),
 				200
 			);
@@ -250,8 +250,8 @@ class Payment_Controller extends WP_REST_Controller {
 		return new WP_REST_Response(
 			array(
 				'success' => true,
-				'message'  => __( 'Payment marked as paid and booking confirmed.', 'nemtly-booking' ),
-				'data'     => $this->prepare_item_for_response( $payment, $request ),
+				'message' => __( 'Payment marked as paid and booking confirmed.', 'nemtly-booking' ),
+				'data'    => $this->prepare_item_for_response( $payment, $request ),
 			),
 			200
 		);

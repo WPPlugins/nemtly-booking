@@ -47,22 +47,37 @@ if ( file_exists( get_template_directory() . '/header.php' ) ) {
         $nemtly_booking_event_id       = get_the_ID();
         $nemtly_booking_event_date     = get_post_meta( $nemtly_booking_event_id, 'nemtly_event_date', true );
         $nemtly_booking_event_time     = get_post_meta( $nemtly_booking_event_id, 'nemtly_event_time', true );
+        $nemtly_booking_event_timezone = get_post_meta( $nemtly_booking_event_id, 'nemtly_event_timezone', true );
         $nemtly_booking_event_duration = get_post_meta( $nemtly_booking_event_id, 'nemtly_event_duration', true );
         $nemtly_booking_location       = get_post_meta( $nemtly_booking_event_id, 'nemtly_location', true );
         $nemtly_booking_max_attendees  = get_post_meta( $nemtly_booking_event_id, 'nemtly_max_attendees', true );
         $nemtly_booking_booking_cutoff = get_post_meta( $nemtly_booking_event_id, 'nemtly_booking_cutoff', true );
         $nemtly_booking_allow_waitlist = get_post_meta( $nemtly_booking_event_id, 'nemtly_allow_waitlist', true );
 
-        // Format date and time
-        $nemtly_booking_formatted_date = $nemtly_booking_event_date ? date_i18n( get_option( 'date_format' ), strtotime( $nemtly_booking_event_date ) ) : '';
-        $nemtly_booking_formatted_time = $nemtly_booking_event_time ? date_i18n( get_option( 'time_format' ), strtotime( $nemtly_booking_event_time ) ) : '';
+        // Use event's timezone for display, fall back to site timezone
+        try {
+            $nemtly_booking_tz = new \DateTimeZone( $nemtly_booking_event_timezone ? $nemtly_booking_event_timezone : wp_timezone_string() );
+        } catch ( \Exception $e ) {
+            $nemtly_booking_tz = wp_timezone();
+        }
+
+        // Format date and time using wp_date() with event timezone
+        $nemtly_booking_formatted_date = '';
+        $nemtly_booking_formatted_time = '';
+        if ( $nemtly_booking_event_date ) {
+            $nemtly_booking_date_obj       = new \DateTime( $nemtly_booking_event_date . ' ' . ( $nemtly_booking_event_time ? $nemtly_booking_event_time : '00:00' ), $nemtly_booking_tz );
+            $nemtly_booking_formatted_date = wp_date( get_option( 'date_format' ), $nemtly_booking_date_obj->getTimestamp(), $nemtly_booking_tz );
+            if ( $nemtly_booking_event_time ) {
+                $nemtly_booking_formatted_time = wp_date( get_option( 'time_format' ), $nemtly_booking_date_obj->getTimestamp(), $nemtly_booking_tz );
+            }
+        }
 
         // Calculate end time
         $nemtly_booking_end_time = '';
         if ( $nemtly_booking_event_time && $nemtly_booking_event_duration ) {
-            $nemtly_booking_start_timestamp = strtotime( $nemtly_booking_event_time );
-            $nemtly_booking_end_timestamp   = $nemtly_booking_start_timestamp + ( $nemtly_booking_event_duration * 60 );
-            $nemtly_booking_end_time        = date_i18n( get_option( 'time_format' ), $nemtly_booking_end_timestamp );
+            $nemtly_booking_end_obj = clone $nemtly_booking_date_obj;
+            $nemtly_booking_end_obj->modify( '+' . intval( $nemtly_booking_event_duration ) . ' minutes' );
+            $nemtly_booking_end_time = wp_date( get_option( 'time_format' ), $nemtly_booking_end_obj->getTimestamp(), $nemtly_booking_tz );
         }
         ?>
 
@@ -73,8 +88,8 @@ if ( file_exists( get_template_directory() . '/header.php' ) ) {
             "@type": "Event",
             "name": "<?php echo esc_js( get_the_title() ); ?>",
             "description": "<?php echo esc_js( wp_strip_all_tags( get_the_excerpt() ) ); ?>",
-            "startDate": "<?php echo esc_js( $nemtly_booking_event_date . 'T' . $nemtly_booking_event_time . ':00' ); ?>",
-            "endDate": "<?php echo esc_js( $nemtly_booking_event_date . 'T' . $nemtly_booking_end_time . ':00' ); ?>",
+            "startDate": "<?php echo esc_js( isset( $nemtly_booking_date_obj ) ? $nemtly_booking_date_obj->format( 'c' ) : '' ); ?>",
+            "endDate": "<?php echo esc_js( isset( $nemtly_booking_end_obj ) ? $nemtly_booking_end_obj->format( 'c' ) : '' ); ?>",
             "location": {
                 "@type": "Place",
                 "name": "<?php echo esc_js( $nemtly_booking_location ); ?>"
@@ -255,9 +270,22 @@ add_action(
 			return;
 		}
 
-		$nemtly_booking_event_date = get_post_meta( $post->ID, 'nemtly_event_date', true );
-		$nemtly_booking_event_time = get_post_meta( $post->ID, 'nemtly_event_time', true );
-		$nemtly_booking_location   = get_post_meta( $post->ID, 'nemtly_location', true );
+		$nemtly_booking_event_date     = get_post_meta( $post->ID, 'nemtly_event_date', true );
+		$nemtly_booking_event_time     = get_post_meta( $post->ID, 'nemtly_event_time', true );
+		$nemtly_booking_event_timezone = get_post_meta( $post->ID, 'nemtly_event_timezone', true );
+		$nemtly_booking_location       = get_post_meta( $post->ID, 'nemtly_location', true );
+
+		// Build ISO 8601 datetime with timezone offset for OG tags
+		$nemtly_booking_og_start = '';
+		if ( $nemtly_booking_event_date && $nemtly_booking_event_time ) {
+			try {
+				$nemtly_booking_og_tz    = new \DateTimeZone( $nemtly_booking_event_timezone ? $nemtly_booking_event_timezone : wp_timezone_string() );
+				$nemtly_booking_og_dt    = new \DateTime( $nemtly_booking_event_date . ' ' . $nemtly_booking_event_time, $nemtly_booking_og_tz );
+				$nemtly_booking_og_start = $nemtly_booking_og_dt->format( 'c' );
+			} catch ( \Exception $e ) {
+				$nemtly_booking_og_start = $nemtly_booking_event_date . 'T' . $nemtly_booking_event_time . ':00';
+			}
+		}
 
 		?>
     <!-- Open Graph Meta Tags -->
@@ -270,8 +298,8 @@ add_action(
     <?php endif; ?>
 
     <!-- Event-specific Open Graph tags -->
-		<?php if ( $nemtly_booking_event_date ) : ?>
-        <meta property="event:start_time" content="<?php echo esc_attr( $nemtly_booking_event_date . 'T' . $nemtly_booking_event_time . ':00' ); ?>" />
+		<?php if ( $nemtly_booking_og_start ) : ?>
+        <meta property="event:start_time" content="<?php echo esc_attr( $nemtly_booking_og_start ); ?>" />
     <?php endif; ?>
 		<?php if ( $nemtly_booking_location ) : ?>
         <meta property="event:location" content="<?php echo esc_attr( $nemtly_booking_location ); ?>" />

@@ -72,33 +72,39 @@ class Email_Notification_Service {
      * @since PBOOKING_SINCE
      */
     public function process_reminders() {
-        $settings_service = new Settings_Service(); // Instantiate directly or inject if possible. Assuming direct for now.
-        // Better to get settings from options directly to avoid circular dependency or instantiation issues if not injected.
+        // Called by WP-Cron via the 'nemtly_booking_hourly_reminder' hook.
+        // Runs once per hour to find upcoming confirmed bookings that haven't
+        // received a reminder email yet and sends one within the configured
+        // reminder window (e.g., 24 hours before the event).
+
+        // Read reminder settings directly from options to avoid circular dependency.
+        // Email_Notification_Service is constructed with Event_Repository + Event_Manager,
+        // not Settings_Service — injecting it would create a dependency loop since
+        // Settings_Service dispatches events that this service listens to.
         $options = get_option( 'nemtly_booking_settings', [] );
         $enabled = isset( $options['reminder_enabled'] ) ? (bool) $options['reminder_enabled'] : false;
         if ( ! $enabled ) {
             return;
         }
         $hours = isset( $options['reminder_hours'] ) ? intval( $options['reminder_hours'] ) : 24;
-        // Fetch bookings
-        $booking_repo = $this->event_repository instanceof Booking_Repository ? $this->event_repository : new \NemtlyBooking\Repositories\Booking_Repository();
-        // Wait, Email_Notification_Service has event_repository but not booking_repository injected in constructor.
-        // We verified the file: It accepts Event_Repository and Event_Manager.
-        // We need to instantiate Booking_Repository or refactor constructor.
-        // For MVP/feature add, we can instantiate Booking_Repository here.
+
+        // Booking_Repository is instantiated directly here because this service's
+        // constructor only receives Event_Repository (for looking up event details).
+        // TODO: Refactor constructor to accept Booking_Repository as a dependency.
         $booking_repo = new \NemtlyBooking\Repositories\Booking_Repository();
         $bookings     = $booking_repo->find_upcoming_confirmed_bookings( $hours );
         foreach ( $bookings as $booking ) {
             $meta = $booking->get_booking_meta();
-            // Check if reminder already sent
+            // Use booking_meta to track reminder state instead of a separate table.
+            // This keeps the reminder logic self-contained within the booking record
+            // and avoids needing a dedicated notifications-sent table.
             if ( ! empty( $meta['reminder_sent'] ) ) {
                 continue;
             }
-            // Send reminder
             $this->send_booking_reminder( $booking );
-            // Mark as sent
+            // Mark reminder as sent so the next cron run skips this booking.
             $meta['reminder_sent']    = true;
-            $meta['reminder_sent_at'] = current_time( 'mysql' );
+            $meta['reminder_sent_at'] = gmdate( 'Y-m-d H:i:s' );
             $booking->set_booking_meta( $meta );
             $booking_repo->update( $booking );
         }
@@ -569,6 +575,11 @@ Please log in to your admin dashboard to review and confirm this booking.
     private function get_email_placeholders( Event $event, Booking $booking ) {
         $event_location = get_post_meta( $event->get_id(), 'nemtly_location', true );
         $attendee_phone = $booking->get_attendee_phone();
+
+        // Use timezone-aware formatting for date/time display in emails
+        $formatted_date = $event->get_formatted_date();
+        $formatted_time = $event->get_formatted_time();
+
         return [
             'site_name'       => get_bloginfo( 'name' ),
             'site_url'        => get_bloginfo( 'url' ),
@@ -576,8 +587,8 @@ Please log in to your admin dashboard to review and confirm this booking.
             'attendee_email'  => $booking->get_attendee_email(),
             'attendee_phone'  => ! empty( $attendee_phone ) ? $attendee_phone : __( 'Not provided', 'nemtly-booking' ),
             'event_title'     => $event->get_title(),
-            'event_date'      => $event->get_date(),
-            'event_time'      => $event->get_time(),
+            'event_date'      => $formatted_date,
+            'event_time'      => $formatted_time,
             'event_location'  => ! empty( $event_location ) ? $event_location : __( 'Not specified', 'nemtly-booking' ),
             'booking_uuid'    => $booking->get_booking_uuid(),
             'booking_status'  => ucfirst( $booking->get_booking_status() ),

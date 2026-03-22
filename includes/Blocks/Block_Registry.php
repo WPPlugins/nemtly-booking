@@ -67,7 +67,8 @@ class Block_Registry {
         $this->register_block( Event_Price::class );
         $this->register_block( Booking_Trigger::class );
         $this->register_block( Query_Loop_Variation::class );
-        // Future blocks can be added here
+        $this->register_block( Event_Calendar::class );
+        $this->register_block( Booking_Calendar::class );
     }
 
     /**

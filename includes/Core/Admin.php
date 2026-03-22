@@ -142,6 +142,11 @@ class Admin {
 			$this->enqueue_payments_app_scripts();
 		}
 
+		// Enqueue taxonomies app scripts on categories & tags page
+		if ( strpos( $hook, 'nemtly-booking-taxonomies' ) !== false ) {
+			$this->enqueue_taxonomies_app_scripts();
+		}
+
 		// Enqueue settings app scripts on settings page
 		if ( strpos( $hook, 'nemtly-booking-settings' ) !== false ) {
 			$this->enqueue_settings_app_scripts();
@@ -167,6 +172,8 @@ class Admin {
      * @since PBOOKING_SINCE
      */
     private function enqueue_events_app_scripts() {
+        wp_enqueue_media();
+
         $asset_file = include NEMTLY_BOOKING_PATH . 'assets/js/events-app.asset.php';
         wp_enqueue_script(
             'nemtly-events-app',
@@ -194,11 +201,13 @@ class Admin {
             'nemtly-events-app',
             'nemtlyCreateEvent',
             [
-                'version'   => NEMTLY_BOOKING_VERSION,
-                'restUrl'   => rest_url( 'nemtly-booking/v1' ),
-                'nonce'     => wp_create_nonce( 'wp_rest' ),
-                'pluginUrl' => NEMTLY_BOOKING_URL,
-                'strings'   => [
+                'version'      => NEMTLY_BOOKING_VERSION,
+                'restUrl'      => rest_url( 'nemtly-booking/v1' ),
+                'nonce'        => wp_create_nonce( 'wp_rest' ),
+                'pluginUrl'    => NEMTLY_BOOKING_URL,
+                'siteTimezone' => wp_timezone_string(),
+                'timezones'    => \DateTimeZone::listIdentifiers( \DateTimeZone::ALL ),
+                'strings'      => [
                     'confirmDelete' => __( 'Are you sure you want to delete this event?', 'nemtly-booking' ),
                     'deleteError'   => __( 'Failed to delete event', 'nemtly-booking' ),
                     'loadError'     => __( 'Failed to load events', 'nemtly-booking' ),
@@ -350,6 +359,62 @@ class Admin {
                     'loadError'   => __( 'Failed to load settings', 'nemtly-booking' ),
                     'deleteError' => __( 'Failed to delete template', 'nemtly-booking' ),
                     'createError' => __( 'Failed to create template', 'nemtly-booking' ),
+                ],
+            ]
+        );
+    }
+
+    /**
+     * Render the Categories & Tags page
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @return void
+     */
+    public function render_taxonomies_page() {
+        ?>
+        <div id="nemtly-booking-taxonomies-app" style="margin-left: -20px;"></div>
+        <?php
+    }
+
+    /**
+     * Enqueue taxonomies app React scripts and styles
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @return void
+     */
+    private function enqueue_taxonomies_app_scripts() {
+        $asset_file = include NEMTLY_BOOKING_DIR . 'assets/js/taxonomies-app.asset.php';
+
+        wp_enqueue_script(
+            'nemtly-taxonomies-app',
+            NEMTLY_BOOKING_URL . 'assets/js/taxonomies-app.js',
+            $asset_file['dependencies'],
+            $asset_file['version'],
+            true
+        );
+
+        wp_enqueue_style(
+            'nemtly-taxonomies-app',
+            NEMTLY_BOOKING_URL . 'assets/css/taxonomies-app.css',
+            [ 'wp-components' ],
+            $asset_file['version']
+        );
+
+        wp_localize_script(
+            'nemtly-taxonomies-app',
+            'nemtlyTaxonomies',
+            [
+                'version'   => NEMTLY_BOOKING_VERSION,
+                'restUrl'   => rest_url( 'wp/v2' ),
+                'nonce'     => wp_create_nonce( 'wp_rest' ),
+                'pluginUrl' => NEMTLY_BOOKING_URL,
+                'strings'   => [
+                    'loadError'     => __( 'Failed to load terms', 'nemtly-booking' ),
+                    'saveError'     => __( 'Failed to save term', 'nemtly-booking' ),
+                    'deleteError'   => __( 'Failed to delete term', 'nemtly-booking' ),
+                    'confirmDelete' => __( 'Are you sure you want to delete this term?', 'nemtly-booking' ),
                 ],
             ]
         );

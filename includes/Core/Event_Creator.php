@@ -24,6 +24,9 @@ class Event_Creator {
      */
     const META_EVENT_DATE         = 'nemtly_event_date';
     const META_EVENT_TIME         = 'nemtly_event_time';
+    const META_EVENT_DATE_UTC     = 'nemtly_event_date_utc';
+    const META_EVENT_TIME_UTC     = 'nemtly_event_time_utc';
+    const META_EVENT_TIMEZONE     = 'nemtly_event_timezone';
     const META_EVENT_DURATION     = 'nemtly_event_duration';
     const META_LOCATION           = 'nemtly_location';
     const META_MAX_ATTENDEES      = 'nemtly_max_attendees';
@@ -36,6 +39,12 @@ class Event_Creator {
     const META_IS_RECURRING       = 'nemtly_is_recurring';
     const META_PRICE              = 'nemtly_price';
     const META_FEATURED_IMAGE     = '_thumbnail_id';
+    const META_BUFFER_BEFORE      = '_nemtly_buffer_before';
+    const META_BUFFER_AFTER       = '_nemtly_buffer_after';
+    const META_EVENT_END_DATE     = 'nemtly_event_end_date';
+    const META_EVENT_END_TIME     = 'nemtly_event_end_time';
+    const META_EVENT_TYPE         = 'nemtly_event_type';
+    const META_AVAILABILITY       = '_nemtly_availability';
 
 
     /**
@@ -82,11 +91,23 @@ class Event_Creator {
      * @return array Sanitized event data.
      */
     private function sanitize_event_data( $event_data ) {
+        $event_date = \sanitize_text_field( $event_data['event_date'] ?? '' );
+        $event_time = \sanitize_text_field( $event_data['event_time'] ?? '' );
+        $timezone   = \sanitize_text_field( $event_data['timezone'] ?? \wp_timezone_string() );
+
+        // Compute UTC date and time from local date/time + timezone
+        $utc = self::compute_utc( $event_date, $event_time, $timezone );
+
         return [
             'title'              => \sanitize_text_field( $event_data['title'] ?? '' ),
             'description'        => \wp_kses_post( $event_data['description'] ?? '' ),
-            'event_date'         => \sanitize_text_field( $event_data['event_date'] ?? '' ),
-            'event_time'         => \sanitize_text_field( $event_data['event_time'] ?? '' ),
+            'event_date'         => $event_date,
+            'event_time'         => $event_time,
+            'event_date_utc'     => $utc['date'],
+            'event_time_utc'     => $utc['time'],
+            'timezone'           => $timezone,
+            'event_end_date'     => \sanitize_text_field( $event_data['event_end_date'] ?? '' ),
+            'event_end_time'     => \sanitize_text_field( $event_data['event_end_time'] ?? '' ),
             'event_duration'     => \absint( $event_data['event_duration'] ?? 60 ),
             'location'           => \sanitize_text_field( $event_data['location'] ?? '' ),
             'max_attendees'      => \absint( $event_data['max_attendees'] ?? 0 ),
@@ -102,6 +123,10 @@ class Event_Creator {
             // is performed in the image handling methods.
             'featured_image'     => $event_data['featured_image'] ?? '',
             'price'              => isset( $event_data['price'] ) ? (float) $event_data['price'] : 0,
+            'buffer_before'      => \absint( $event_data['buffer_before'] ?? 0 ),
+            'buffer_after'       => \absint( $event_data['buffer_after'] ?? 0 ),
+            'event_type'         => \sanitize_text_field( $event_data['event_type'] ?? 'one-on-one' ),
+            'availability'       => $event_data['availability'] ?? [],
         ];
     }
 
@@ -141,6 +166,11 @@ class Event_Creator {
         $meta_fields = [
             self::META_EVENT_DATE         => $event_data['event_date'],
             self::META_EVENT_TIME         => $event_data['event_time'],
+            self::META_EVENT_DATE_UTC     => $event_data['event_date_utc'],
+            self::META_EVENT_TIME_UTC     => $event_data['event_time_utc'],
+            self::META_EVENT_TIMEZONE     => $event_data['timezone'],
+            self::META_EVENT_END_DATE     => $event_data['event_end_date'],
+            self::META_EVENT_END_TIME     => $event_data['event_end_time'],
             self::META_EVENT_DURATION     => $event_data['event_duration'],
             self::META_LOCATION           => $event_data['location'],
             self::META_MAX_ATTENDEES      => $event_data['max_attendees'],
@@ -151,6 +181,10 @@ class Event_Creator {
             self::META_RECURRENCE_END     => $event_data['recurrence_end'],
             self::META_IS_RECURRING       => $event_data['is_recurring'],
             self::META_PRICE              => $event_data['price'],
+            self::META_BUFFER_BEFORE      => $event_data['buffer_before'],
+            self::META_BUFFER_AFTER       => $event_data['buffer_after'],
+            self::META_EVENT_TYPE         => $event_data['event_type'] ?? 'one-on-one',
+            self::META_AVAILABILITY       => wp_json_encode( $event_data['availability'] ?? [] ),
         ];
 
         foreach ( $meta_fields as $meta_key => $meta_value ) {
@@ -198,6 +232,44 @@ class Event_Creator {
     }
 
     /**
+     * Compute UTC date and time from local date/time and timezone
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param string $date     Local date in Y-m-d format.
+     * @param string $time     Local time in H:i format.
+     * @param string $timezone IANA timezone string (e.g., America/New_York).
+     *
+     * @return array{date: string, time: string} UTC date and time.
+     */
+    public static function compute_utc( $date, $time, $timezone ) {
+        if ( empty( $date ) || empty( $time ) ) {
+            return [
+				'date' => '',
+				'time' => '',
+			];
+        }
+
+        try {
+            $local_tz = new \DateTimeZone( $timezone );
+            $utc_tz   = new \DateTimeZone( 'UTC' );
+            $dt       = new \DateTime( $date . ' ' . $time, $local_tz );
+            $dt->setTimezone( $utc_tz );
+
+            return [
+                'date' => $dt->format( 'Y-m-d' ),
+                'time' => $dt->format( 'H:i' ),
+            ];
+        } catch ( \Exception $e ) {
+            // Fallback: treat as UTC if timezone is invalid
+            return [
+                'date' => $date,
+                'time' => $time,
+            ];
+        }
+    }
+
+    /**
      * Set featured image for an event using WordPress native functions
      *
      * @param int    $post_id       Post ID.
@@ -240,8 +312,12 @@ class Event_Creator {
             return $this->handle_base64_image( $image_url );
         }
 
-        // For external URLs, we could download and attach
-        // For now, we'll return an error
+        // Check if this URL belongs to an existing attachment in the media library
+        $attachment_id = attachment_url_to_postid( $image_url );
+        if ( $attachment_id ) {
+            return $attachment_id;
+        }
+
         return new \WP_Error( 'unsupported_image_url', __( 'External image URLs are not supported. Please upload the image through the media library.', 'nemtly-booking' ) );
     }
 

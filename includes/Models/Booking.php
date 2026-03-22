@@ -1,12 +1,14 @@
 <?php
 /**
- * Booking model
+ * DESCRIPTION: Booking model representing a single booking record. Implements
+ * Payable for Stripe payment integration. Stores attendee info, status, and metadata.
  *
- * @package NemtlyBooking
+ * @package NemtlyBooking\Models
  */
 
 namespace NemtlyBooking\Models;
 
+use NemtlyBooking\Core\Status;
 use NemtlyBooking\Interfaces\Payable;
 
 class Booking implements Payable {
@@ -118,7 +120,7 @@ class Booking implements Payable {
         $this->event_id       = ! empty( $args['event_id'] ) ? (int) $args['event_id'] : 0;
         $this->user_id        = ! empty( $args['user_id'] ) ? (int) $args['user_id'] : null;
         $this->booking_uuid   = ! empty( $args['booking_uuid'] ) ? $args['booking_uuid'] : $this->generate_uuid();
-        $this->booking_status = ! empty( $args['booking_status'] ) ? $args['booking_status'] : 'pending';
+        $this->booking_status = ! empty( $args['booking_status'] ) ? $args['booking_status'] : Status::BOOKING_PENDING;
         $this->attendee_name  = ! empty( $args['attendee_name'] ) ? $args['attendee_name'] : '';
         $this->attendee_email = ! empty( $args['attendee_email'] ) ? $args['attendee_email'] : '';
         $this->attendee_phone = ! empty( $args['attendee_phone'] ) ? $args['attendee_phone'] : null;
@@ -126,8 +128,8 @@ class Booking implements Payable {
         $this->booking_start  = ! empty( $args['booking_start'] ) ? $args['booking_start'] : null;
         $this->booking_end    = ! empty( $args['booking_end'] ) ? $args['booking_end'] : null;
         $this->booking_meta   = ! empty( $args['booking_meta'] ) ? $args['booking_meta'] : [];
-        $this->created_at     = ! empty( $args['created_at'] ) ? $args['created_at'] : current_time( 'mysql' );
-        $this->updated_at     = ! empty( $args['updated_at'] ) ? $args['updated_at'] : current_time( 'mysql' );
+        $this->created_at     = ! empty( $args['created_at'] ) ? $args['created_at'] : gmdate( 'Y-m-d H:i:s' );
+        $this->updated_at     = ! empty( $args['updated_at'] ) ? $args['updated_at'] : gmdate( 'Y-m-d H:i:s' );
     }
 
     /**
@@ -135,7 +137,7 @@ class Booking implements Payable {
      *
      * @return string UUID v4 string.
      */
-    private function generate_uuid() {
+    private function generate_uuid(): string {
         return sprintf(
             '%04x%04x-%04x-%04x-%04x-%04x%04x%04x',
             wp_rand( 0, 0xffff ),
@@ -154,7 +156,7 @@ class Booking implements Payable {
      *
      * @return int
      */
-    public function get_id() {
+    public function get_id(): int {
         return $this->id;
     }
 
@@ -163,7 +165,7 @@ class Booking implements Payable {
      *
      * @return int
      */
-    public function get_event_id() {
+    public function get_event_id(): int {
         return $this->event_id;
     }
 
@@ -172,8 +174,8 @@ class Booking implements Payable {
      *
      * @param int $event_id Event ID.
      */
-    public function set_event_id( $event_id ) {
-        $this->event_id = (int) $event_id;
+    public function set_event_id( int $event_id ): void {
+        $this->event_id = $event_id;
     }
 
     /**
@@ -181,7 +183,7 @@ class Booking implements Payable {
      *
      * @return int|null
      */
-    public function get_user_id() {
+    public function get_user_id(): ?int {
         return $this->user_id;
     }
 
@@ -190,8 +192,8 @@ class Booking implements Payable {
      *
      * @param int|null $user_id User ID.
      */
-    public function set_user_id( $user_id ) {
-        $this->user_id = $user_id ? (int) $user_id : null;
+    public function set_user_id( ?int $user_id ): void {
+        $this->user_id = $user_id;
     }
 
     /**
@@ -199,7 +201,7 @@ class Booking implements Payable {
      *
      * @return string
      */
-    public function get_booking_uuid() {
+    public function get_booking_uuid(): string {
         return $this->booking_uuid;
     }
 
@@ -208,7 +210,7 @@ class Booking implements Payable {
      *
      * @return string
      */
-    public function get_booking_status() {
+    public function get_booking_status(): string {
         return $this->booking_status;
     }
 
@@ -217,8 +219,8 @@ class Booking implements Payable {
      *
      * @param string $status Booking status.
      */
-    public function set_booking_status( $status ) {
-        $allowed_statuses = [ 'pending', 'confirmed', 'cancelled', 'rejected' ];
+    public function set_booking_status( string $status ): void {
+        $allowed_statuses = Status::booking_statuses();
         if ( in_array( $status, $allowed_statuses, true ) ) {
             $this->booking_status = $status;
         }
@@ -229,7 +231,7 @@ class Booking implements Payable {
      *
      * @return string
      */
-    public function get_attendee_name() {
+    public function get_attendee_name(): string {
         return $this->attendee_name;
     }
 
@@ -238,7 +240,7 @@ class Booking implements Payable {
      *
      * @param string $name Attendee name.
      */
-    public function set_attendee_name( $name ) {
+    public function set_attendee_name( string $name ): void {
         $this->attendee_name = sanitize_text_field( $name );
     }
 
@@ -247,7 +249,7 @@ class Booking implements Payable {
      *
      * @return string
      */
-    public function get_attendee_email() {
+    public function get_attendee_email(): string {
         return $this->attendee_email;
     }
 
@@ -256,7 +258,7 @@ class Booking implements Payable {
      *
      * @param string $email Attendee email.
      */
-    public function set_attendee_email( $email ) {
+    public function set_attendee_email( string $email ): void {
         $this->attendee_email = sanitize_email( $email );
     }
 
@@ -265,7 +267,7 @@ class Booking implements Payable {
      *
      * @return string|null
      */
-    public function get_attendee_phone() {
+    public function get_attendee_phone(): ?string {
         return $this->attendee_phone;
     }
 
@@ -274,7 +276,7 @@ class Booking implements Payable {
      *
      * @param string|null $phone Attendee phone.
      */
-    public function set_attendee_phone( $phone ) {
+    public function set_attendee_phone( ?string $phone ): void {
         $this->attendee_phone = $phone ? sanitize_text_field( $phone ) : null;
     }
 
@@ -283,7 +285,7 @@ class Booking implements Payable {
      *
      * @return string
      */
-    public function get_booking_date() {
+    public function get_booking_date(): string {
         return $this->booking_date;
     }
 
@@ -292,7 +294,7 @@ class Booking implements Payable {
      *
      * @param string $date Booking date.
      */
-    public function set_booking_date( $date ) {
+    public function set_booking_date( string $date ): void {
         $this->booking_date = sanitize_text_field( $date );
     }
 
@@ -301,7 +303,7 @@ class Booking implements Payable {
      *
      * @return string|null
      */
-    public function get_booking_start() {
+    public function get_booking_start(): ?string {
         return $this->booking_start;
     }
 
@@ -310,7 +312,7 @@ class Booking implements Payable {
      *
      * @param string|null $start Start time.
      */
-    public function set_booking_start( $start ) {
+    public function set_booking_start( ?string $start ): void {
         $this->booking_start = $start ? sanitize_text_field( $start ) : null;
     }
 
@@ -319,7 +321,7 @@ class Booking implements Payable {
      *
      * @return string|null
      */
-    public function get_booking_end() {
+    public function get_booking_end(): ?string {
         return $this->booking_end;
     }
 
@@ -328,7 +330,7 @@ class Booking implements Payable {
      *
      * @param string|null $end End time.
      */
-    public function set_booking_end( $end ) {
+    public function set_booking_end( ?string $end ): void {
         $this->booking_end = $end ? sanitize_text_field( $end ) : null;
     }
 
@@ -337,7 +339,7 @@ class Booking implements Payable {
      *
      * @return array
      */
-    public function get_booking_meta() {
+    public function get_booking_meta(): array {
         return $this->booking_meta;
     }
 
@@ -346,7 +348,7 @@ class Booking implements Payable {
      *
      * @param array $meta Booking metadata.
      */
-    public function set_booking_meta( $meta ) {
+    public function set_booking_meta( $meta ): void {
         $this->booking_meta = is_array( $meta ) ? $meta : [];
     }
 
@@ -355,7 +357,7 @@ class Booking implements Payable {
      *
      * @return string
      */
-    public function get_created_at() {
+    public function get_created_at(): string {
         return $this->created_at;
     }
 
@@ -364,15 +366,15 @@ class Booking implements Payable {
      *
      * @return string
      */
-    public function get_updated_at() {
+    public function get_updated_at(): string {
         return $this->updated_at;
     }
 
     /**
      * Update the updated_at timestamp
      */
-    public function touch() {
-        $this->updated_at = current_time( 'mysql' );
+    public function touch(): void {
+        $this->updated_at = gmdate( 'Y-m-d H:i:s' );
     }
 
     /**
@@ -380,7 +382,7 @@ class Booking implements Payable {
      *
      * @return array
      */
-    public function to_array() {
+    public function to_array(): array {
         return [
             'id'             => $this->id,
             'event_id'       => $this->event_id,
@@ -404,8 +406,8 @@ class Booking implements Payable {
      *
      * @return bool
      */
-    public function is_confirmed() {
-        return 'confirmed' === $this->booking_status;
+    public function is_confirmed(): bool {
+        return Status::BOOKING_CONFIRMED === $this->booking_status;
     }
 
     /**
@@ -413,8 +415,8 @@ class Booking implements Payable {
      *
      * @return bool
      */
-    public function is_pending() {
-        return 'pending' === $this->booking_status;
+    public function is_pending(): bool {
+        return Status::BOOKING_PENDING === $this->booking_status;
     }
 
     /**
@@ -422,8 +424,8 @@ class Booking implements Payable {
      *
      * @return bool
      */
-    public function is_cancelled() {
-        return 'cancelled' === $this->booking_status;
+    public function is_cancelled(): bool {
+        return Status::BOOKING_CANCELLED === $this->booking_status;
     }
 
     /**
@@ -431,7 +433,7 @@ class Booking implements Payable {
      *
      * @return bool
      */
-    public function is_guest_booking() {
+    public function is_guest_booking(): bool {
         return null === $this->user_id;
     }
 
@@ -440,7 +442,7 @@ class Booking implements Payable {
      *
      * @return string
      */
-    public function get_type() {
+    public function get_type(): string {
         return 'booking';
     }
 
@@ -449,7 +451,7 @@ class Booking implements Payable {
      *
      * @return float
      */
-    public function get_payment_amount() {
+    public function get_payment_amount(): float {
         // TODO: This should ideally come from the Event price or a calculated total.
         // For now, returning dummy or meta value if exists, or 0.
         return isset( $this->booking_meta['payment_amount'] ) ? (float) $this->booking_meta['payment_amount'] : 0.0;
@@ -460,7 +462,7 @@ class Booking implements Payable {
      *
      * @return string
      */
-    public function get_payment_currency() {
+    public function get_payment_currency(): string {
         return isset( $this->booking_meta['currency'] ) ? $this->booking_meta['currency'] : 'USD';
     }
 
@@ -469,7 +471,7 @@ class Booking implements Payable {
      *
      * @return string
      */
-    public function get_payment_description() {
+    public function get_payment_description(): string {
         return sprintf(
             /* translators: %d: Booking ID */
             esc_html__( 'Booking #%d', 'nemtly-booking' ),

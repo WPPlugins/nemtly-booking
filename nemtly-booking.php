@@ -1,9 +1,9 @@
 <?php
 /**
- * Plugin Name: Nemtly Booking
+ * Plugin Name: Nemtly Booking – Events, Appointments & Booking Calendar
  * Plugin URI: https://github.com/sapayth/nemtly-booking
- * Description: A modern event and appointment booking plugin for WordPress
- * Version: 1.2.0
+ * Description: Book appointments and events 24/7 with Stripe payments, Google Calendar sync, reminders, and a customer dashboard.
+ * Version: 2.0.0
  * Author: Sapayth Hossain
  * Author URI: https://sapayth.com
  * Text Domain: nemtly-booking

@@ -1,0 +1,36 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "nemtly/booking-calendar",
+  "version": "1.0.0",
+  "title": "Booking Calendar",
+  "category": "nemtly-blocks",
+  "icon": "calendar",
+  "description": "Displays an inline booking calendar for a single event — date picker, time slots, and booking form.",
+  "keywords": [
+    "booking",
+    "calendar",
+    "appointment",
+    "schedule",
+    "slots"
+  ],
+  "supports": {
+    "html": false,
+    "align": [
+      "wide",
+      "full"
+    ],
+    "spacing": {
+      "margin": true,
+      "padding": true
+    }
+  },
+  "attributes": {
+    "eventId": {
+      "type": "integer",
+      "default": 0
+    }
+  },
+  "textdomain": "nemtly-booking",
+  "editorScript": "file:./index.js"
+}

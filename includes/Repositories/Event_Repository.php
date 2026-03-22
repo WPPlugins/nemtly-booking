@@ -1,8 +1,9 @@
 <?php
 /**
- * Event repository
+ * DESCRIPTION: Event repository for persisting events as nemtly_event CPT posts.
+ * Handles CRUD via wp_insert_post/wp_update_post and post meta for event fields.
  *
- * @package NemtlyBooking
+ * @package NemtlyBooking\Repositories
  */
 
 namespace NemtlyBooking\Repositories;
@@ -29,6 +30,11 @@ class Event_Repository {
                 'meta_input'   => [
                     Event_Creator::META_EVENT_DATE         => $event->get_date(),
                     Event_Creator::META_EVENT_TIME         => $event->get_time(),
+                    Event_Creator::META_EVENT_DATE_UTC     => $event->get_date_utc(),
+                    Event_Creator::META_EVENT_TIME_UTC     => $event->get_time_utc(),
+                    Event_Creator::META_EVENT_TIMEZONE     => $event->get_timezone(),
+                    Event_Creator::META_EVENT_END_DATE     => $event->get_end_date(),
+                    Event_Creator::META_EVENT_END_TIME     => $event->get_end_time(),
                     Event_Creator::META_EVENT_DURATION     => $event->get_duration(),
                     Event_Creator::META_LOCATION           => $event->get_location(),
                     Event_Creator::META_MAX_ATTENDEES      => $event->get_max_attendees(),
@@ -41,6 +47,10 @@ class Event_Repository {
                     Event_Creator::META_IS_RECURRING       => $event->get_is_recurring(),
                     Event_Creator::META_FEATURED_IMAGE     => $event->get_featured_image(),
                     Event_Creator::META_PRICE              => $event->get_price(),
+                    Event_Creator::META_BUFFER_BEFORE      => $event->get_buffer_before(),
+                    Event_Creator::META_BUFFER_AFTER       => $event->get_buffer_after(),
+                    Event_Creator::META_EVENT_TYPE         => $event->get_event_type(),
+                    Event_Creator::META_AVAILABILITY       => wp_json_encode( $event->get_availability() ),
                 ],
             ]
         );
@@ -58,7 +68,7 @@ class Event_Repository {
      *
      * @return Event|null
      */
-    public function find( $id ) {
+    public function find( int $id ): ?Event {
         $post = \get_post( $id );
         if ( ! $post || 'nemtly_event' !== $post->post_type ) {
             return null;
@@ -71,6 +81,11 @@ class Event_Repository {
                 'description'        => $post->post_content,
                 'date'               => \get_post_meta( $post->ID, Event_Creator::META_EVENT_DATE, true ),
                 'time'               => \get_post_meta( $post->ID, Event_Creator::META_EVENT_TIME, true ),
+                'date_utc'           => \get_post_meta( $post->ID, Event_Creator::META_EVENT_DATE_UTC, true ),
+                'time_utc'           => \get_post_meta( $post->ID, Event_Creator::META_EVENT_TIME_UTC, true ),
+                'timezone'           => \get_post_meta( $post->ID, Event_Creator::META_EVENT_TIMEZONE, true ),
+                'end_date'           => \get_post_meta( $post->ID, Event_Creator::META_EVENT_END_DATE, true ),
+                'end_time'           => \get_post_meta( $post->ID, Event_Creator::META_EVENT_END_TIME, true ),
                 'duration'           => \get_post_meta( $post->ID, Event_Creator::META_EVENT_DURATION, true ),
                 'location'           => \get_post_meta( $post->ID, Event_Creator::META_LOCATION, true ),
                 'max_attendees'      => \get_post_meta( $post->ID, Event_Creator::META_MAX_ATTENDEES, true ),
@@ -82,6 +97,10 @@ class Event_Repository {
                 'parent_event_id'    => \get_post_meta( $post->ID, Event_Creator::META_PARENT_EVENT_ID, true ),
                 'is_recurring'       => \get_post_meta( $post->ID, Event_Creator::META_IS_RECURRING, true ),
                 'price'              => \get_post_meta( $post->ID, Event_Creator::META_PRICE, true ),
+                'buffer_before'      => \get_post_meta( $post->ID, Event_Creator::META_BUFFER_BEFORE, true ),
+                'buffer_after'       => \get_post_meta( $post->ID, Event_Creator::META_BUFFER_AFTER, true ),
+                'event_type'         => \get_post_meta( $post->ID, Event_Creator::META_EVENT_TYPE, true ),
+                'availability'       => json_decode( \get_post_meta( $post->ID, Event_Creator::META_AVAILABILITY, true ) ? \get_post_meta( $post->ID, Event_Creator::META_AVAILABILITY, true ) : '[]', true ),
 
                 'status'             => $post->post_status,
             ]
@@ -111,6 +130,11 @@ class Event_Repository {
         // Update meta fields
         \update_post_meta( $event->get_id(), Event_Creator::META_EVENT_DATE, $event->get_date() );
         \update_post_meta( $event->get_id(), Event_Creator::META_EVENT_TIME, $event->get_time() );
+        \update_post_meta( $event->get_id(), Event_Creator::META_EVENT_DATE_UTC, $event->get_date_utc() );
+        \update_post_meta( $event->get_id(), Event_Creator::META_EVENT_TIME_UTC, $event->get_time_utc() );
+        \update_post_meta( $event->get_id(), Event_Creator::META_EVENT_TIMEZONE, $event->get_timezone() );
+        \update_post_meta( $event->get_id(), Event_Creator::META_EVENT_END_DATE, $event->get_end_date() );
+        \update_post_meta( $event->get_id(), Event_Creator::META_EVENT_END_TIME, $event->get_end_time() );
         \update_post_meta( $event->get_id(), Event_Creator::META_EVENT_DURATION, $event->get_duration() );
         \update_post_meta( $event->get_id(), Event_Creator::META_LOCATION, $event->get_location() );
         \update_post_meta( $event->get_id(), Event_Creator::META_MAX_ATTENDEES, $event->get_max_attendees() );
@@ -122,6 +146,10 @@ class Event_Repository {
         \update_post_meta( $event->get_id(), Event_Creator::META_PARENT_EVENT_ID, $event->get_parent_event_id() );
         \update_post_meta( $event->get_id(), Event_Creator::META_IS_RECURRING, $event->get_is_recurring() );
         \update_post_meta( $event->get_id(), Event_Creator::META_PRICE, $event->get_price() );
+        \update_post_meta( $event->get_id(), Event_Creator::META_BUFFER_BEFORE, $event->get_buffer_before() );
+        \update_post_meta( $event->get_id(), Event_Creator::META_BUFFER_AFTER, $event->get_buffer_after() );
+        \update_post_meta( $event->get_id(), Event_Creator::META_EVENT_TYPE, $event->get_event_type() );
+        \update_post_meta( $event->get_id(), Event_Creator::META_AVAILABILITY, wp_json_encode( $event->get_availability() ) );
 
         return $this->find( $event->get_id() );
     }
@@ -133,7 +161,7 @@ class Event_Repository {
      *
      * @return bool
      */
-    public function delete( $id ) {
+    public function delete( int $id ): bool {
         $result = wp_delete_post( $id, true );
 
         return ! is_wp_error( $result ) && false !== $result;
@@ -146,13 +174,13 @@ class Event_Repository {
      *
      * @return Event[]
      */
-    public function find_all( $args = [] ) {
+    public function find_all( array $args = [] ): array {
         $defaults = [
             'post_type'              => 'nemtly_event',
             'post_status'            => 'publish',
             'posts_per_page'         => - 1,
             'orderby'                => 'meta_value',
-            'meta_key'               => Event_Creator::META_EVENT_DATE,
+            'meta_key'               => Event_Creator::META_EVENT_DATE_UTC,
             'order'                  => 'ASC',
             'cache_results'          => true,
             'update_post_meta_cache' => true,
@@ -171,6 +199,11 @@ class Event_Repository {
                     'description'        => $post->post_content,
                     'date'               => get_post_meta( $post->ID, Event_Creator::META_EVENT_DATE, true ),
                     'time'               => get_post_meta( $post->ID, Event_Creator::META_EVENT_TIME, true ),
+                    'date_utc'           => get_post_meta( $post->ID, Event_Creator::META_EVENT_DATE_UTC, true ),
+                    'time_utc'           => get_post_meta( $post->ID, Event_Creator::META_EVENT_TIME_UTC, true ),
+                    'timezone'           => get_post_meta( $post->ID, Event_Creator::META_EVENT_TIMEZONE, true ),
+                    'end_date'           => get_post_meta( $post->ID, Event_Creator::META_EVENT_END_DATE, true ),
+                    'end_time'           => get_post_meta( $post->ID, Event_Creator::META_EVENT_END_TIME, true ),
                     'duration'           => get_post_meta( $post->ID, Event_Creator::META_EVENT_DURATION, true ),
                     'location'           => get_post_meta( $post->ID, Event_Creator::META_LOCATION, true ),
                     'max_attendees'      => get_post_meta( $post->ID, Event_Creator::META_MAX_ATTENDEES, true ),
@@ -182,6 +215,10 @@ class Event_Repository {
                     'parent_event_id'    => get_post_meta( $post->ID, Event_Creator::META_PARENT_EVENT_ID, true ),
                     'is_recurring'       => get_post_meta( $post->ID, Event_Creator::META_IS_RECURRING, true ),
                     'price'              => get_post_meta( $post->ID, Event_Creator::META_PRICE, true ),
+                    'buffer_before'      => get_post_meta( $post->ID, Event_Creator::META_BUFFER_BEFORE, true ),
+                    'buffer_after'       => get_post_meta( $post->ID, Event_Creator::META_BUFFER_AFTER, true ),
+                    'event_type'         => get_post_meta( $post->ID, Event_Creator::META_EVENT_TYPE, true ),
+                    'availability'       => json_decode( get_post_meta( $post->ID, Event_Creator::META_AVAILABILITY, true ) ? get_post_meta( $post->ID, Event_Creator::META_AVAILABILITY, true ) : '[]', true ),
                     'status'             => $post->post_status,
                 ]
             );
@@ -198,11 +235,11 @@ class Event_Repository {
      *
      * @return Event[]
      */
-    public function find_by_date_range( $start_date, $end_date ) {
+    public function find_by_date_range( string $start_date, string $end_date ): array {
         $args = [
             'meta_query'             => [
                 [
-                    'key'     => Event_Creator::META_EVENT_DATE,
+                    'key'     => Event_Creator::META_EVENT_DATE_UTC,
                     'value'   => [ $start_date, $end_date ],
                     'compare' => 'BETWEEN',
                     'type'    => 'DATE',

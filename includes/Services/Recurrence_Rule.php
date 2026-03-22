@@ -31,10 +31,26 @@ class Recurrence_Rule {
      * @var array
      */
     const FREQUENCIES = [
-        'DAILY'   => 'Daily',
-        'WEEKLY'  => 'Weekly',
-        'MONTHLY' => 'Monthly',
-        'YEARLY'  => 'Yearly',
+        'AVAILABILITY' => 'Availability',
+        'DAILY'        => 'Daily',
+        'WEEKLY'       => 'Weekly',
+        'MONTHLY'      => 'Monthly',
+        'YEARLY'       => 'Yearly',
+    ];
+
+    /**
+     * Day-of-week abbreviation map for matching availability keys
+     *
+     * @var array
+     */
+    const DAY_MAP = [
+        1 => 'mon',
+        2 => 'tue',
+        3 => 'wed',
+        4 => 'thu',
+        5 => 'fri',
+        6 => 'sat',
+        7 => 'sun',
     ];
 
     /**
@@ -59,18 +75,31 @@ class Recurrence_Rule {
     private $start_date;
 
     /**
+     * Availability schedule for availability-based recurrence
+     *
+     * Keyed by 3-letter day abbreviation (mon, tue, ...), each value is an
+     * array of time blocks. A day with a non-empty array means the event
+     * occurs on that day of the week.
+     *
+     * @var array
+     */
+    private $availability;
+
+    /**
      * Constructor
      *
      * @since PBOOKING_SINCE
      *
      * @param int    $master_event_id Master event post ID.
-     * @param string $rule           Recurrence rule string.
-     * @param string $start_date     Start date in Y-m-d format.
+     * @param string $rule            Recurrence rule string.
+     * @param string $start_date      Start date in Y-m-d format.
+     * @param array  $availability    Availability schedule (for availability-based recurrence).
      */
-    public function __construct( $master_event_id, $rule, $start_date ) {
+    public function __construct( $master_event_id, $rule, $start_date, $availability = [] ) {
         $this->master_event_id = $master_event_id;
         $this->rule            = $rule;
         $this->start_date      = new DateTime( $start_date );
+        $this->availability    = $availability;
     }
 
     /**
@@ -89,6 +118,13 @@ class Recurrence_Rule {
 
         if ( is_wp_error( $rule_data ) ) {
             return [];
+        }
+
+        // Availability-based recurrence: step day-by-day through the range
+        // and emit an instance for each day whose day-of-week has entries in
+        // the availability schedule.
+        if ( 'AVAILABILITY' === $rule_data['freq'] ) {
+            return $this->generate_availability_instances( $range_start, $range_end );
         }
 
         $current_date = clone $this->start_date;
@@ -119,6 +155,50 @@ class Recurrence_Rule {
             if ( ! empty( $rule_data['until'] ) && $current_date > new DateTime( $rule_data['until'] ) ) {
                 break;
             }
+        }
+
+        return $instances;
+    }
+
+    /**
+     * Generate instances based on the availability schedule
+     *
+     * Walks day-by-day from the later of (event start, range start) through
+     * range end.  For each day whose 3-letter abbreviation (mon, tue, …) has
+     * a non-empty array in $this->availability, a Virtual_Instance is created.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param string $range_start Start of range (Y-m-d).
+     * @param string $range_end   End of range (Y-m-d).
+     *
+     * @return array Array of Virtual_Instance objects.
+     */
+    private function generate_availability_instances( $range_start, $range_end ) {
+        $instances   = [];
+        $start_range = new DateTime( $range_start );
+        $end_date    = new DateTime( $range_end );
+
+        // Begin from whichever is later: the event start date or the range start.
+        $current_date = clone $this->start_date;
+        if ( $current_date < $start_range ) {
+            $current_date = clone $start_range;
+        }
+
+        while ( $current_date <= $end_date ) {
+            // ISO-8601 numeric day: 1 = Mon … 7 = Sun
+            $day_key = self::DAY_MAP[ (int) $current_date->format( 'N' ) ];
+
+            if ( ! empty( $this->availability[ $day_key ] ) ) {
+                $instance_id = $this->generate_instance_id( $current_date );
+                $instances[] = new Virtual_Instance(
+                    $instance_id,
+                    $this->master_event_id,
+                    $current_date->format( 'Y-m-d' )
+                );
+            }
+
+            $current_date->add( new DateInterval( 'P1D' ) );
         }
 
         return $instances;

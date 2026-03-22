@@ -7,6 +7,9 @@
 
 namespace NemtlyBooking\Blocks;
 
+use NemtlyBooking\Core\Event_Creator;
+use NemtlyBooking\Core\Status;
+
 /**
  * Event Date Block class
  */
@@ -35,25 +38,39 @@ class Event_Date extends Abstract_Block {
             return '';
         }
 
-        $event_date = get_post_meta( $post_id, 'nemtly_event_date', true );
-        $event_time = get_post_meta( $post_id, 'nemtly_event_time', true );
+        // Slot-based events (one-on-one, group) don't have a single event date.
+        $event_type = get_post_meta( $post_id, Event_Creator::META_EVENT_TYPE, true );
+
+        if ( in_array( $event_type, [ Status::EVENT_TYPE_ONE_ON_ONE, Status::EVENT_TYPE_GROUP ], true ) ) {
+            return '';
+        }
+
+        $event_date     = get_post_meta( $post_id, 'nemtly_event_date', true );
+        $event_time     = get_post_meta( $post_id, 'nemtly_event_time', true );
+        $event_timezone = get_post_meta( $post_id, 'nemtly_event_timezone', true );
 
         if ( empty( $event_date ) ) {
             return '';
         }
 
+        // Use event's timezone for display, fall back to site timezone
+        try {
+            $tz = new \DateTimeZone( $event_timezone ? $event_timezone : wp_timezone_string() );
+        } catch ( \Exception $e ) {
+            $tz = wp_timezone();
+        }
+
         // Format Date
         $format         = isset( $attributes['format'] ) ? $attributes['format'] : get_option( 'date_format' );
-        $date_obj       = new \DateTime( $event_date );
-        $formatted_date = date_i18n( $format, $date_obj->getTimestamp() );
+        $date_obj       = new \DateTime( $event_date . ' ' . ( $event_time ? $event_time : '00:00' ), $tz );
+        $formatted_date = wp_date( $format, $date_obj->getTimestamp(), $tz );
 
         // Include time if requested
         $show_time      = isset( $attributes['showTime'] ) ? $attributes['showTime'] : true;
         $formatted_time = '';
         if ( $show_time && ! empty( $event_time ) ) {
             $time_format    = get_option( 'time_format' );
-            $time_obj       = new \DateTime( $event_time );
-            $formatted_time = date_i18n( $time_format, $time_obj->getTimestamp() );
+            $formatted_time = wp_date( $time_format, $date_obj->getTimestamp(), $tz );
         }
 
         $wrapper_attributes = get_block_wrapper_attributes(
@@ -64,7 +81,7 @@ class Event_Date extends Abstract_Block {
 
         $icon = '';
         if ( isset( $attributes['showIcon'] ) && $attributes['showIcon'] ) {
-            $icon = '<svg class="nb-w-5 nb-h-5 nb-mr-2" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z" clip-rule="evenodd" /></svg>';
+            $icon = '<svg width="20" height="20" class="nb-mr-2" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z" clip-rule="evenodd" /></svg>';
         }
 
         $output = sprintf(

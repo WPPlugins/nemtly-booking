@@ -1,6 +1,6 @@
 <!-- wp:template-part {"slug":"header","tagName":"header"} /-->
 
-<!-- wp:group {"tagName":"main","align":"full","layout":{"type":"constrained"}} -->
+<!-- wp:group {"tagName":"main","align":"full","layout":{"type":"constrained","contentSize":"720px"}} -->
 <main class="wp-block-group alignfull">
 
     <!-- wp:spacer {"height":"4rem"} -->
@@ -10,78 +10,61 @@
     <!-- wp:group {"tagName":"article"} -->
     <article class="wp-block-group">
 
-        <!-- wp:group {"style":{"spacing":{"margin":{"bottom":"3rem"}}},"layout":{"type":"constrained"}} -->
-        <div class="wp-block-group" style="margin-bottom:3rem">
-            <!-- wp:post-title {"level":1,"style":{"typography":{"fontSize":"clamp(2.5rem, 5vw, 4rem)","fontWeight":"900","lineHeight":"1.1","letterSpacing":"-0.02em"}}} /-->
+        <!-- wp:post-featured-image {"style":{"border":{"radius":"16px"},"shadow":"0 10px 15px -3px rgba(0, 0, 0, 0.1)"}} /-->
 
-            <!-- wp:group {"style":{"spacing":{"margin":{"top":"1.5rem"}}},"layout":{"type":"flex","flexWrap":"nowrap","justifyContent":"left"}} -->
-            <div class="wp-block-group" style="margin-top:1.5rem">
-                <!-- wp:nemtly/event-date {"showIcon":true,"style":{"typography":{"fontWeight":"600"}}} /-->
-                <!-- wp:nemtly/event-location {"showIcon":true,"style":{"typography":{"fontWeight":"600"}}} /-->
-            </div>
-            <!-- /wp:group -->
+        <!-- wp:spacer {"height":"2.5rem"} -->
+        <div style="height:2.5rem" aria-hidden="true" class="wp-block-spacer"></div>
+        <!-- /wp:spacer -->
+
+        <!-- wp:post-title {"level":1,"style":{"typography":{"fontSize":"clamp(2rem, 5vw, 3rem)","fontWeight":"900","lineHeight":"1.1","letterSpacing":"-0.02em"}}} /-->
+
+        <!-- wp:group {"style":{"spacing":{"margin":{"top":"1.25rem","bottom":"2.5rem"}}},"layout":{"type":"flex","flexWrap":"wrap","justifyContent":"left"}} -->
+        <div class="wp-block-group" style="margin-top:1.25rem;margin-bottom:2.5rem">
+            <!-- wp:nemtly/event-date {"showIcon":true,"style":{"typography":{"fontWeight":"600"}}} /-->
+            <!-- wp:nemtly/event-location {"showIcon":true,"style":{"typography":{"fontWeight":"600"}}} /-->
         </div>
         <!-- /wp:group -->
 
-        <!-- wp:columns {"align":"wide","style":{"spacing":{"blockGap":"4rem"}}} -->
-        <div class="wp-block-columns alignwide">
+        <!-- wp:heading {"level":2,"style":{"typography":{"fontSize":"1.75rem","fontWeight":"700"}}} -->
+        <h2 class="wp-block-heading" style="font-size:1.75rem;font-weight:700">About This Event</h2>
+        <!-- /wp:heading -->
 
-            <!-- wp:column {"width":"65%"} -->
-            <div class="wp-block-column" style="flex-basis:65%">
-                <!-- wp:post-featured-image {"style":{"border":{"radius":"16px"},"shadow":"var:preset|shadow|natural"}} /-->
+        <!-- wp:post-content {"layout":{"type":"constrained"}} /-->
 
-                <!-- wp:spacer {"height":"3rem"} -->
-                <div style="height:3rem" aria-hidden="true" class="wp-block-spacer"></div>
-                <!-- /wp:spacer -->
+        <!-- wp:spacer {"height":"2.5rem"} -->
+        <div style="height:2.5rem" aria-hidden="true" class="wp-block-spacer"></div>
+        <!-- /wp:spacer -->
 
-                <!-- wp:heading {"level":2,"style":{"typography":{"fontSize":"2rem","fontWeight":"700"}}} -->
-                <h2 class="wp-block-heading" style="font-size:2rem;font-weight:700">About This Event</h2>
-                <!-- /wp:heading -->
+        <!-- wp:separator {"className":"is-style-wide","style":{"color":{"text":"#f3f4f6"}}} -->
+        <hr class="wp-block-separator has-alpha-channel-opacity has-text-color is-style-wide" style="color:#f3f4f6" />
+        <!-- /wp:separator -->
 
-                <!-- wp:post-content {"layout":{"type":"constrained"}} /-->
-            </div>
-            <!-- /wp:column -->
+        <!-- wp:spacer {"height":"2.5rem"} -->
+        <div style="height:2.5rem" aria-hidden="true" class="wp-block-spacer"></div>
+        <!-- /wp:spacer -->
 
-            <!-- wp:column {"width":"35%"} -->
-            <div class="wp-block-column" style="flex-basis:35%">
+        <!-- wp:group {"style":{"border":{"width":"1px","radius":"16px","color":"#f3f4f6"},"spacing":{"padding":{"top":"2.5rem","right":"2.5rem","bottom":"2.5rem","left":"2.5rem"}},"shadow":"0 10px 15px -3px rgba(0, 0, 0, 0.1)"},"backgroundColor":"white"} -->
+        <div class="wp-block-group has-border-color has-white-background-color has-background"
+            style="border-color:#f3f4f6;border-width:1px;border-radius:16px;padding-top:2.5rem;padding-right:2.5rem;padding-bottom:2.5rem;padding-left:2.5rem;box-shadow:0 10px 15px -3px rgba(0, 0, 0, 0.1)">
 
-                <!-- wp:group {"tagName":"aside","style":{"border":{"width":"1px","radius":"16px","color":"#f3f4f6"},"spacing":{"padding":{"top":"2.5rem","right":"2.5rem","bottom":"2.5rem","left":"2.5rem"}},"shadow":"0 10px 15px -3px rgba(0, 0, 0, 0.1)","position":{"type":"sticky","top":"2rem"}},"backgroundColor":"white"} -->
-                <aside class="wp-block-group has-border-color has-white-background-color has-background"
-                    style="border-color:#f3f4f6;border-width:1px;border-radius:16px;padding-top:2.5rem;padding-right:2.5rem;padding-bottom:2.5rem;padding-left:2.5rem;box-shadow:0 10px 15px -3px rgba(0, 0, 0, 0.1)">
+            <!-- wp:heading {"level":2,"style":{"typography":{"fontSize":"1.1rem","fontWeight":"700","textTransform":"uppercase","letterSpacing":"0.05em"},"color":{"text":"#6b7280"},"spacing":{"margin":{"bottom":"0.5rem"}}}} -->
+            <h2 class="wp-block-heading has-text-color"
+                style="color:#6b7280;margin-bottom:0.5rem;font-size:1.1rem;font-weight:700;letter-spacing:0.05em;text-transform:uppercase">
+                Book This Event</h2>
+            <!-- /wp:heading -->
 
-                    <!-- wp:heading {"level":3,"style":{"typography":{"fontSize":"1.1rem","fontWeight":"700","textTransform":"uppercase","letterSpacing":"0.05em"},"color":{"text":"#6b7280"},"spacing":{"margin":{"bottom":"0.5rem"}}}} -->
-                    <h3 class="wp-block-heading has-text-color"
-                        style="color:#6b7280;margin-bottom:0.5rem;font-size:1.1rem;font-weight:700;letter-spacing:0.05em;text-transform:uppercase">
-                        Price</h3>
-                    <!-- /wp:heading -->
+            <!-- wp:nemtly/price {"style":{"typography":{"fontSize":"2.5rem","fontWeight":"900"}}} /-->
 
-                    <!-- wp:nemtly/price {"style":{"typography":{"fontSize":"3rem","fontWeight":"900"}}} /-->
+            <!-- wp:spacer {"height":"1.5rem"} -->
+            <div style="height:1.5rem" aria-hidden="true" class="wp-block-spacer"></div>
+            <!-- /wp:spacer -->
 
-                    <!-- wp:spacer {"height":"2rem"} -->
-                    <div style="height:2rem" aria-hidden="true" class="wp-block-spacer"></div>
-                    <!-- /wp:spacer -->
-
-                    <!-- wp:separator {"className":"is-style-wide","style":{"color":{"text":"#f3f4f6"}}} -->
-                    <hr
-                        class="wp-block-separator has-alpha-channel-opacity has-text-color alignwide is-style-wide has-background" />
-                    <!-- /wp:separator -->
-
-                    <!-- wp:spacer {"height":"2rem"} -->
-                    <div style="height:2rem" aria-hidden="true" class="wp-block-spacer"></div>
-                    <!-- /wp:spacer -->
-
-                    <!-- wp:shortcode -->
-                    [nemtly_booking_form]
-                    <!-- /wp:shortcode -->
-
-                </aside>
-                <!-- /wp:group -->
-
-            </div>
-            <!-- /wp:column -->
+            <!-- wp:shortcode -->
+            [nemtly_booking_form]
+            <!-- /wp:shortcode -->
 
         </div>
-        <!-- /wp:columns -->
+        <!-- /wp:group -->
 
     </article>
     <!-- /wp:group -->

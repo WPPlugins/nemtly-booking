@@ -1,13 +1,15 @@
 <?php
 /**
- * Booking service
+ * DESCRIPTION: Booking service handling booking CRUD, availability checks, and cutoff validation.
+ * Dispatches events through both internal Event_Manager and WordPress actions.
  *
- * @package NemtlyBooking
+ * @package NemtlyBooking\Services
  */
 
 namespace NemtlyBooking\Services;
 
 use NemtlyBooking\Core\Event_Manager;
+use NemtlyBooking\Core\Status;
 use NemtlyBooking\Models\Booking;
 use NemtlyBooking\Models\Event;
 use NemtlyBooking\Repositories\Booking_Repository;
@@ -56,7 +58,7 @@ class Booking_Service {
      * @return Booking
      * @throws \Exception When booking creation fails.
      */
-    public function create_booking( $data ) {
+    public function create_booking( array $data ): Booking {
         // Validate booking data
         $this->validate_booking_data( $data );
 
@@ -67,12 +69,12 @@ class Booking_Service {
         }
 
         // Check availability
-        if ( ! $this->check_availability( $data['event_id'], $data['booking_date'] ?? null ) ) {
+        if ( ! $this->check_availability( $data['event_id'], $data['booking_date'] ?? null, $data['booking_start'] ?? null ) ) {
             throw new \Exception( esc_html__( 'Event is fully booked', 'nemtly-booking' ) );
         }
 
         // Check booking cutoff time
-        if ( ! $this->is_booking_allowed( $event, $data['booking_date'] ?? null ) ) {
+        if ( ! $this->is_booking_allowed( $event, $data['booking_date'] ?? null, $data['booking_start'] ?? null ) ) {
             throw new \Exception( esc_html__( 'Booking deadline has passed', 'nemtly-booking' ) );
         }
 
@@ -85,10 +87,10 @@ class Booking_Service {
                 'attendee_email' => sanitize_email( $data['attendee_email'] ),
                 'attendee_phone' => ! empty( $data['attendee_phone'] ) ? sanitize_text_field( $data['attendee_phone'] ) : null,
                 'booking_date'   => sanitize_text_field( $data['booking_date'] ?? $event->get_date() ),
-                'booking_start'  => $data['booking_start'] ?? null,
-                'booking_end'    => $data['booking_end'] ?? null,
+                'booking_start'  => $this->build_datetime( $data['booking_date'] ?? $event->get_date(), $data['booking_start'] ?? null ),
+                'booking_end'    => $this->build_datetime( $data['booking_date'] ?? $event->get_date(), $data['booking_end'] ?? null ),
                 'booking_meta'   => $data['booking_meta'] ?? [],
-                'booking_status' => 'pending',
+                'booking_status' => Status::BOOKING_PENDING,
             ]
         );
 
@@ -101,10 +103,13 @@ class Booking_Service {
             throw new \Exception( esc_html__( 'Failed to create booking', 'nemtly-booking' ) );
         }
 
-        // Dispatch after create booking event
+        // Dispatch through internal Event_Manager for subscribers (e.g., Booking_Event_Subscriber).
         $this->event_manager->dispatch( 'booking.created', $saved_booking->to_array() );
 
-        // Also trigger WordPress action for Email_Notification_Service
+        // Also fire a WordPress action so services registered via add_action can react.
+        // Email_Notification_Service listens here to send confirmation emails.
+        // Two dispatch mechanisms exist because the internal event system supports
+        // subscriber priority/ordering while WP actions provide third-party extensibility.
         do_action( 'nemtly_booking_event_booking_created', $saved_booking->to_array() );
 
         return $saved_booking;
@@ -119,7 +124,7 @@ class Booking_Service {
      * @return Booking
      * @throws \Exception When booking update fails.
      */
-    public function update_booking( $id, $data ) {
+    public function update_booking( int $id, array $data ): Booking {
         // Find existing booking
         $booking = $this->booking_repository->find( $id );
         if ( ! $booking ) {
@@ -172,7 +177,7 @@ class Booking_Service {
      * @return Booking
      * @throws \Exception When booking cancellation fails.
      */
-    public function cancel_booking( $id ) {
+    public function cancel_booking( int $id ): Booking {
         // Find existing booking
         $booking = $this->booking_repository->find( $id );
         if ( ! $booking ) {
@@ -184,7 +189,7 @@ class Booking_Service {
         }
 
         // Update status to cancelled
-        $booking->set_booking_status( 'cancelled' );
+        $booking->set_booking_status( Status::BOOKING_CANCELLED );
 
         // Dispatch before cancel booking event
         $this->event_manager->dispatch( 'booking.before_cancel', $booking->to_array() );
@@ -212,7 +217,7 @@ class Booking_Service {
      * @return Booking
      * @throws \Exception When booking confirmation fails.
      */
-    public function confirm_booking( $id ) {
+    public function confirm_booking( int $id ): Booking {
         // Find existing booking
         $booking = $this->booking_repository->find( $id );
         if ( ! $booking ) {
@@ -224,7 +229,7 @@ class Booking_Service {
         }
 
         // Update status to confirmed
-        $booking->set_booking_status( 'confirmed' );
+        $booking->set_booking_status( Status::BOOKING_CONFIRMED );
 
         // Dispatch before confirm booking event
         $this->event_manager->dispatch( 'booking.before_confirm', $booking->to_array() );
@@ -249,7 +254,7 @@ class Booking_Service {
      * @return bool
      * @throws \Exception When booking deletion fails.
      */
-    public function delete_booking( $id ) {
+    public function delete_booking( int $id ): bool {
         // Find existing booking
         $booking = $this->booking_repository->find( $id );
         if ( ! $booking ) {
@@ -278,7 +283,7 @@ class Booking_Service {
      *
      * @return Booking|null
      */
-    public function get_booking( $id ) {
+    public function get_booking( int $id ): ?Booking {
         return $this->booking_repository->find( $id );
     }
 
@@ -289,7 +294,7 @@ class Booking_Service {
      *
      * @return Booking|null
      */
-    public function get_booking_by_uuid( $uuid ) {
+    public function get_booking_by_uuid( string $uuid ): ?Booking {
         return $this->booking_repository->find_by_uuid( $uuid );
     }
 
@@ -300,7 +305,7 @@ class Booking_Service {
      *
      * @return Booking[]
      */
-    public function get_bookings( $args = [] ) {
+    public function get_bookings( array $args = [] ): array {
         return $this->booking_repository->find_all( $args );
     }
 
@@ -311,7 +316,7 @@ class Booking_Service {
      *
      * @return Booking[]
      */
-    public function get_bookings_for_event( $event_id ) {
+    public function get_bookings_for_event( int $event_id ): array {
         return $this->booking_repository->find_by_event_id( $event_id );
     }
 
@@ -322,19 +327,26 @@ class Booking_Service {
      *
      * @return Booking[]
      */
-    public function get_bookings_for_user( $user_id ) {
+    public function get_bookings_for_user( int $user_id ): array {
         return $this->booking_repository->find_by_user_id( $user_id );
     }
 
     /**
-     * Check availability for event
+     * Check availability for event, optionally at the slot level.
      *
-     * @param int         $event_id     Event ID.
-     * @param string|null $booking_date Specific booking date (for recurring events).
+     * For slot-based events (one-on-one, group) with a booking_start provided,
+     * checks per-slot capacity. For recurring events with a booking_date, checks
+     * per-instance capacity. Otherwise checks overall event capacity.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param int         $event_id      Event ID.
+     * @param string|null $booking_date  Specific booking date (Y-m-d).
+     * @param string|null $booking_start Slot start time (H:i) for slot-based events.
      *
      * @return bool
      */
-    public function check_availability( $event_id, $booking_date = null ) {
+    public function check_availability( int $event_id, ?string $booking_date = null, ?string $booking_start = null ): bool {
         $event = $this->event_repository->find( $event_id );
         if ( ! $event ) {
             return false;
@@ -342,11 +354,21 @@ class Booking_Service {
 
         $max_attendees = $event->get_max_attendees();
 
+        // max_attendees = 0 means unlimited capacity (convention used across all event types).
         if ( 0 === $max_attendees ) {
-            return true; // Unlimited capacity
+            return true;
         }
 
-        // For recurring events, check availability for specific date
+        // For slot-based events with a specific slot, check per-slot capacity.
+        $slot_based_types = [ 'one-on-one', 'group' ];
+        if ( in_array( $event->get_event_type(), $slot_based_types, true ) && null !== $booking_date && null !== $booking_start ) {
+            $current_bookings = $this->booking_repository->count_bookings_for_slot( $event_id, $booking_date, $booking_start );
+            return $current_bookings < $max_attendees;
+        }
+
+        // For recurring events each occurrence has its own capacity pool, so we
+        // must count bookings for the specific date rather than the event overall.
+        // Single events pass null which counts all bookings against the event.
         if ( null !== $booking_date ) {
             $current_bookings = $this->booking_repository->count_bookings_for_event( $event_id, $booking_date );
         } else {
@@ -357,18 +379,29 @@ class Booking_Service {
     }
 
     /**
-     * Check if booking is allowed (considering cutoff time)
+     * Check if booking is allowed (considering cutoff time).
      *
-     * @param Event       $event        Event object.
-     * @param string|null $booking_date Specific booking date.
+     * For recurring events the master event date may be in the past, so we use
+     * the booking_date (specific instance date) instead. For slot-based events
+     * the booking_start time is used as the reference time.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param Event       $event         Event object.
+     * @param string|null $booking_date  Specific booking date.
+     * @param string|null $booking_start Slot start time (H:i) for slot-based events.
      *
      * @return bool
      */
-    private function is_booking_allowed( Event $event, $booking_date = null ) {
+    private function is_booking_allowed( Event $event, ?string $booking_date = null, ?string $booking_start = null ): bool {
         $event_date = $booking_date ?? $event->get_date();
-        $event_time = $event->get_time();
+        $event_time = $booking_start ?? $event->get_time();
 
         if ( empty( $event_date ) || empty( $event_time ) ) {
+            // For date-based events without a time, just check the date is in the future
+            if ( ! empty( $event_date ) ) {
+                return $event_date >= gmdate( 'Y-m-d' );
+            }
             return false;
         }
 
@@ -394,7 +427,7 @@ class Booking_Service {
      *
      * @throws \Exception When validation fails.
      */
-    private function validate_booking_data( $data, $is_update = false ) {
+    private function validate_booking_data( array $data, bool $is_update = false ): void {
         $errors = [];
 
         // Required fields for create
@@ -419,7 +452,7 @@ class Booking_Service {
 
         // Status validation
         if ( isset( $data['booking_status'] ) ) {
-            $allowed_statuses = [ 'pending', 'confirmed', 'cancelled', 'rejected' ];
+            $allowed_statuses = Status::booking_statuses();
             if ( ! in_array( $data['booking_status'], $allowed_statuses, true ) ) {
                 $errors[] = __( 'Invalid booking status', 'nemtly-booking' );
             }
@@ -443,9 +476,41 @@ class Booking_Service {
      *
      * @return bool
      */
-    private function is_valid_date( $date ) {
+    private function is_valid_date( string $date ): bool {
         $d = \DateTime::createFromFormat( 'Y-m-d', $date );
         return $d && $d->format( 'Y-m-d' ) === $date;
+    }
+
+    /**
+     * Build a full datetime string from a date and a time value.
+     *
+     * The booking_start and booking_end columns are DATETIME, so we need to
+     * combine the booking date (Y-m-d) with the time (H:i) into a full
+     * datetime string (Y-m-d H:i:s).
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param string      $date Date string (Y-m-d).
+     * @param string|null $time Time string (H:i or H:i:s), or null.
+     *
+     * @return string|null Full datetime string or null if time is empty.
+     */
+    private function build_datetime( string $date, ?string $time ): ?string {
+        if ( empty( $time ) ) {
+            return null;
+        }
+
+        // If it already looks like a full datetime, return as-is
+        if ( strlen( $time ) > 8 ) {
+            return $time;
+        }
+
+        // Append seconds if not present (H:i → H:i:00)
+        if ( 5 === strlen( $time ) ) {
+            $time .= ':00';
+        }
+
+        return $date . ' ' . $time;
     }
 
     /**
@@ -453,12 +518,12 @@ class Booking_Service {
      *
      * @return array
      */
-    public function get_booking_statistics() {
+    public function get_booking_statistics(): array {
         return [
             'total_bookings'     => $this->booking_repository->count(),
-            'pending_bookings'   => $this->booking_repository->count( [ 'status' => 'pending' ] ),
-            'confirmed_bookings' => $this->booking_repository->count( [ 'status' => 'confirmed' ] ),
-            'cancelled_bookings' => $this->booking_repository->count( [ 'status' => 'cancelled' ] ),
+            'pending_bookings'   => $this->booking_repository->count( [ 'status' => Status::BOOKING_PENDING ] ),
+            'confirmed_bookings' => $this->booking_repository->count( [ 'status' => Status::BOOKING_CONFIRMED ] ),
+            'cancelled_bookings' => $this->booking_repository->count( [ 'status' => Status::BOOKING_CANCELLED ] ),
         ];
     }
 }

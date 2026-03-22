@@ -27,47 +27,42 @@ class Event_Types_Service {
      * @var array
      */
     private $default_types = [
-        'one-on-one'    => [
-            'label'          => 'One-on-One Appointment',
-            'description'    => 'Individual meetings or consultations',
+        'one-on-one' => [
+            'label'          => 'One-on-One',
+            'description'    => 'Private appointments with a single attendee per time slot. Each booking fills the slot completely.',
+            'help'           => 'Best for: doctor visits, barber appointments, consulting calls, tutoring sessions, therapy, personal training.',
             'icon'           => '👤',
             'duration'       => 30,
             'max_attendees'  => 1,
-            'buffer_time'    => 15,
+            'buffer_before'  => 0,
+            'buffer_after'   => 15,
             'booking_cutoff' => 2,
             'slot_based'     => true,
             'allow_waitlist' => false,
         ],
-        'group-session' => [
-            'label'          => 'Group Session',
-            'description'    => 'Small group meetings or consultations',
+        'group'      => [
+            'label'          => 'Group',
+            'description'    => 'Sessions with a fixed number of spots. Multiple people book into the same time slot until capacity is reached.',
+            'help'           => 'Best for: yoga classes, workshops, cooking classes, group training, seminars, study groups.',
             'icon'           => '👥',
             'duration'       => 60,
-            'max_attendees'  => 10,
-            'buffer_time'    => 30,
+            'max_attendees'  => 20,
+            'buffer_before'  => 0,
+            'buffer_after'   => 15,
             'booking_cutoff' => 24,
             'slot_based'     => true,
             'allow_waitlist' => true,
         ],
-        'workshop'      => [
-            'label'          => 'Workshop/Class',
-            'description'    => 'Educational sessions or training',
-            'icon'           => '🏫',
-            'duration'       => 120,
-            'max_attendees'  => 25,
-            'buffer_time'    => 0,
-            'booking_cutoff' => 72,
-            'slot_based'     => false,
-            'allow_waitlist' => true,
-        ],
-        'full-day'      => [
-            'label'          => 'Full Day Event',
-            'description'    => 'All-day conferences or events',
-            'icon'           => '🌅',
-            'duration'       => 480, // 8 hours
+        'event'      => [
+            'label'          => 'Event',
+            'description'    => 'Large-scale gatherings with high or unlimited capacity. Attendees purchase tickets or RSVP.',
+            'help'           => 'Best for: concerts, conferences, meetups, festivals, galas, webinars, product launches.',
+            'icon'           => '🎪',
+            'duration'       => 180,
             'max_attendees'  => 0, // unlimited
-            'buffer_time'    => 0,
-            'booking_cutoff' => 168, // 1 week
+            'buffer_before'  => 0,
+            'buffer_after'   => 0,
+            'booking_cutoff' => 48,
             'slot_based'     => false,
             'allow_waitlist' => true,
         ],
@@ -169,7 +164,8 @@ class Event_Types_Service {
             'icon'           => sanitize_text_field( $template_data['icon'] ?? '⚙️' ),
             'duration'       => intval( $template_data['duration'] ),
             'max_attendees'  => intval( $template_data['max_attendees'] ),
-            'buffer_time'    => intval( $template_data['buffer_time'] ?? 0 ),
+            'buffer_before'  => intval( $template_data['buffer_before'] ?? 0 ),
+            'buffer_after'   => intval( $template_data['buffer_after'] ?? 0 ),
             'booking_cutoff' => intval( $template_data['booking_cutoff'] ?? 2 ),
             'slot_based'     => (bool) ( $template_data['slot_based'] ?? true ),
             'allow_waitlist' => (bool) ( $template_data['allow_waitlist'] ?? false ),
@@ -287,8 +283,12 @@ class Event_Types_Service {
             $errors[] = __( 'Max attendees cannot be negative', 'nemtly-booking' );
         }
 
-        if ( isset( $template_data['buffer_time'] ) && intval( $template_data['buffer_time'] ) < 0 ) {
-            $errors[] = __( 'Buffer time cannot be negative', 'nemtly-booking' );
+        if ( isset( $template_data['buffer_before'] ) && intval( $template_data['buffer_before'] ) < 0 ) {
+            $errors[] = __( 'Buffer before time cannot be negative', 'nemtly-booking' );
+        }
+
+        if ( isset( $template_data['buffer_after'] ) && intval( $template_data['buffer_after'] ) < 0 ) {
+            $errors[] = __( 'Buffer after time cannot be negative', 'nemtly-booking' );
         }
 
         if ( isset( $template_data['booking_cutoff'] ) && intval( $template_data['booking_cutoff'] ) < 0 ) {
@@ -323,7 +323,8 @@ class Event_Types_Service {
         $defaults = [
             'duration'       => $type_config['duration'],
             'max_attendees'  => $type_config['max_attendees'],
-            'buffer_time'    => $type_config['buffer_time'] ?? 0,
+            'buffer_before'  => $type_config['buffer_before'] ?? 0,
+            'buffer_after'   => $type_config['buffer_after'] ?? 0,
             'booking_cutoff' => $type_config['booking_cutoff'] ?? 2,
             'allow_waitlist' => $type_config['allow_waitlist'] ?? false,
         ];

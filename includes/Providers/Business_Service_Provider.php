@@ -18,6 +18,8 @@ use NemtlyBooking\Services\Notification_Service;
 use NemtlyBooking\Services\Email_Notification_Service;
 use NemtlyBooking\Services\Event_Types_Service;
 use NemtlyBooking\Services\Settings_Service;
+use NemtlyBooking\Services\Slot_Service;
+use NemtlyBooking\Services\Recurrence_Calculator;
 use NemtlyBooking\Subscribers\Booking_Payment_Subscriber;
 
 /**
@@ -90,6 +92,26 @@ class Business_Service_Provider extends Service_Provider {
             'settings_service',
             function () {
                 return new Settings_Service();
+            }
+        );
+
+        // Recurrence Calculator
+        $container->register(
+            'recurrence_calculator',
+            function () {
+                return new Recurrence_Calculator();
+            }
+        );
+
+        // Slot Service
+        $container->register(
+            'slot_service',
+            function ( $container ) {
+                return new Slot_Service(
+                    $container->get( 'booking_repository' ),
+                    $container->get( 'event_repository' ),
+                    $container->get( 'recurrence_calculator' )
+                );
             }
         );
 

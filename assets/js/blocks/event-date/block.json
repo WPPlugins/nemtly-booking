@@ -7,6 +7,7 @@
     "category": "nemtly-blocks",
     "icon": "calendar-alt",
     "description": "Displays the event date and time.",
+    "usesContext": [ "postId", "postType", "queryId" ],
     "supports": {
         "html": false,
         "typography": {

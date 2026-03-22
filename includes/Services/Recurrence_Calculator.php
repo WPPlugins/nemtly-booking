@@ -17,7 +17,14 @@ use WP_Query;
 /**
  * Recurrence Calculator class
  *
- * Orchestrates recurrence calculations and virtual instance management
+ * Orchestrates recurrence calculations and virtual instance management.
+ *
+ * WHY virtual instances instead of storing each occurrence in the database:
+ * A weekly event running for 2 years = 104 rows. With 50 recurring events that's
+ * 5,200+ rows. Virtual instances calculate dates on-the-fly from the master event's
+ * recurrence rule, reducing DB storage by ~99%. Only exceptions (cancellations,
+ * date overrides) are persisted. Trade-off: slightly more CPU per request, but
+ * dramatically less data to manage, migrate, and keep consistent.
  *
  * @since PBOOKING_SINCE
  */
@@ -75,7 +82,7 @@ class Recurrence_Calculator {
      * @return array Array of Virtual_Instance objects.
      */
     public function generate_virtual_instances( $master_event_id, $start_date, $end_date ) {
-        // Get recurrence rule from master event
+        // Read the master event's recurrence configuration (pattern like 'availability', 'daily', 'weekly', etc.)
         $recurrence_pattern = get_post_meta( $master_event_id, Event_Creator::META_RECURRENCE_PATTERN, true );
         $event_start_date   = get_post_meta( $master_event_id, Event_Creator::META_EVENT_DATE, true );
 
@@ -83,17 +90,32 @@ class Recurrence_Calculator {
             return [];
         }
 
-        // Convert simple pattern to rule
+        // Build a Recurrence_Rule from the simple pattern string + optional count/end-date limits.
+        // Recurrence_Rule handles the date math (daily/weekly/monthly interval stepping),
+        // or availability-based day matching for slot-based event types.
         $recurrence_count = get_post_meta( $master_event_id, Event_Creator::META_RECURRENCE_COUNT, true );
         $recurrence_end   = get_post_meta( $master_event_id, Event_Creator::META_RECURRENCE_END, true );
 
         $rule = Recurrence_Rule::create_rule( $recurrence_pattern, $recurrence_count, $recurrence_end );
 
-        // Generate instances using Recurrence_Rule
-        $recurrence_rule   = new Recurrence_Rule( $master_event_id, $rule, $event_start_date );
+        // For availability-based recurrence, load the availability schedule so
+        // Recurrence_Rule can determine which days of the week to generate instances for.
+        $availability = [];
+        if ( 'availability' === $recurrence_pattern ) {
+            $availability_raw = get_post_meta( $master_event_id, Event_Creator::META_AVAILABILITY, true );
+            $availability     = is_array( $availability_raw ) ? $availability_raw : json_decode( $availability_raw, true );
+            if ( ! is_array( $availability ) ) {
+                $availability = [];
+            }
+        }
+
+        // Generate Virtual_Instance objects for each calculated occurrence within [start_date, end_date].
+        // Each instance inherits the master event's metadata but gets its own date.
+        $recurrence_rule   = new Recurrence_Rule( $master_event_id, $rule, $event_start_date, $availability );
         $virtual_instances = $recurrence_rule->generate_instances( $start_date, $end_date );
 
-        // Filter out cancelled instances
+        // Exceptions (cancellations, modifications) are stored as post meta on the master event,
+        // keyed by date. Cancelled instances are filtered out here so they don't appear in listings.
         return array_filter(
             $virtual_instances,
             function ( $instance ) {
@@ -112,7 +134,9 @@ class Recurrence_Calculator {
      * @return Virtual_Instance|null Instance object or null if not found.
      */
     public function get_virtual_instance( $instance_id ) {
-        // Parse instance ID to get master event ID and date
+        // Instance IDs encode the master event ID + occurrence date in a single string,
+        // e.g. "42_2025_03_15" means master event #42 on 2025-03-15.
+        // This avoids needing a separate lookup table for virtual instances.
         $parts = explode( '_', $instance_id );
         if ( count( $parts ) !== 4 ) { // Format: masterid_YYYY_mm_dd
             return null;
@@ -159,7 +183,9 @@ class Recurrence_Calculator {
             return false;
         }
 
-        // Get existing exceptions
+        // Exceptions are stored as a date-keyed array in the master event's post meta.
+        // This lets individual occurrences be cancelled or modified without creating
+        // separate database records for each virtual instance.
         $exceptions = get_post_meta( $instance->master_event_id, 'nemtly_recurrence_exceptions', true );
         if ( ! is_array( $exceptions ) ) {
             $exceptions = [];

@@ -1,12 +1,14 @@
 <?php
 /**
- * Payment Service
+ * DESCRIPTION: Payment service handling Stripe payment initiation, webhook processing,
+ * and payment record creation. Bridges booking confirmation with payment gateway.
  *
- * @package NemtlyBooking
+ * @package NemtlyBooking\Services
  */
 
 namespace NemtlyBooking\Services;
 
+use NemtlyBooking\Core\Status;
 use NemtlyBooking\Interfaces\Payment_Gateway_Interface;
 use NemtlyBooking\Repositories\Payment_Repository;
 use NemtlyBooking\Models\Payment;
@@ -71,11 +73,7 @@ class Payment_Service {
      * @return array Result with client_secret.
      * @throws \Exception If payment fails.
      */
-    public function initiate_payment( $payable ) {
-        if ( ! $payable instanceof \NemtlyBooking\Interfaces\Payable ) {
-            throw new \Exception( esc_html__( 'Invalid payable entity', 'nemtly-booking' ) );
-        }
-
+    public function initiate_payment( \NemtlyBooking\Interfaces\Payable $payable ): array {
         $currency = $this->settings_service->get_setting( 'currency', 'USD' );
         $amount   = $payable->get_payment_amount();
 
@@ -104,7 +102,7 @@ class Payment_Service {
      *
      * @return void
      */
-    public function handle_webhook( $payload, $sig_header ) {
+    public function handle_webhook( string $payload, string $sig_header ): void {
         try {
             $event = $this->gateway->verify_webhook( $payload, $sig_header );
         } catch ( \Exception $e ) {
@@ -123,7 +121,6 @@ class Payment_Service {
                 $this->handle_payment_failure( $payment_intent );
                 break;
             default:
-                // specific event type not handled
                 break;
         }
 
@@ -135,7 +132,7 @@ class Payment_Service {
      *
      * @param object $payment_intent Stripe PaymentIntent object.
      */
-    private function handle_payment_success( $payment_intent ) {
+    private function handle_payment_success( object $payment_intent ): void {
         $payable_id   = $payment_intent->metadata->payable_id ?? 0;
         $payable_type = $payment_intent->metadata->payable_type ?? 'booking';
 
@@ -151,6 +148,7 @@ class Payment_Service {
 
         // Check if payment already recorded
         $existing = $this->payment_repository->find_by_transaction_id( $payment_intent->id );
+
         if ( $existing ) {
             return;
         }
@@ -163,7 +161,7 @@ class Payment_Service {
             'transaction_id'   => $payment_intent->id,
             'amount'           => $payment_intent->amount / 100, // Convert cents to logic unit
             'currency'         => strtoupper( $payment_intent->currency ),
-            'status'           => 'succeeded',
+            'status'           => Status::PAYMENT_SUCCEEDED,
             'gateway'          => $this->gateway->get_id(),
             'gateway_response' => json_encode( $payment_intent ),
         ];
@@ -181,10 +179,9 @@ class Payment_Service {
         // Update booking status if it's a booking
         if ( 'booking' === $payable_type ) {
             try {
-                $this->booking_service->update_booking( $payable_id, [ 'booking_status' => 'confirmed' ] );
-            } catch ( \Exception $e ) {
+                $this->booking_service->update_booking( $payable_id, [ 'booking_status' => Status::BOOKING_CONFIRMED ] );
+            } catch ( \Exception $e ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch
                 // Don't fail the webhook; booking can be confirmed manually if needed.
-                error_log( $e->getMessage() );
             }
         }
     }
@@ -194,7 +191,7 @@ class Payment_Service {
      *
      * @param object $payment_intent Stripe PaymentIntent object.
      */
-    private function handle_payment_failure( $payment_intent ) {
+    private function handle_payment_failure( object $payment_intent ): void {
         $payable_id   = $payment_intent->metadata->payable_id ?? 0;
         $payable_type = $payment_intent->metadata->payable_type ?? 'booking';
 

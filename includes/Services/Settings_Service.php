@@ -52,6 +52,7 @@ class Settings_Service {
         'stripe_publishable_key'      => '',
         'stripe_secret_key'           => '',
         'stripe_webhook_secret'       => '',
+        'stripe_webhook_url'          => '',
         'currency'                    => 'USD',
         'accept_stripe'               => true,
         'accept_manual_payment'       => false,
@@ -61,14 +62,6 @@ class Settings_Service {
         // Booking Settings
         'default_booking_status'      => 'confirmed',
         'cancellation_deadline'       => 24, // hours
-
-        // Availability Settings
-        'global_availability_enabled' => false,
-        'available_days'              => [ 'monday', 'tuesday', 'wednesday', 'thursday', 'friday' ],
-        'available_hours_start'       => '09:00',
-        'available_hours_end'         => '17:00',
-        'buffer_time_default'         => 15, // minutes
-        'slot_duration_default'       => 30, // minutes
     ];
 
     /**
@@ -202,26 +195,6 @@ class Settings_Service {
     }
 
     /**
-     * Get availability settings
-     *
-     * @since PBOOKING_SINCE
-     *
-     * @return array Availability settings
-     */
-    public function get_availability_settings() {
-        $settings = $this->get_settings();
-
-        return [
-            'global_enabled' => $settings['global_availability_enabled'],
-            'available_days' => $settings['available_days'],
-            'hours_start'    => $settings['available_hours_start'],
-            'hours_end'      => $settings['available_hours_end'],
-            'buffer_time'    => $settings['buffer_time_default'],
-            'slot_duration'  => $settings['slot_duration_default'],
-        ];
-    }
-
-    /**
      * Validate settings
      *
      * @since PBOOKING_SINCE
@@ -254,30 +227,6 @@ class Settings_Service {
             }
         }
 
-        if ( isset( $settings['buffer_time_default'] ) ) {
-            $buffer = intval( $settings['buffer_time_default'] );
-            if ( $buffer < 0 || $buffer > 120 ) { // Max 2 hours
-                $errors[] = __( 'Buffer time must be between 0 and 120 minutes', 'nemtly-booking' );
-            }
-        }
-
-        if ( isset( $settings['slot_duration_default'] ) ) {
-            $duration = intval( $settings['slot_duration_default'] );
-            if ( $duration < 5 || $duration > 480 ) { // 5 min to 8 hours
-                $errors[] = __( 'Slot duration must be between 5 and 480 minutes', 'nemtly-booking' );
-            }
-        }
-
-        // Validate availability hours
-        if ( isset( $settings['available_hours_start'] ) && isset( $settings['available_hours_end'] ) ) {
-            $start = $settings['available_hours_start'];
-            $end   = $settings['available_hours_end'];
-
-            if ( strtotime( $start ) >= strtotime( $end ) ) {
-                $errors[] = __( 'Start time must be before end time', 'nemtly-booking' );
-            }
-        }
-
         // Validate Payment Settings
         if ( ! empty( $settings['stripe_publishable_key'] ) ) {
             if ( 0 !== strpos( $settings['stripe_publishable_key'], 'pk_' ) ) {
@@ -294,6 +243,12 @@ class Settings_Service {
         if ( ! empty( $settings['stripe_webhook_secret'] ) ) {
             if ( 0 !== strpos( $settings['stripe_webhook_secret'], 'whsec_' ) ) {
                 $errors[] = __( 'Invalid Stripe Webhook Secret. It should start with "whsec_"', 'nemtly-booking' );
+            }
+        }
+
+        if ( ! empty( $settings['stripe_webhook_url'] ) ) {
+            if ( false === filter_var( $settings['stripe_webhook_url'], FILTER_VALIDATE_URL ) ) {
+                $errors[] = __( 'Invalid Webhook endpoint URL.', 'nemtly-booking' );
             }
         }
 
@@ -334,16 +289,11 @@ class Settings_Service {
                     $sanitized[ $key ] = wp_kses_post( $value );
                     break;
 
-                case 'available_days':
-                    $sanitized[ $key ] = is_array( $value ) ? array_map( 'sanitize_key', $value ) : [];
-                    break;
-
                 case 'email_notifications_enabled':
                 case 'allow_guest_booking':
                 case 'require_approval':
                 case 'cancellation_allowed':
                 case 'reminder_enabled':
-                case 'global_availability_enabled':
                 case 'accept_stripe':
                 case 'accept_manual_payment':
                     $sanitized[ $key ] = (bool) $value;
@@ -359,14 +309,11 @@ class Settings_Service {
 
                 case 'reminder_hours':
                 case 'cancellation_deadline':
-                case 'buffer_time_default':
-                case 'slot_duration_default':
                     $sanitized[ $key ] = intval( $value );
                     break;
 
-                case 'available_hours_start':
-                case 'available_hours_end':
-                    $sanitized[ $key ] = sanitize_text_field( $value );
+                case 'stripe_webhook_url':
+                    $sanitized[ $key ] = esc_url_raw( $value );
                     break;
 
                 case 'timezone':

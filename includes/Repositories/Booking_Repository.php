@@ -1,8 +1,9 @@
 <?php
 /**
- * Booking repository
+ * DESCRIPTION: Booking repository for CRUD operations on the nemtly_bookings custom table.
+ * Handles query building with filtering, pagination, search, and date range support.
  *
- * @package NemtlyBooking
+ * @package NemtlyBooking\Repositories
  */
 
 namespace NemtlyBooking\Repositories;
@@ -80,7 +81,7 @@ class Booking_Repository {
      *
      * @return Booking|null
      */
-    public function find( $id ) {
+    public function find( int $id ): ?Booking {
         global $wpdb;
         $result = $wpdb->get_row(
             $wpdb->prepare(
@@ -103,7 +104,7 @@ class Booking_Repository {
      *
      * @return Booking|null
      */
-    public function find_by_uuid( $uuid ) {
+    public function find_by_uuid( string $uuid ): ?Booking {
         global $wpdb;
         $result = $wpdb->get_row(
             $wpdb->prepare(
@@ -175,7 +176,7 @@ class Booking_Repository {
      *
      * @return bool
      */
-    public function delete( $id ) {
+    public function delete( int $id ): bool {
         global $wpdb;
         $result = $wpdb->delete(
             $this->table_name,
@@ -192,7 +193,7 @@ class Booking_Repository {
      *
      * @return Booking[]
      */
-    public function find_all( $args = [] ) {
+    public function find_all( array $args = [] ): array {
         global $wpdb;
         $defaults = [
             'per_page'       => 10,
@@ -294,7 +295,7 @@ class Booking_Repository {
      *
      * @return Booking[]
      */
-    public function find_by_event_id( $event_id ) {
+    public function find_by_event_id( int $event_id ): array {
         global $wpdb;
         $query = $wpdb->prepare(
             // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name is controlled by plugin, not user input
@@ -317,7 +318,7 @@ class Booking_Repository {
      *
      * @return Booking[]
      */
-    public function find_by_user_id( $user_id ) {
+    public function find_by_user_id( int $user_id ): array {
         global $wpdb;
         $query = $wpdb->prepare(
             // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name is controlled by plugin, not user input
@@ -341,7 +342,7 @@ class Booking_Repository {
      *
      * @return Booking[]
      */
-    public function find_by_date_range( $start_date, $end_date ) {
+    public function find_by_date_range( string $start_date, string $end_date ): array {
         global $wpdb;
         $results = $wpdb->get_results(
             $wpdb->prepare(
@@ -360,14 +361,29 @@ class Booking_Repository {
     }
 
     /**
-     * Count bookings for event
+     * Count active bookings for an event, optionally filtered by date.
      *
-     * @param int $event_id Event ID.
+     * @since PBOOKING_SINCE
+     *
+     * @param int         $event_id     Event ID.
+     * @param string|null $booking_date Optional booking date (Y-m-d) to filter by.
      *
      * @return int
      */
-    public function count_bookings_for_event( $event_id ) {
+    public function count_bookings_for_event( int $event_id, ?string $booking_date = null ): int {
         global $wpdb;
+
+        if ( null !== $booking_date ) {
+            return (int) $wpdb->get_var(
+                $wpdb->prepare(
+                    // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name is controlled by plugin, not user input
+                    "SELECT COUNT(*) FROM {$this->table_name} WHERE event_id = %d AND booking_date = %s AND booking_status IN ('pending', 'confirmed')",
+                    $event_id,
+                    $booking_date
+                )
+            );
+        }
+
         return (int) $wpdb->get_var(
             $wpdb->prepare(
                 // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name is controlled by plugin, not user input
@@ -378,13 +394,71 @@ class Booking_Repository {
     }
 
     /**
+     * Count active bookings for a specific time slot.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param int    $event_id      Event ID.
+     * @param string $booking_date  Booking date (Y-m-d).
+     * @param string $booking_start Slot start time (H:i).
+     *
+     * @return int
+     */
+    public function count_bookings_for_slot( int $event_id, string $booking_date, string $booking_start ): int {
+        global $wpdb;
+
+        return (int) $wpdb->get_var(
+            $wpdb->prepare(
+                // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name is controlled by plugin, not user input
+                "SELECT COUNT(*) FROM {$this->table_name} WHERE event_id = %d AND booking_date = %s AND TIME(booking_start) = %s AND booking_status IN ('pending', 'confirmed')",
+                $event_id,
+                $booking_date,
+                $booking_start
+            )
+        );
+    }
+
+    /**
+     * Find all active bookings for an event on a specific date.
+     *
+     * Used by Slot_Service to batch-check slot availability in a single query.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param int    $event_id     Event ID.
+     * @param string $booking_date Booking date (Y-m-d).
+     *
+     * @return array Array of Booking objects.
+     */
+    public function find_bookings_for_date( int $event_id, string $booking_date ): array {
+        global $wpdb;
+
+        $results = $wpdb->get_results(
+            $wpdb->prepare(
+                // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name is controlled by plugin, not user input
+                "SELECT * FROM {$this->table_name} WHERE event_id = %d AND booking_date = %s AND booking_status IN ('pending', 'confirmed') ORDER BY booking_start ASC",
+                $event_id,
+                $booking_date
+            ),
+            ARRAY_A
+        );
+
+        $bookings = [];
+        foreach ( $results as $result ) {
+            $bookings[] = $this->map_to_booking( $result );
+        }
+
+        return $bookings;
+    }
+
+    /**
      * Count total bookings
      *
      * @param array $args Query arguments for filtering.
      *
      * @return int
      */
-    public function count( $args = [] ) {
+    public function count( array $args = [] ): int {
         global $wpdb;
         $where_conditions = [];
         $where_values     = [];
@@ -442,7 +516,7 @@ class Booking_Repository {
      *
      * @return Booking
      */
-    private function map_to_booking( $result ) {
+    private function map_to_booking( array $result ): Booking {
         $booking_meta = [];
         if ( ! empty( $result['booking_meta'] ) ) {
             $decoded_meta = json_decode( $result['booking_meta'], true );
@@ -473,7 +547,7 @@ class Booking_Repository {
      *
      * @return bool
      */
-    public function create_table() {
+    public function create_table(): bool {
         global $wpdb;
         $charset_collate = $wpdb->get_charset_collate();
         $sql             = "CREATE TABLE IF NOT EXISTS {$this->table_name} (

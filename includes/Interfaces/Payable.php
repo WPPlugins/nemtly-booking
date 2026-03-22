@@ -18,33 +18,33 @@ interface Payable {
      *
      * @return int
      */
-    public function get_id();
+    public function get_id(): int;
 
     /**
      * Get the type of the payable entity (e.g., 'booking').
      *
      * @return string
      */
-    public function get_type();
+    public function get_type(): string;
 
     /**
      * Get the amount to be paid.
      *
      * @return float
      */
-    public function get_payment_amount();
+    public function get_payment_amount(): float;
 
     /**
      * Get the currency code.
      *
      * @return string
      */
-    public function get_payment_currency();
+    public function get_payment_currency(): string;
 
     /**
      * Get a description for the payment (for gateways).
      *
      * @return string
      */
-    public function get_payment_description();
+    public function get_payment_description(): string;
 }

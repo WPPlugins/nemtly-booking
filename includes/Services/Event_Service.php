@@ -1,8 +1,9 @@
 <?php
 /**
- * Event service
+ * DESCRIPTION: Event service handling event CRUD, validation, event type presets,
+ * featured image handling, and event lifecycle dispatching.
  *
- * @package NemtlyBooking
+ * @package NemtlyBooking\Services
  */
 
 namespace NemtlyBooking\Services;
@@ -46,7 +47,7 @@ class Event_Service {
      * @return Event
      * @throws \Exception When event creation fails.
      */
-    public function create_event( $data ) {
+    public function create_event( array $data ): Event {
         // Apply event type configuration if provided
         if ( ! empty( $data['event_type'] ) ) {
             $event_types_service = new Event_Types_Service();
@@ -75,7 +76,8 @@ class Event_Service {
                 'is_recurring'       => (bool) ( $data['is_recurring'] ?? false ),
                 'status'             => sanitize_text_field( $data['status'] ?? 'draft' ),
                 'event_type'         => sanitize_text_field( $data['event_type'] ?? 'one-on-one' ),
-                'buffer_time'        => intval( $data['buffer_time'] ?? 0 ),
+                'buffer_before'      => intval( $data['buffer_before'] ?? 0 ),
+                'buffer_after'       => intval( $data['buffer_after'] ?? 0 ),
                 'price'              => floatval( $data['price'] ?? 0 ),
                 'featured_image'     => $data['featured_image'] ?? '',
             ]
@@ -105,7 +107,7 @@ class Event_Service {
      * @return Event
      * @throws \Exception When event update fails.
      */
-    public function update_event( $id, $data ) {
+    public function update_event( int $id, array $data ): Event {
         // Find existing event
         $event = $this->event_repository->find( $id );
         if ( ! $event ) {
@@ -127,6 +129,12 @@ class Event_Service {
         }
         if ( isset( $data['time'] ) ) {
             $event->set_time( sanitize_text_field( $data['time'] ) );
+        }
+        if ( isset( $data['end_date'] ) ) {
+            $event->set_end_date( sanitize_text_field( $data['end_date'] ) );
+        }
+        if ( isset( $data['end_time'] ) ) {
+            $event->set_end_time( sanitize_text_field( $data['end_time'] ) );
         }
         if ( isset( $data['duration'] ) ) {
             $event->set_duration( intval( $data['duration'] ) );
@@ -164,8 +172,14 @@ class Event_Service {
         if ( isset( $data['event_type'] ) ) {
             $event->set_event_type( sanitize_text_field( $data['event_type'] ) );
         }
-        if ( isset( $data['buffer_time'] ) ) {
-            $event->set_buffer_time( intval( $data['buffer_time'] ) );
+        if ( isset( $data['availability'] ) ) {
+            $event->set_availability( (array) $data['availability'] );
+        }
+        if ( isset( $data['buffer_before'] ) ) {
+            $event->set_buffer_before( intval( $data['buffer_before'] ) );
+        }
+        if ( isset( $data['buffer_after'] ) ) {
+            $event->set_buffer_after( intval( $data['buffer_after'] ) );
         }
         if ( isset( $data['price'] ) ) {
             $event->set_price( floatval( $data['price'] ) );
@@ -198,7 +212,7 @@ class Event_Service {
      *
      * @return bool|WP_Error True on success, WP_Error on failure.
      */
-    private function set_event_featured_image( $event_id, $image_url_or_id ) {
+    private function set_event_featured_image( int $event_id, $image_url_or_id ) {
         // If it's already an attachment ID
         if ( is_numeric( $image_url_or_id ) ) {
             $attachment_id = (int) $image_url_or_id;
@@ -225,14 +239,18 @@ class Event_Service {
      *
      * @return int|WP_Error Attachment ID on success, WP_Error on failure.
      */
-    private function handle_image_url( $image_url ) {
+    private function handle_image_url( string $image_url ) {
         // For base64 data URLs, we need to decode and save as attachment
         if ( strpos( $image_url, 'data:image' ) === 0 ) {
             return $this->handle_base64_image( $image_url );
         }
 
-        // For external URLs, we could download and attach
-        // For now, we'll return an error
+        // Check if this URL belongs to an existing attachment in the media library
+        $attachment_id = attachment_url_to_postid( $image_url );
+        if ( $attachment_id ) {
+            return $attachment_id;
+        }
+
         return new \WP_Error( 'unsupported_image_url', __( 'External image URLs are not supported. Please upload the image through the media library.', 'nemtly-booking' ) );
     }
 
@@ -243,7 +261,7 @@ class Event_Service {
      *
      * @return int|WP_Error Attachment ID on success, WP_Error on failure.
      */
-    private function handle_base64_image( $base64_data ) {
+    private function handle_base64_image( string $base64_data ) {
         // Only users who can upload files should be allowed to create attachments.
         if ( ! current_user_can( 'upload_files' ) && ! current_user_can( 'manage_options' ) ) {
             return new \WP_Error( 'forbidden', __( 'You do not have permission to upload files.', 'nemtly-booking' ), [ 'status' => 403 ] );
@@ -344,7 +362,7 @@ class Event_Service {
      * @return bool
      * @throws \Exception When event deletion fails.
      */
-    public function delete_event( $id ) {
+    public function delete_event( int $id ): bool {
         // Find existing event
         $event = $this->event_repository->find( $id );
         if ( ! $event ) {
@@ -370,7 +388,7 @@ class Event_Service {
      *
      * @return Event|null
      */
-    public function get_event( $id ) {
+    public function get_event( int $id ): ?Event {
         return $this->event_repository->find( $id );
     }
 
@@ -381,7 +399,7 @@ class Event_Service {
      *
      * @return Event[]
      */
-    public function get_events( $args = array() ) {
+    public function get_events( array $args = [] ): array {
         return $this->event_repository->find_all( $args );
     }
 
@@ -393,7 +411,7 @@ class Event_Service {
      *
      * @return Event[]
      */
-    public function get_events_by_date_range( $start_date, $end_date ) {
+    public function get_events_by_date_range( string $start_date, string $end_date ): array {
         return $this->event_repository->find_by_date_range( $start_date, $end_date );
     }
 
@@ -405,7 +423,7 @@ class Event_Service {
      *
      * @throws \Exception When validation fails.
      */
-    private function validate_event_data( $data, $partial = false ) {
+    private function validate_event_data( array $data, bool $partial = false ): void {
         $errors = array();
 
         // Required fields for create (not required for partial updates)
@@ -459,9 +477,9 @@ class Event_Service {
             $errors[] = __( 'Booking cutoff cannot be negative', 'nemtly-booking' );
         }
 
-        // Validate recurrence count if provided
-        if ( isset( $data['recurrence_count'] ) && ( intval( $data['recurrence_count'] ) < 1 || intval( $data['recurrence_count'] ) > 365 ) ) {
-            $errors[] = __( 'Recurrence count must be between 1 and 365', 'nemtly-booking' );
+        // Validate recurrence count if provided (0 = no limit).
+        if ( isset( $data['recurrence_count'] ) && ( intval( $data['recurrence_count'] ) < 0 || intval( $data['recurrence_count'] ) > 365 ) ) {
+            $errors[] = __( 'Recurrence count must be between 0 and 365', 'nemtly-booking' );
         }
 
         // Validate recurrence end date if provided
@@ -490,7 +508,7 @@ class Event_Service {
      *
      * @return bool
      */
-    private function is_valid_date( $date ) {
+    private function is_valid_date( string $date ): bool {
         $d = \DateTime::createFromFormat( 'Y-m-d', $date );
 
         return $d && $d->format( 'Y-m-d' ) === $date;
@@ -503,7 +521,7 @@ class Event_Service {
      *
      * @return bool
      */
-    private function is_valid_time( $time ) {
+    private function is_valid_time( string $time ): bool {
         $t = \DateTime::createFromFormat( 'H:i', $time );
 
         return $t && $t->format( 'H:i' ) === $time;
