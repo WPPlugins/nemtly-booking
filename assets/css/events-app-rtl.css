@@ -1699,8 +1699,8 @@ select {
 .nb-w-3\/4 {
   width: 75%;
 }
-.nb-w-32 {
-  width: 8rem;
+.nb-w-36 {
+  width: 9rem;
 }
 .nb-w-4 {
   width: 1rem;
@@ -1875,6 +1875,9 @@ select {
 .nb-gap-2 {
   gap: 0.5rem;
 }
+.nb-gap-2\.5 {
+  gap: 0.625rem;
+}
 .nb-gap-20 {
   gap: 5rem;
 }
@@ -2031,6 +2034,10 @@ select {
   --tw-border-opacity: 1;
   border-color: rgb(187 247 208 / var(--tw-border-opacity, 1));
 }
+.nb-border-green-600 {
+  --tw-border-opacity: 1;
+  border-color: rgb(22 163 74 / var(--tw-border-opacity, 1));
+}
 .nb-border-indigo-600 {
   --tw-border-opacity: 1;
   border-color: rgb(79 70 229 / var(--tw-border-opacity, 1));
@@ -2116,6 +2123,10 @@ select {
 .nb-bg-green-400 {
   --tw-bg-opacity: 1;
   background-color: rgb(74 222 128 / var(--tw-bg-opacity, 1));
+}
+.nb-bg-green-50 {
+  --tw-bg-opacity: 1;
+  background-color: rgb(240 253 244 / var(--tw-bg-opacity, 1));
 }
 .nb-bg-green-500 {
   --tw-bg-opacity: 1;
@@ -2333,6 +2344,9 @@ select {
 }
 .nb-pl-10 {
   padding-right: 2.5rem;
+}
+.nb-pl-2 {
+  padding-right: 0.5rem;
 }
 .nb-pl-3 {
   padding-right: 0.75rem;
@@ -2606,9 +2620,6 @@ select {
 }
 .nb-opacity-50 {
   opacity: 0.5;
-}
-.nb-opacity-60 {
-  opacity: 0.6;
 }
 .nb-shadow {
   --tw-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
@@ -3086,14 +3097,66 @@ select {
 
 /* Availability Editor */
 .nemtly-availability-editor {
+  overflow: hidden;
   border-radius: 0.5rem;
   border-width: 1px;
   --tw-border-opacity: 1;
   border-color: rgb(229 231 235 / var(--tw-border-opacity, 1));
   --tw-bg-opacity: 1;
   background-color: rgb(255 255 255 / var(--tw-bg-opacity, 1));
-  padding-right: 1rem;
-  padding-left: 1rem;
+}
+
+.nemtly-availability-day {
+    border-right: 3px solid transparent;
+    padding-right: 12px;
+    padding-left: 12px;
+    transition: border-color 0.15s, background-color 0.15s;
+}
+
+.nemtly-availability-day.nb-bg-green-50 {
+    border-right-color: #22c55e;
+}
+
+.nemtly-availability-editor input[type="checkbox"] {
+    -moz-appearance: none;
+         appearance: none;
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    border: 2px solid #d1d5db;
+    border-radius: 4px;
+    background: #fff;
+    cursor: pointer;
+    position: relative;
+    flex-shrink: 0;
+    transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s;
+}
+
+.nemtly-availability-editor input[type="checkbox"]:hover {
+    border-color: #22c55e;
+    box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.15);
+}
+
+.nemtly-availability-editor input[type="checkbox"]:checked {
+    background: #22c55e;
+    border-color: #16a34a;
+}
+
+.nemtly-availability-editor input[type="checkbox"]:checked:hover {
+    background: #16a34a;
+    box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.2);
+}
+
+.nemtly-availability-editor input[type="checkbox"]:checked::after {
+    content: "";
+    position: absolute;
+    right: 5px;
+    top: 1px;
+    width: 5px;
+    height: 10px;
+    border: solid #fff;
+    border-width: 0 0 2px 2px;
+    transform: rotate(-45deg);
 }
 
 .nemtly-time-input {
@@ -3317,6 +3380,10 @@ select {
   --tw-text-opacity: 1;
   color: rgb(55 65 81 / var(--tw-text-opacity, 1));
 }
+.hover\:nb-text-green-600:hover {
+  --tw-text-opacity: 1;
+  color: rgb(22 163 74 / var(--tw-text-opacity, 1));
+}
 .hover\:nb-text-indigo-600:hover {
   --tw-text-opacity: 1;
   color: rgb(79 70 229 / var(--tw-text-opacity, 1));
@@ -3332,10 +3399,6 @@ select {
 .hover\:nb-text-red-500:hover {
   --tw-text-opacity: 1;
   color: rgb(239 68 68 / var(--tw-text-opacity, 1));
-}
-.hover\:nb-text-slate-600:hover {
-  --tw-text-opacity: 1;
-  color: rgb(71 85 105 / var(--tw-text-opacity, 1));
 }
 .hover\:nb-text-slate-700:hover {
   --tw-text-opacity: 1;
@@ -5245,8 +5308,8 @@ select {
 .nb-w-3\/4 {
   width: 75%;
 }
-.nb-w-32 {
-  width: 8rem;
+.nb-w-36 {
+  width: 9rem;
 }
 .nb-w-4 {
   width: 1rem;
@@ -5421,6 +5484,9 @@ select {
 .nb-gap-2 {
   gap: 0.5rem;
 }
+.nb-gap-2\.5 {
+  gap: 0.625rem;
+}
 .nb-gap-20 {
   gap: 5rem;
 }
@@ -5577,6 +5643,10 @@ select {
   --tw-border-opacity: 1;
   border-color: rgb(187 247 208 / var(--tw-border-opacity, 1));
 }
+.nb-border-green-600 {
+  --tw-border-opacity: 1;
+  border-color: rgb(22 163 74 / var(--tw-border-opacity, 1));
+}
 .nb-border-indigo-600 {
   --tw-border-opacity: 1;
   border-color: rgb(79 70 229 / var(--tw-border-opacity, 1));
@@ -5662,6 +5732,10 @@ select {
 .nb-bg-green-400 {
   --tw-bg-opacity: 1;
   background-color: rgb(74 222 128 / var(--tw-bg-opacity, 1));
+}
+.nb-bg-green-50 {
+  --tw-bg-opacity: 1;
+  background-color: rgb(240 253 244 / var(--tw-bg-opacity, 1));
 }
 .nb-bg-green-500 {
   --tw-bg-opacity: 1;
@@ -5879,6 +5953,9 @@ select {
 }
 .nb-pl-10 {
   padding-right: 2.5rem;
+}
+.nb-pl-2 {
+  padding-right: 0.5rem;
 }
 .nb-pl-3 {
   padding-right: 0.75rem;
@@ -6153,9 +6230,6 @@ select {
 .nb-opacity-50 {
   opacity: 0.5;
 }
-.nb-opacity-60 {
-  opacity: 0.6;
-}
 .nb-shadow {
   --tw-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
   --tw-shadow-colored: 0 1px 3px 0 var(--tw-shadow-color), 0 1px 2px -1px var(--tw-shadow-color);
@@ -6336,6 +6410,10 @@ select {
   --tw-text-opacity: 1;
   color: rgb(55 65 81 / var(--tw-text-opacity, 1));
 }
+.hover\:nb-text-green-600:hover {
+  --tw-text-opacity: 1;
+  color: rgb(22 163 74 / var(--tw-text-opacity, 1));
+}
 .hover\:nb-text-indigo-600:hover {
   --tw-text-opacity: 1;
   color: rgb(79 70 229 / var(--tw-text-opacity, 1));
@@ -6351,10 +6429,6 @@ select {
 .hover\:nb-text-red-500:hover {
   --tw-text-opacity: 1;
   color: rgb(239 68 68 / var(--tw-text-opacity, 1));
-}
-.hover\:nb-text-slate-600:hover {
-  --tw-text-opacity: 1;
-  color: rgb(71 85 105 / var(--tw-text-opacity, 1));
 }
 .hover\:nb-text-slate-700:hover {
   --tw-text-opacity: 1;

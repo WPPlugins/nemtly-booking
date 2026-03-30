@@ -1,0 +1,1 @@
+{"version":3,"file":"js/blocks/booking-trigger/style-index.css","mappings":";;;AACI;EACI;EACA;AAAR,C","sources":["webpack://nemtly-booking/./src/blocks/booking-trigger/style.scss"],"sourcesContent":[".nemtly-booking-trigger-wrapper {\n    .nemtly-booking-trigger-btn {\n        cursor: pointer;\n        display: inline-block;\n    }\n}"],"names":[],"sourceRoot":""}

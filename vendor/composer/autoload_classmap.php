@@ -384,6 +384,7 @@ return array(
     'NemtlyBooking\\Core\\Module_Manager' => $baseDir . '/includes/Core/Module_Manager.php',
     'NemtlyBooking\\Core\\Pattern_Manager' => $baseDir . '/includes/Core/Pattern_Manager.php',
     'NemtlyBooking\\Core\\Plugin' => $baseDir . '/includes/Core/Plugin.php',
+    'NemtlyBooking\\Core\\Seeder' => $baseDir . '/includes/Core/Seeder.php',
     'NemtlyBooking\\Core\\Service_Container' => $baseDir . '/includes/Core/Service_Container.php',
     'NemtlyBooking\\Core\\Service_Provider' => $baseDir . '/includes/Core/Service_Provider.php',
     'NemtlyBooking\\Core\\Service_Provider_Manager' => $baseDir . '/includes/Core/Service_Provider_Manager.php',

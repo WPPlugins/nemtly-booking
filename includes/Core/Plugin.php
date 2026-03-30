@@ -143,7 +143,7 @@ class Plugin {
      */
     private function define_constants()
     {
-        $this->define( 'NEMTLY_BOOKING_VERSION', '2.0.1' );
+        $this->define( 'NEMTLY_BOOKING_VERSION', '1.2.0' );
         $this->define( 'NEMTLY_BOOKING_DIR', plugin_dir_path( NEMTLY_BOOKING_FILE ) );
         $this->define( 'NEMTLY_BOOKING_PATH', plugin_dir_path( NEMTLY_BOOKING_FILE ) );
         $this->define( 'NEMTLY_BOOKING_URL', plugin_dir_url( NEMTLY_BOOKING_FILE ) );

@@ -96,6 +96,16 @@ class Admin {
 			[ $this, 'render_payments_page' ]
 		);
 
+		// Categories & Tags submenu
+		add_submenu_page(
+			'nemtly-booking',
+			__( 'Categories & Tags', 'nemtly-booking' ),
+			__( 'Categories & Tags', 'nemtly-booking' ),
+			'manage_options',
+			'nemtly-booking-taxonomies',
+			[ $this, 'render_taxonomies_page' ]
+		);
+
 		// Settings submenu
 		add_submenu_page(
 			'nemtly-booking',

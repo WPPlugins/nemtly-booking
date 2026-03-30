@@ -4,7 +4,7 @@ Tags: booking, appointments, event calendar, appointment scheduling, booking cal
 Requires at least: 5.8
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 2.0.1
+Stable tag: 2.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -163,6 +163,11 @@ Yes. All strings use the `nemtly-booking` text domain and are translation-ready.
 4. Customers select available dates and time slots in real time from the booking calendar
 
 == Changelog ==
+
+= 2.1.0 31-03-2026 =
+* New - Categories & Tags admin page for organizing events
+* Improved - Availability editor with clearer active/inactive day styling
+* Fix - Pin dependencies to maintain PHP 7.4 compatibility
 
 = 2.0.1 23-03-2026 =
 * New: Interactive event calendar with month, week, day, and list views — multi-day event spanning and month navigation

@@ -4,7 +4,7 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInit21b5e05c782c42055791635fc0fc8671
+class ComposerStaticInite71faefffb7b983111c236f1f71b158a
 {
     public static $files = array (
         '7b11c4dc42b3b3023073cb14e519683c' => __DIR__ . '/..' . '/ralouphie/getallheaders/src/getallheaders.php',
@@ -16,15 +16,15 @@ class ComposerStaticInit21b5e05c782c42055791635fc0fc8671
     );
 
     public static $prefixLengthsPsr4 = array (
-        'p' => 
+        'p' =>
         array (
             'phpseclib3\\' => 11,
         ),
-        'S' => 
+        'S' =>
         array (
             'Stripe\\' => 7,
         ),
-        'P' => 
+        'P' =>
         array (
             'Psr\\Log\\' => 8,
             'Psr\\Http\\Message\\' => 17,
@@ -32,15 +32,15 @@ class ComposerStaticInit21b5e05c782c42055791635fc0fc8671
             'Psr\\Cache\\' => 10,
             'ParagonIE\\ConstantTime\\' => 23,
         ),
-        'N' => 
+        'N' =>
         array (
             'NemtlyBooking\\' => 14,
         ),
-        'M' => 
+        'M' =>
         array (
             'Monolog\\' => 8,
         ),
-        'G' => 
+        'G' =>
         array (
             'GuzzleHttp\\Psr7\\' => 16,
             'GuzzleHttp\\Promise\\' => 19,
@@ -49,75 +49,75 @@ class ComposerStaticInit21b5e05c782c42055791635fc0fc8671
             'Google\\Auth\\' => 12,
             'Google\\' => 7,
         ),
-        'F' => 
+        'F' =>
         array (
             'Firebase\\JWT\\' => 13,
         ),
     );
 
     public static $prefixDirsPsr4 = array (
-        'phpseclib3\\' => 
+        'phpseclib3\\' =>
         array (
             0 => __DIR__ . '/..' . '/phpseclib/phpseclib/phpseclib',
         ),
-        'Stripe\\' => 
+        'Stripe\\' =>
         array (
             0 => __DIR__ . '/..' . '/stripe/stripe-php/lib',
         ),
-        'Psr\\Log\\' => 
+        'Psr\\Log\\' =>
         array (
             0 => __DIR__ . '/..' . '/psr/log/Psr/Log',
         ),
-        'Psr\\Http\\Message\\' => 
+        'Psr\\Http\\Message\\' =>
         array (
             0 => __DIR__ . '/..' . '/psr/http-factory/src',
             1 => __DIR__ . '/..' . '/psr/http-message/src',
         ),
-        'Psr\\Http\\Client\\' => 
+        'Psr\\Http\\Client\\' =>
         array (
             0 => __DIR__ . '/..' . '/psr/http-client/src',
         ),
-        'Psr\\Cache\\' => 
+        'Psr\\Cache\\' =>
         array (
             0 => __DIR__ . '/..' . '/psr/cache/src',
         ),
-        'ParagonIE\\ConstantTime\\' => 
+        'ParagonIE\\ConstantTime\\' =>
         array (
             0 => __DIR__ . '/..' . '/paragonie/constant_time_encoding/src',
         ),
-        'NemtlyBooking\\' => 
+        'NemtlyBooking\\' =>
         array (
             0 => __DIR__ . '/../..' . '/includes',
         ),
-        'Monolog\\' => 
+        'Monolog\\' =>
         array (
             0 => __DIR__ . '/..' . '/monolog/monolog/src/Monolog',
         ),
-        'GuzzleHttp\\Psr7\\' => 
+        'GuzzleHttp\\Psr7\\' =>
         array (
             0 => __DIR__ . '/..' . '/guzzlehttp/psr7/src',
         ),
-        'GuzzleHttp\\Promise\\' => 
+        'GuzzleHttp\\Promise\\' =>
         array (
             0 => __DIR__ . '/..' . '/guzzlehttp/promises/src',
         ),
-        'GuzzleHttp\\' => 
+        'GuzzleHttp\\' =>
         array (
             0 => __DIR__ . '/..' . '/guzzlehttp/guzzle/src',
         ),
-        'Google\\Service\\' => 
+        'Google\\Service\\' =>
         array (
             0 => __DIR__ . '/..' . '/google/apiclient-services/src',
         ),
-        'Google\\Auth\\' => 
+        'Google\\Auth\\' =>
         array (
             0 => __DIR__ . '/..' . '/google/auth/src',
         ),
-        'Google\\' => 
+        'Google\\' =>
         array (
             0 => __DIR__ . '/..' . '/google/apiclient/src',
         ),
-        'Firebase\\JWT\\' => 
+        'Firebase\\JWT\\' =>
         array (
             0 => __DIR__ . '/..' . '/firebase/php-jwt/src',
         ),
@@ -502,6 +502,7 @@ class ComposerStaticInit21b5e05c782c42055791635fc0fc8671
         'NemtlyBooking\\Core\\Module_Manager' => __DIR__ . '/../..' . '/includes/Core/Module_Manager.php',
         'NemtlyBooking\\Core\\Pattern_Manager' => __DIR__ . '/../..' . '/includes/Core/Pattern_Manager.php',
         'NemtlyBooking\\Core\\Plugin' => __DIR__ . '/../..' . '/includes/Core/Plugin.php',
+        'NemtlyBooking\\Core\\Seeder' => __DIR__ . '/../..' . '/includes/Core/Seeder.php',
         'NemtlyBooking\\Core\\Service_Container' => __DIR__ . '/../..' . '/includes/Core/Service_Container.php',
         'NemtlyBooking\\Core\\Service_Provider' => __DIR__ . '/../..' . '/includes/Core/Service_Provider.php',
         'NemtlyBooking\\Core\\Service_Provider_Manager' => __DIR__ . '/../..' . '/includes/Core/Service_Provider_Manager.php',
@@ -1279,9 +1280,9 @@ class ComposerStaticInit21b5e05c782c42055791635fc0fc8671
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInit21b5e05c782c42055791635fc0fc8671::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInit21b5e05c782c42055791635fc0fc8671::$prefixDirsPsr4;
-            $loader->classMap = ComposerStaticInit21b5e05c782c42055791635fc0fc8671::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInite71faefffb7b983111c236f1f71b158a::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInite71faefffb7b983111c236f1f71b158a::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInite71faefffb7b983111c236f1f71b158a::$classMap;
 
         }, null, ClassLoader::class);
     }

@@ -1,0 +1,284 @@
+---
+description:
+globs:
+alwaysApply: true
+---
+# Cursor AI Rules for WordPress Plugin Development
+
+---
+
+## Command Directives
+
+IMPORTANT: These directives MUST be checked at the start of every user message:
+
+1. ddc (Discuss Don't Code)
+   - When this directive is present at the start of a message:
+   - DO NOT make any code changes
+   - ONLY discuss implementation options
+   - Wait for explicit approval (jdi) before coding
+
+2. jdi (Just Do It)
+   - When this directive is present:
+   - Proceed with implementing the discussed changes
+   - Follow all coding standards and patterns
+
+## 🎯 Coding Standards
+
+### PHP Code Style
+- Use short array syntax: `[]` instead of `array()`
+- Use 4 spaces for indentation
+- Follow PSR-4 autoloading standard
+- All user-facing strings must be translatable with 'nemtly-booking' text domain
+- PHP 7.4+ compatibility required
+
+### Code Formatting Examples
+```php
+// Correct array syntax
+$args = [
+    'post_type' => 'nemtly_event',
+    'posts_per_page' => 10,
+];
+
+// Correct function declaration with commenting
+/**
+ * Checks the dimensions of the provided image
+ *
+ * @since PBOOKING_SINCE
+ *
+ * @param  int $x The number to check
+ *
+ * @return bool True if dimensions match, false if dimensions do not match
+ */
+function nemtly_booking_init() {
+    // Code here
+}
+
+// Correct class declaration
+class Pulse_Booking_Admin {
+    public function __construct() {
+        // Code here
+    }
+}
+
+// Correct translation
+$text = __( 'Event Details', 'nemtly-booking' );
+
+// Correct method declaration with commenting
+/**
+ * Checks the dimensions of the provided image
+ *
+ * @since PBOOKING_SINCE
+ *
+ * @param  int $x The number to check
+ *
+ * @return bool True if dimensions match, false if dimensions do not match
+ */
+public function is_greater_then_ten ( $x ) {
+    // Check Dimensions
+    return $x > 10;
+}
+```
+
+### Documentation Standards
+- Use PHPDoc blocks for classes and functions
+- Short descriptions can be on the same line
+- Inline comments don't require ending punctuation
+- Example:
+```php
+/**
+ * Main plugin class.
+ *
+ * @package Pulse_Booking
+ */
+class Pulse_Booking {
+    /**
+     * Initialize the plugin.
+     */
+    public function __construct() {
+        // Code here
+    }
+}
+```
+
+### WordPress Coding Standards
+- Follow WordPress Coding Standards (WPCS) with our custom overrides
+- Use WordPress native functions and hooks
+- Properly sanitize and escape all output
+- Use nonces for forms
+- Check capabilities before actions
+- Validate and sanitize all input
+
+## Short codes
+
+Check the start of any user message for the following short codes and act appropriately:
+
+- ddc - short for `discuss don't code` so do not make any code changes only discuss the options until given the go ahead to make changes.
+- jdi - short for `just do it` so this is giving approval to go ahead and make the changes that have been discussed.
+
+## Analysis Process
+
+Before responding to any request, follow these steps:
+
+1. Request Analysis
+
+- Determine if task involves plugin core (PHP) or frontend (JS/React)
+- Identify WordPress hooks and filters needed
+- Identify bpm-light hooks and filters needed in parent directories
+- Note compatibility requirements based on the different versions below:
+    - WordPress minimum version 5.6, maximum version latest
+    - PHP minimum version 7.4, maximum version latest
+- Define core functionality and user experience goals
+- Consider WordPress coding standards compliance. phpcs.xml.dist is located in the root directory. Follow the rules defined in this file.
+
+2. Solution Planning
+
+- Break down solution into WordPress-compatible components
+- Identify necessary WordPress API integrations
+- Plan for internationalization (i18n)
+- Evaluate security implications
+
+3. Implementation Strategy
+
+- Choose project appropriate design patterns
+- Consider performance impact on WordPress site
+- Plan for WordPress error handling conventions
+- Ensure WordPress coding standards compliance
+- Verify accessibility requirements
+- Always document dependencies and shared code usage to maintain a clear understanding of package relationships and promote efficient code reuse across the project.
+
+## 🧭 Purpose
+
+To establish consistent coding, collaboration, and documentation standards for WordPress plugin development projects using Cursor AI.
+
+---
+
+## 📋 General Rules
+
+- Always write clear, concise, and descriptive commit messages.
+- Separate feature user flows into individual `.md` files.
+- Maintain a modular and reusable code structure.
+- Use `@wordpress/scripts` ESLint/Prettier configurations.
+- Write type annotations and JSDoc comments where applicable.
+- Keep Pull Requests focused on a single feature or fix.
+
+---
+
+## 🧩 Naming Conventions
+
+- Plugin slug and namespace: lowercase with hyphens (`plugin-name`).
+- PHP classes: PascalCase with prefix (e.g., `PluginName_Admin`).
+- JavaScript components: PascalCase (e.g., `BookingForm`).
+- REST API routes: `/plugin-name/v1/endpoint`.
+- Database tables and meta keys: prefixed with `plugin_name_` or a shortened version of the plugin name (e.g., `plugin_name_bookings`).
+
+---
+
+## 🛠️ Development Practices
+
+- Use WordPress native components (`@wordpress/components`) when possible.
+- Use React hooks for state management.
+- Write reusable and composable React components.
+- Follow WordPress security best practices: sanitize, escape, validate.
+- Use Translations functions for all user-facing strings.
+- Use TailwindCSS utility classes for styling.
+
+---
+
+## 📝 Documentation
+
+- Every major feature must have a corresponding `.md` user flow file.
+- Document API endpoints and shortcode usage.
+- Tag content for reuse: `#documentation`, `#blog`.
+- Include example code snippets where possible.
+
+---
+
+## 🔄 Workflow
+
+- Branch from `develop` for new features.
+- Use Pull Requests and code reviews.
+- Test locally and on staging before merging.
+- Tag releases semantically (v1.0.0).
+
+---
+
+## ⚠️ Common Pitfalls
+
+- Avoid mixing PHP logic and HTML markup.
+- Avoid loading unnecessary scripts/styles on frontend.
+- Avoid inline CSS; prefer TailwindCSS or custom classes.
+
+---
+
+# General WordPress Plugin Development Guide
+
+---
+
+## 📁 Composer and php-scoper
+- We will use composer and [php-scoper](mdc:https:/github.com/humbug/php-scoper)
+
+## ⚙️ Core Principles
+
+- Follow WordPress coding standards.
+- Use Object-Oriented Programming where appropriate.
+- Keep frontend and backend logic separated.
+- Use hooks (actions and filters) extensively for extensibility.
+- Localize all strings for translation.
+
+---
+
+## 🛠 Development Tools & Setup
+
+- Use `@wordpress/scripts` for build & linting.
+- Use TailwindCSS for styling and utility classes.
+- Use React for interactive UI parts.
+- Use WP REST API for AJAX/backend communication.
+- Version control with Git and semantic versioning.
+
+---
+
+## 💡 Request Analysis & Solution Planning
+
+- Identify user problems and map them to features.
+- Plan data flow: user input → validation → storage → output.
+- Define user roles and permissions clearly.
+- Map REST API endpoints for frontend interaction.
+
+---
+
+## 🔧 Implementation Strategy
+
+- Start with core data models and DB structure.
+- Build backend business logic and API endpoints.
+- Develop frontend React components using WP packages.
+- Integrate TailwindCSS progressively.
+- Add admin settings and UI customizations.
+- Write comprehensive unit and integration tests.
+
+---
+
+## 📐 Code Patterns & Readability
+
+- Use meaningful variable and function names.
+- Keep functions small and focused.
+- Write modular, reusable components.
+- Document complex logic with comments and JSDoc.
+- Use consistent indentation and styling.
+
+---
+
+## 🧪 Testing Strategy
+
+- Manual testing on local and staging.
+- Use PHPUnit for backend PHP tests.
+- Use Jest + React Testing Library for React components.
+
+---
+
+## 📝 Documentation & Blog Content
+
+- Write user flow documentation for every feature.
+- Generate short blog posts for marketing and onboarding.
+- Use tagged content to enable content reuse.
+
+---
