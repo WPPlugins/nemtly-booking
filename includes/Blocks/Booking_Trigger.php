@@ -45,6 +45,10 @@ class Booking_Trigger extends Abstract_Block {
             [
                 'ajaxUrl' => admin_url( 'admin-ajax.php' ),
                 'nonce'   => wp_create_nonce( 'nemtly_nonce' ),
+                'legal'   => [
+                    'terms_url'   => esc_url( (string) apply_filters( 'nemtly_booking_terms_url', '' ) ),
+                    'privacy_url' => esc_url( (string) apply_filters( 'nemtly_booking_privacy_url', (string) get_privacy_policy_url() ) ),
+                ],
             ]
         );
 
@@ -72,9 +76,20 @@ class Booking_Trigger extends Abstract_Block {
         // For now assume all events are bookable or check meta
         // $is_bookable = get_post_meta( $post_id, 'nemtly_is_bookable', true );
 
+        /**
+         * Filter the CSS classes applied to the Booking Trigger block wrapper.
+         *
+         * @since PBOOKING_SINCE
+         *
+         * @param string[] $classes    Wrapper CSS classes.
+         * @param array    $attributes Block attributes.
+         * @param int      $post_id    Event post ID.
+         */
+        $classes = apply_filters( 'nemtly_booking_block_booking_trigger_classes', [ 'nemtly-booking-trigger-wrapper' ], $attributes, $post_id );
+
         $wrapper_attributes = get_block_wrapper_attributes(
             [
-                'class' => 'nemtly-booking-trigger-wrapper',
+                'class' => implode( ' ', $classes ),
             ]
         );
 
@@ -84,17 +99,52 @@ class Booking_Trigger extends Abstract_Block {
         wp_enqueue_script( 'nemtly-booking-trigger' );
         wp_enqueue_style( 'nemtly-booking-form-styles', NEMTLY_BOOKING_URL . 'assets/css/booking-form.css', [], NEMTLY_BOOKING_VERSION );
 
+        /**
+         * Filter the resolved render data for the Booking Trigger block.
+         *
+         * @since PBOOKING_SINCE
+         *
+         * @param array $data       {
+         *     @type string $button_text Button label text.
+         *     @type string $button_class CSS classes applied to the button element.
+         * }
+         * @param array $attributes Block attributes.
+         * @param int   $post_id    Event post ID.
+         */
+        $data = apply_filters(
+            'nemtly_booking_block_booking_trigger_data',
+            [
+                'button_text'  => $button_text,
+                'button_class' => 'nemtly-booking-trigger-btn nb-px-6 nb-py-2 nb-bg-blue-600 nb-text-white nb-rounded-lg hover:nb-bg-blue-700 nb-transition-colors',
+            ],
+            $attributes,
+            $post_id
+        );
+
         $data_attributes = sprintf(
             'data-event-id="%s" data-event-title="%s"',
             esc_attr( $post_id ),
             esc_attr( get_the_title( $post_id ) )
         );
 
-        return sprintf(
-            '<div %1$s><button class="nemtly-booking-trigger-btn nb-px-6 nb-py-2 nb-bg-blue-600 nb-text-white nb-rounded-lg hover:nb-bg-blue-700 nb-transition-colors" %2$s>%3$s</button></div>',
+        $output = sprintf(
+            '<div %1$s><button class="%2$s" %3$s>%4$s</button></div>',
             $wrapper_attributes,
+            esc_attr( $data['button_class'] ),
             $data_attributes,
-            esc_html( $button_text )
+            esc_html( $data['button_text'] )
         );
+
+        /**
+         * Filter the final rendered HTML of the Booking Trigger block.
+         *
+         * @since PBOOKING_SINCE
+         *
+         * @param string $output     Rendered block HTML.
+         * @param array  $data       Render data used to build the output.
+         * @param array  $attributes Block attributes.
+         * @param int    $post_id    Event post ID.
+         */
+        return apply_filters( 'nemtly_booking_block_booking_trigger_html', $output, $data, $attributes, $post_id );
     }
 }

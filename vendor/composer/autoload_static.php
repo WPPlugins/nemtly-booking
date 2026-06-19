@@ -4,11 +4,12 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInite71faefffb7b983111c236f1f71b158a
+class ComposerStaticInit41babc15c692407d330f5173a0126b4a
 {
     public static $files = array (
-        '7b11c4dc42b3b3023073cb14e519683c' => __DIR__ . '/..' . '/ralouphie/getallheaders/src/getallheaders.php',
         '6e3fae29631ef280660b3cdad06f25a8' => __DIR__ . '/..' . '/symfony/deprecation-contracts/function.php',
+        'a4a119a56e50fbb293281d9a48007e0e' => __DIR__ . '/..' . '/symfony/polyfill-php80/bootstrap.php',
+        '7b11c4dc42b3b3023073cb14e519683c' => __DIR__ . '/..' . '/ralouphie/getallheaders/src/getallheaders.php',
         '37a3dc5111fe8f707ab4c132ef1dbc62' => __DIR__ . '/..' . '/guzzlehttp/guzzle/src/functions_include.php',
         '1f87db08236948d07391152dccb70f04' => __DIR__ . '/..' . '/google/apiclient-services/autoload.php',
         'decc78cc4436b1292c6c0d151b19445c' => __DIR__ . '/..' . '/phpseclib/phpseclib/phpseclib/bootstrap.php',
@@ -22,6 +23,7 @@ class ComposerStaticInite71faefffb7b983111c236f1f71b158a
         ),
         'S' =>
         array (
+            'Symfony\\Polyfill\\Php80\\' => 23,
             'Stripe\\' => 7,
         ),
         'P' =>
@@ -53,12 +55,20 @@ class ComposerStaticInite71faefffb7b983111c236f1f71b158a
         array (
             'Firebase\\JWT\\' => 13,
         ),
+        'B' =>
+        array (
+            'BitApps\\WPTelemetry\\' => 20,
+        ),
     );
 
     public static $prefixDirsPsr4 = array (
         'phpseclib3\\' =>
         array (
             0 => __DIR__ . '/..' . '/phpseclib/phpseclib/phpseclib',
+        ),
+        'Symfony\\Polyfill\\Php80\\' =>
+        array (
+            0 => __DIR__ . '/..' . '/symfony/polyfill-php80',
         ),
         'Stripe\\' =>
         array (
@@ -121,9 +131,19 @@ class ComposerStaticInite71faefffb7b983111c236f1f71b158a
         array (
             0 => __DIR__ . '/..' . '/firebase/php-jwt/src',
         ),
+        'BitApps\\WPTelemetry\\' =>
+        array (
+            0 => __DIR__ . '/..' . '/bitapps/wp-telemetry/src',
+        ),
     );
 
     public static $classMap = array (
+        'Attribute' => __DIR__ . '/..' . '/symfony/polyfill-php80/Resources/stubs/Attribute.php',
+        'BitApps\\WPTelemetry\\Telemetry\\Feedback\\Feedback' => __DIR__ . '/..' . '/bitapps/wp-telemetry/src/Telemetry/Feedback/Feedback.php',
+        'BitApps\\WPTelemetry\\Telemetry\\Report\\Report' => __DIR__ . '/..' . '/bitapps/wp-telemetry/src/Telemetry/Report/Report.php',
+        'BitApps\\WPTelemetry\\Telemetry\\Report\\ReportInfo' => __DIR__ . '/..' . '/bitapps/wp-telemetry/src/Telemetry/Report/ReportInfo.php',
+        'BitApps\\WPTelemetry\\Telemetry\\Telemetry' => __DIR__ . '/..' . '/bitapps/wp-telemetry/src/Telemetry/Telemetry.php',
+        'BitApps\\WPTelemetry\\Telemetry\\TelemetryConfig' => __DIR__ . '/..' . '/bitapps/wp-telemetry/src/Telemetry/TelemetryConfig.php',
         'Composer\\InstalledVersions' => __DIR__ . '/..' . '/composer/InstalledVersions.php',
         'Firebase\\JWT\\BeforeValidException' => __DIR__ . '/..' . '/firebase/php-jwt/src/BeforeValidException.php',
         'Firebase\\JWT\\CachedKeySet' => __DIR__ . '/..' . '/firebase/php-jwt/src/CachedKeySet.php',
@@ -295,10 +315,13 @@ class ComposerStaticInite71faefffb7b983111c236f1f71b158a
         'GuzzleHttp\\Handler\\CurlFactoryInterface' => __DIR__ . '/..' . '/guzzlehttp/guzzle/src/Handler/CurlFactoryInterface.php',
         'GuzzleHttp\\Handler\\CurlHandler' => __DIR__ . '/..' . '/guzzlehttp/guzzle/src/Handler/CurlHandler.php',
         'GuzzleHttp\\Handler\\CurlMultiHandler' => __DIR__ . '/..' . '/guzzlehttp/guzzle/src/Handler/CurlMultiHandler.php',
+        'GuzzleHttp\\Handler\\CurlShareHandleState' => __DIR__ . '/..' . '/guzzlehttp/guzzle/src/Handler/CurlShareHandleState.php',
+        'GuzzleHttp\\Handler\\CurlVersion' => __DIR__ . '/..' . '/guzzlehttp/guzzle/src/Handler/CurlVersion.php',
         'GuzzleHttp\\Handler\\EasyHandle' => __DIR__ . '/..' . '/guzzlehttp/guzzle/src/Handler/EasyHandle.php',
         'GuzzleHttp\\Handler\\HeaderProcessor' => __DIR__ . '/..' . '/guzzlehttp/guzzle/src/Handler/HeaderProcessor.php',
         'GuzzleHttp\\Handler\\MockHandler' => __DIR__ . '/..' . '/guzzlehttp/guzzle/src/Handler/MockHandler.php',
         'GuzzleHttp\\Handler\\Proxy' => __DIR__ . '/..' . '/guzzlehttp/guzzle/src/Handler/Proxy.php',
+        'GuzzleHttp\\Handler\\ProxyEnvironment' => __DIR__ . '/..' . '/guzzlehttp/guzzle/src/Handler/ProxyEnvironment.php',
         'GuzzleHttp\\Handler\\StreamHandler' => __DIR__ . '/..' . '/guzzlehttp/guzzle/src/Handler/StreamHandler.php',
         'GuzzleHttp\\MessageFormatter' => __DIR__ . '/..' . '/guzzlehttp/guzzle/src/MessageFormatter.php',
         'GuzzleHttp\\MessageFormatterInterface' => __DIR__ . '/..' . '/guzzlehttp/guzzle/src/MessageFormatterInterface.php',
@@ -341,6 +364,7 @@ class ComposerStaticInite71faefffb7b983111c236f1f71b158a
         'GuzzleHttp\\Psr7\\Query' => __DIR__ . '/..' . '/guzzlehttp/psr7/src/Query.php',
         'GuzzleHttp\\Psr7\\Request' => __DIR__ . '/..' . '/guzzlehttp/psr7/src/Request.php',
         'GuzzleHttp\\Psr7\\Response' => __DIR__ . '/..' . '/guzzlehttp/psr7/src/Response.php',
+        'GuzzleHttp\\Psr7\\Rfc3986' => __DIR__ . '/..' . '/guzzlehttp/psr7/src/Rfc3986.php',
         'GuzzleHttp\\Psr7\\Rfc7230' => __DIR__ . '/..' . '/guzzlehttp/psr7/src/Rfc7230.php',
         'GuzzleHttp\\Psr7\\ServerRequest' => __DIR__ . '/..' . '/guzzlehttp/psr7/src/ServerRequest.php',
         'GuzzleHttp\\Psr7\\Stream' => __DIR__ . '/..' . '/guzzlehttp/psr7/src/Stream.php',
@@ -356,6 +380,7 @@ class ComposerStaticInite71faefffb7b983111c236f1f71b158a
         'GuzzleHttp\\RequestOptions' => __DIR__ . '/..' . '/guzzlehttp/guzzle/src/RequestOptions.php',
         'GuzzleHttp\\RetryMiddleware' => __DIR__ . '/..' . '/guzzlehttp/guzzle/src/RetryMiddleware.php',
         'GuzzleHttp\\TransferStats' => __DIR__ . '/..' . '/guzzlehttp/guzzle/src/TransferStats.php',
+        'GuzzleHttp\\TransportSharing' => __DIR__ . '/..' . '/guzzlehttp/guzzle/src/TransportSharing.php',
         'GuzzleHttp\\Utils' => __DIR__ . '/..' . '/guzzlehttp/guzzle/src/Utils.php',
         'Monolog\\Attribute\\AsMonologProcessor' => __DIR__ . '/..' . '/monolog/monolog/src/Monolog/Attribute/AsMonologProcessor.php',
         'Monolog\\DateTimeImmutable' => __DIR__ . '/..' . '/monolog/monolog/src/Monolog/DateTimeImmutable.php',
@@ -494,10 +519,12 @@ class ComposerStaticInite71faefffb7b983111c236f1f71b158a
         'NemtlyBooking\\Core\\Blocks' => __DIR__ . '/../..' . '/includes/Core/Blocks.php',
         'NemtlyBooking\\Core\\Cache_Manager' => __DIR__ . '/../..' . '/includes/Core/Cache_Manager.php',
         'NemtlyBooking\\Core\\Cached_Repository' => __DIR__ . '/../..' . '/includes/Core/Cached_Repository.php',
+        'NemtlyBooking\\Core\\Classic_Template_Loader' => __DIR__ . '/../..' . '/includes/Core/Classic_Template_Loader.php',
         'NemtlyBooking\\Core\\Container' => __DIR__ . '/../..' . '/includes/Core/Container.php',
         'NemtlyBooking\\Core\\Error_Handler' => __DIR__ . '/../..' . '/includes/Core/Error_Handler.php',
         'NemtlyBooking\\Core\\Event_Creator' => __DIR__ . '/../..' . '/includes/Core/Event_Creator.php',
         'NemtlyBooking\\Core\\Event_Manager' => __DIR__ . '/../..' . '/includes/Core/Event_Manager.php',
+        'NemtlyBooking\\Core\\Event_Templates' => __DIR__ . '/../..' . '/includes/Core/Event_Templates.php',
         'NemtlyBooking\\Core\\Module' => __DIR__ . '/../..' . '/includes/Core/Module.php',
         'NemtlyBooking\\Core\\Module_Manager' => __DIR__ . '/../..' . '/includes/Core/Module_Manager.php',
         'NemtlyBooking\\Core\\Pattern_Manager' => __DIR__ . '/../..' . '/includes/Core/Pattern_Manager.php',
@@ -508,7 +535,8 @@ class ComposerStaticInite71faefffb7b983111c236f1f71b158a
         'NemtlyBooking\\Core\\Service_Provider_Manager' => __DIR__ . '/../..' . '/includes/Core/Service_Provider_Manager.php',
         'NemtlyBooking\\Core\\Shortcodes' => __DIR__ . '/../..' . '/includes/Core/Shortcodes.php',
         'NemtlyBooking\\Core\\Status' => __DIR__ . '/../..' . '/includes/Core/Status.php',
-        'NemtlyBooking\\Core\\URL_Rewrite' => __DIR__ . '/../..' . '/includes/Core/URL_Rewrite.php',
+        'NemtlyBooking\\Core\\Telemetry_Manager' => __DIR__ . '/../..' . '/includes/Core/Telemetry_Manager.php',
+        'NemtlyBooking\\Core\\Template' => __DIR__ . '/../..' . '/includes/Core/Template.php',
         'NemtlyBooking\\Exceptions\\Nemtly_Booking_Exception' => __DIR__ . '/../..' . '/includes/Exceptions/Nemtly_Booking_Exception.php',
         'NemtlyBooking\\Exceptions\\Repository_Exception' => __DIR__ . '/../..' . '/includes/Exceptions/Repository_Exception.php',
         'NemtlyBooking\\Exceptions\\Service_Exception' => __DIR__ . '/../..' . '/includes/Exceptions/Service_Exception.php',
@@ -555,9 +583,11 @@ class ComposerStaticInite71faefffb7b983111c236f1f71b158a
         'NemtlyBooking\\Services\\Recurrence_Calculator' => __DIR__ . '/../..' . '/includes/Services/Recurrence_Calculator.php',
         'NemtlyBooking\\Services\\Recurrence_Rule' => __DIR__ . '/../..' . '/includes/Services/Recurrence_Rule.php',
         'NemtlyBooking\\Services\\Settings_Service' => __DIR__ . '/../..' . '/includes/Services/Settings_Service.php',
+        'NemtlyBooking\\Services\\Setup_Service' => __DIR__ . '/../..' . '/includes/Services/Setup_Service.php',
         'NemtlyBooking\\Services\\Slot_Service' => __DIR__ . '/../..' . '/includes/Services/Slot_Service.php',
         'NemtlyBooking\\Services\\Token_Service' => __DIR__ . '/../..' . '/includes/Services/Token_Service.php',
         'NemtlyBooking\\Shortcodes\\Dashboard_Shortcode' => __DIR__ . '/../..' . '/includes/Shortcodes/Dashboard_Shortcode.php',
+        'NemtlyBooking\\Shortcodes\\Single_Event_Shortcode' => __DIR__ . '/../..' . '/includes/Shortcodes/Single_Event_Shortcode.php',
         'NemtlyBooking\\Subscribers\\Booking_Event_Subscriber' => __DIR__ . '/../..' . '/includes/Subscribers/Booking_Event_Subscriber.php',
         'NemtlyBooking\\Subscribers\\Booking_Payment_Subscriber' => __DIR__ . '/../..' . '/includes/Subscribers/Booking_Payment_Subscriber.php',
         'NemtlyBooking\\Subscribers\\Event_Event_Subscriber' => __DIR__ . '/../..' . '/includes/Subscribers/Event_Event_Subscriber.php',
@@ -572,6 +602,7 @@ class ComposerStaticInite71faefffb7b983111c236f1f71b158a
         'ParagonIE\\ConstantTime\\Encoding' => __DIR__ . '/..' . '/paragonie/constant_time_encoding/src/Encoding.php',
         'ParagonIE\\ConstantTime\\Hex' => __DIR__ . '/..' . '/paragonie/constant_time_encoding/src/Hex.php',
         'ParagonIE\\ConstantTime\\RFC4648' => __DIR__ . '/..' . '/paragonie/constant_time_encoding/src/RFC4648.php',
+        'PhpToken' => __DIR__ . '/..' . '/symfony/polyfill-php80/Resources/stubs/PhpToken.php',
         'Psr\\Cache\\CacheException' => __DIR__ . '/..' . '/psr/cache/src/CacheException.php',
         'Psr\\Cache\\CacheItemInterface' => __DIR__ . '/..' . '/psr/cache/src/CacheItemInterface.php',
         'Psr\\Cache\\CacheItemPoolInterface' => __DIR__ . '/..' . '/psr/cache/src/CacheItemPoolInterface.php',
@@ -604,6 +635,7 @@ class ComposerStaticInite71faefffb7b983111c236f1f71b158a
         'Psr\\Log\\Test\\DummyTest' => __DIR__ . '/..' . '/psr/log/Psr/Log/Test/DummyTest.php',
         'Psr\\Log\\Test\\LoggerInterfaceTest' => __DIR__ . '/..' . '/psr/log/Psr/Log/Test/LoggerInterfaceTest.php',
         'Psr\\Log\\Test\\TestLogger' => __DIR__ . '/..' . '/psr/log/Psr/Log/Test/TestLogger.php',
+        'Stringable' => __DIR__ . '/..' . '/symfony/polyfill-php80/Resources/stubs/Stringable.php',
         'Stripe\\Account' => __DIR__ . '/..' . '/stripe/stripe-php/lib/Account.php',
         'Stripe\\AccountLink' => __DIR__ . '/..' . '/stripe/stripe-php/lib/AccountLink.php',
         'Stripe\\AccountSession' => __DIR__ . '/..' . '/stripe/stripe-php/lib/AccountSession.php',
@@ -939,6 +971,10 @@ class ComposerStaticInite71faefffb7b983111c236f1f71b158a
         'Stripe\\Webhook' => __DIR__ . '/..' . '/stripe/stripe-php/lib/Webhook.php',
         'Stripe\\WebhookEndpoint' => __DIR__ . '/..' . '/stripe/stripe-php/lib/WebhookEndpoint.php',
         'Stripe\\WebhookSignature' => __DIR__ . '/..' . '/stripe/stripe-php/lib/WebhookSignature.php',
+        'Symfony\\Polyfill\\Php80\\Php80' => __DIR__ . '/..' . '/symfony/polyfill-php80/Php80.php',
+        'Symfony\\Polyfill\\Php80\\PhpToken' => __DIR__ . '/..' . '/symfony/polyfill-php80/PhpToken.php',
+        'UnhandledMatchError' => __DIR__ . '/..' . '/symfony/polyfill-php80/Resources/stubs/UnhandledMatchError.php',
+        'ValueError' => __DIR__ . '/..' . '/symfony/polyfill-php80/Resources/stubs/ValueError.php',
         'phpseclib3\\Common\\Functions\\Strings' => __DIR__ . '/..' . '/phpseclib/phpseclib/phpseclib/Common/Functions/Strings.php',
         'phpseclib3\\Crypt\\AES' => __DIR__ . '/..' . '/phpseclib/phpseclib/phpseclib/Crypt/AES.php',
         'phpseclib3\\Crypt\\Blowfish' => __DIR__ . '/..' . '/phpseclib/phpseclib/phpseclib/Crypt/Blowfish.php',
@@ -1280,9 +1316,9 @@ class ComposerStaticInite71faefffb7b983111c236f1f71b158a
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInite71faefffb7b983111c236f1f71b158a::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInite71faefffb7b983111c236f1f71b158a::$prefixDirsPsr4;
-            $loader->classMap = ComposerStaticInite71faefffb7b983111c236f1f71b158a::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInit41babc15c692407d330f5173a0126b4a::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInit41babc15c692407d330f5173a0126b4a::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInit41babc15c692407d330f5173a0126b4a::$classMap;
 
         }, null, ClassLoader::class);
     }

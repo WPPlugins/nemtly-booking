@@ -1,8 +1,6 @@
-/* ==========================================================================
-   Booking Form Styles
-   ========================================================================== */
+/* DESCRIPTION: Self-contained styles for the frontend booking widget (entry hero,
+   DESCRIPTION: 4-step wizard, sticky summary, confirmation + e-voucher). Host-theme palette first. */
 
-/* Import TailwindCSS directives */
 *, ::before, ::after {
   --tw-border-spacing-x: 0;
   --tw-border-spacing-y: 0;
@@ -56,6 +54,7 @@
   --tw-contain-paint:  ;
   --tw-contain-style:  ;
 }
+
 ::backdrop {
   --tw-border-spacing-x: 0;
   --tw-border-spacing-y: 0;
@@ -109,23 +108,28 @@
   --tw-contain-paint:  ;
   --tw-contain-style:  ;
 }
+
 /* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */
+
 /*
 1. Prevent padding and border from affecting element width. (https://github.com/mozdevs/cssremedy/issues/4)
 2. Allow adding a border to an element by just adding a border-width. (https://github.com/tailwindcss/tailwindcss/pull/116)
 */
+
 *,
 ::before,
 ::after {
   box-sizing: border-box; /* 1 */
   border-width: 0; /* 2 */
   border-style: solid; /* 2 */
-  border-color: #E5E7EB; /* 2 */
+  border-color: #e5e7eb; /* 2 */
 }
+
 ::before,
 ::after {
   --tw-content: '';
 }
+
 /*
 1. Use a consistent sensible line-height in all browsers.
 2. Prevent adjustments of font size after orientation changes in iOS.
@@ -135,6 +139,7 @@
 6. Use the user's configured `sans` font-variation-settings by default.
 7. Disable tap highlights on iOS
 */
+
 html,
 :host {
   line-height: 1.5; /* 1 */
@@ -147,34 +152,42 @@ html,
   font-variation-settings: normal; /* 6 */
   -webkit-tap-highlight-color: transparent; /* 7 */
 }
+
 /*
 1. Remove the margin in all browsers.
 2. Inherit line-height from `html` so users can set them as a class directly on the `html` element.
 */
+
 body {
   margin: 0; /* 1 */
   line-height: inherit; /* 2 */
 }
+
 /*
 1. Add the correct height in Firefox.
 2. Correct the inheritance of border color in Firefox. (https://bugzilla.mozilla.org/show_bug.cgi?id=190655)
 3. Ensure horizontal rules are visible by default.
 */
+
 hr {
   height: 0; /* 1 */
   color: inherit; /* 2 */
   border-top-width: 1px; /* 3 */
 }
+
 /*
 Add the correct text decoration in Chrome, Edge, and Safari.
 */
+
 abbr:where([title]) {
   -webkit-text-decoration: underline dotted;
           text-decoration: underline dotted;
 }
+
 /*
 Remove the default font size and weight for headings.
 */
+
 h1,
 h2,
 h3,
@@ -184,26 +197,32 @@ h6 {
   font-size: inherit;
   font-weight: inherit;
 }
+
 /*
 Reset links to optimize for opt-in styling instead of opt-out.
 */
+
 a {
   color: inherit;
   text-decoration: inherit;
 }
+
 /*
 Add the correct font weight in Edge and Safari.
 */
+
 b,
 strong {
   font-weight: bolder;
 }
+
 /*
 1. Use the user's configured `mono` font-family by default.
 2. Use the user's configured `mono` font-feature-settings by default.
 3. Use the user's configured `mono` font-variation-settings by default.
 4. Correct the odd `em` font sizing in all browsers.
 */
+
 code,
 kbd,
 samp,
@@ -213,15 +232,19 @@ pre {
   font-variation-settings: normal; /* 3 */
   font-size: 1em; /* 4 */
 }
+
 /*
 Add the correct font size in all browsers.
 */
+
 small {
   font-size: 80%;
 }
+
 /*
 Prevent `sub` and `sup` elements from affecting the line height in all browsers.
 */
+
 sub,
 sup {
   font-size: 75%;
@@ -229,27 +252,33 @@ sup {
   position: relative;
   vertical-align: baseline;
 }
+
 sub {
   bottom: -0.25em;
 }
+
 sup {
   top: -0.5em;
 }
+
 /*
 1. Remove text indentation from table contents in Chrome and Safari. (https://bugs.chromium.org/p/chromium/issues/detail?id=999088, https://bugs.webkit.org/show_bug.cgi?id=201297)
 2. Correct table border color inheritance in all Chrome and Safari. (https://bugs.chromium.org/p/chromium/issues/detail?id=935729, https://bugs.webkit.org/show_bug.cgi?id=195016)
 3. Remove gaps between table borders by default.
 */
+
 table {
   text-indent: 0; /* 1 */
   border-color: inherit; /* 2 */
   border-collapse: collapse; /* 3 */
 }
+
 /*
 1. Change the font styles in all browsers.
 2. Remove the margin in Firefox and Safari.
 3. Remove default padding in all browsers.
 */
+
 button,
 input,
 optgroup,
@@ -266,17 +295,21 @@ textarea {
   margin: 0; /* 2 */
   padding: 0; /* 3 */
 }
+
 /*
 Remove the inheritance of text transform in Edge and Firefox.
 */
+
 button,
 select {
   text-transform: none;
 }
+
 /*
 1. Correct the inability to style clickable types in iOS and Safari.
 2. Remove default button styles.
 */
+
 button,
 input:where([type='button']),
 input:where([type='reset']),
@@ -285,62 +318,80 @@ input:where([type='submit']) {
   background-color: transparent; /* 2 */
   background-image: none; /* 2 */
 }
+
 /*
 Use the modern Firefox focus style for all focusable elements.
 */
+
 :-moz-focusring {
   outline: auto;
 }
+
 /*
 Remove the additional `:invalid` styles in Firefox. (https://github.com/mozilla/gecko-dev/blob/2f9eacd9d3d995c937b4251a5557d95d494c9be1/layout/style/res/forms.css#L728-L737)
 */
+
 :-moz-ui-invalid {
   box-shadow: none;
 }
+
 /*
 Add the correct vertical alignment in Chrome and Firefox.
 */
+
 progress {
   vertical-align: baseline;
 }
+
 /*
 Correct the cursor style of increment and decrement buttons in Safari.
 */
+
 ::-webkit-inner-spin-button,
 ::-webkit-outer-spin-button {
   height: auto;
 }
+
 /*
 1. Correct the odd appearance in Chrome and Safari.
 2. Correct the outline style in Safari.
 */
+
 [type='search'] {
   -webkit-appearance: textfield; /* 1 */
   outline-offset: -2px; /* 2 */
 }
+
 /*
 Remove the inner padding in Chrome and Safari on macOS.
 */
+
 ::-webkit-search-decoration {
   -webkit-appearance: none;
 }
+
 /*
 1. Correct the inability to style clickable types in iOS and Safari.
 2. Change font properties to `inherit` in Safari.
 */
+
 ::-webkit-file-upload-button {
   -webkit-appearance: button; /* 1 */
   font: inherit; /* 2 */
 }
+
 /*
 Add the correct display in Chrome and Safari.
 */
+
 summary {
   display: list-item;
 }
+
 /*
 Removes the default spacing and border for appropriate elements.
 */
+
 blockquote,
 dl,
 dd,
@@ -356,13 +407,16 @@ p,
 pre {
   margin: 0;
 }
+
 fieldset {
   margin: 0;
   padding: 0;
 }
+
 legend {
   padding: 0;
 }
+
 ol,
 ul,
 menu {
@@ -370,49 +424,62 @@ menu {
   margin: 0;
   padding: 0;
 }
+
 /*
 Reset default styling for dialogs.
 */
+
 dialog {
   padding: 0;
 }
+
 /*
 Prevent resizing textareas horizontally by default.
 */
+
 textarea {
   resize: vertical;
 }
+
 /*
 1. Reset the default placeholder opacity in Firefox. (https://github.com/tailwindlabs/tailwindcss/issues/3300)
 2. Set the default placeholder color to the user's configured gray 400 color.
 */
+
 input::-moz-placeholder, textarea::-moz-placeholder {
   opacity: 1; /* 1 */
-  color: #9CA3AF; /* 2 */
+  color: #9ca3af; /* 2 */
 }
+
 input::placeholder,
 textarea::placeholder {
   opacity: 1; /* 1 */
-  color: #9CA3AF; /* 2 */
+  color: #9ca3af; /* 2 */
 }
+
 /*
 Set the default cursor for buttons.
 */
+
 button,
 [role="button"] {
   cursor: pointer;
 }
+
 /*
 Make sure disabled buttons don't get the pointer cursor.
 */
+
 :disabled {
   cursor: default;
 }
+
 /*
 1. Make replaced elements `display: block` by default. (https://github.com/mozdevs/cssremedy/issues/14)
 2. Add `vertical-align: middle` to align replaced elements more sensibly by default. (https://github.com/jensimmons/cssremedy/issues/14#issuecomment-634934210)
    This can trigger a poorly considered lint error in some tools but is included by design.
 */
+
 img,
 svg,
 video,
@@ -424,24 +491,29 @@ object {
   display: block; /* 1 */
   vertical-align: middle; /* 2 */
 }
+
 /*
 Constrain images and videos to the parent width and preserve their intrinsic aspect ratio. (https://github.com/mozdevs/cssremedy/issues/14)
 */
+
 img,
 video {
   max-width: 100%;
   height: auto;
 }
+
 /* Make elements with the HTML hidden attribute stay hidden by default */
+
 [hidden]:where(:not([hidden="until-found"])) {
   display: none;
 }
+
 [type='text'],input:where(:not([type])),[type='email'],[type='url'],[type='password'],[type='number'],[type='date'],[type='datetime-local'],[type='month'],[type='search'],[type='tel'],[type='time'],[type='week'],[multiple],textarea,select {
   -webkit-appearance: none;
      -moz-appearance: none;
           appearance: none;
   background-color: #fff;
-  border-color: #6B7280;
+  border-color: #6b7280;
   border-width: 1px;
   border-radius: 0px;
   padding-top: 0.5rem;
@@ -452,42 +524,50 @@ video {
   line-height: 1.5rem;
   --tw-shadow: 0 0 #0000;
 }
+
 [type='text']:focus, input:where(:not([type])):focus, [type='email']:focus, [type='url']:focus, [type='password']:focus, [type='number']:focus, [type='date']:focus, [type='datetime-local']:focus, [type='month']:focus, [type='search']:focus, [type='tel']:focus, [type='time']:focus, [type='week']:focus, [multiple]:focus, textarea:focus, select:focus {
   outline: 2px solid transparent;
   outline-offset: 2px;
   --tw-ring-inset: var(--tw-empty,/*!*/ /*!*/);
   --tw-ring-offset-width: 0px;
   --tw-ring-offset-color: #fff;
-  --tw-ring-color: #2563EB;
+  --tw-ring-color: #2563eb;
   --tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);
   --tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color);
   box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
-  border-color: #2563EB;
+  border-color: #2563eb;
 }
+
 input::-moz-placeholder, textarea::-moz-placeholder {
-  color: #6B7280;
+  color: #6b7280;
   opacity: 1;
 }
+
 input::placeholder,textarea::placeholder {
-  color: #6B7280;
+  color: #6b7280;
   opacity: 1;
 }
+
 ::-webkit-datetime-edit-fields-wrapper {
   padding: 0;
 }
+
 ::-webkit-date-and-time-value {
   min-height: 1.5em;
   text-align: inherit;
 }
+
 ::-webkit-datetime-edit {
   display: inline-flex;
 }
+
 ::-webkit-datetime-edit,::-webkit-datetime-edit-year-field,::-webkit-datetime-edit-month-field,::-webkit-datetime-edit-day-field,::-webkit-datetime-edit-hour-field,::-webkit-datetime-edit-minute-field,::-webkit-datetime-edit-second-field,::-webkit-datetime-edit-millisecond-field,::-webkit-datetime-edit-meridiem-field {
   padding-top: 0;
   padding-bottom: 0;
 }
+
 select {
-  background-image: url("data:image/svg+xml,%3csvg xmlns=%27http://www.w3.org/2000/svg%27 fill=%27none%27 viewBox=%270 0 20 20%27%3e%3cpath stroke=%27%236B7280%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27 stroke-width=%271.5%27 d=%27M6 8l4 4 4-4%27/%3e%3c/svg%3e");
+  background-image: url("data:image/svg+xml,%3csvg xmlns=%27http://www.w3.org/2000/svg%27 fill=%27none%27 viewBox=%270 0 20 20%27%3e%3cpath stroke=%27%236b7280%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27 stroke-width=%271.5%27 d=%27M6 8l4 4 4-4%27/%3e%3c/svg%3e");
   background-position: left 0.5rem center;
   background-repeat: no-repeat;
   background-size: 1.5em 1.5em;
@@ -495,6 +575,7 @@ select {
   -webkit-print-color-adjust: exact;
           print-color-adjust: exact;
 }
+
 [multiple],[size]:where(select:not([size="1"])) {
   background-image: initial;
   background-position: initial;
@@ -504,6 +585,7 @@ select {
   -webkit-print-color-adjust: unset;
           print-color-adjust: unset;
 }
+
 [type='checkbox'],[type='radio'] {
   -webkit-appearance: none;
      -moz-appearance: none;
@@ -520,29 +602,33 @@ select {
   flex-shrink: 0;
   height: 1rem;
   width: 1rem;
-  color: #2563EB;
+  color: #2563eb;
   background-color: #fff;
-  border-color: #6B7280;
+  border-color: #6b7280;
   border-width: 1px;
   --tw-shadow: 0 0 #0000;
 }
+
 [type='checkbox'] {
   border-radius: 0px;
 }
+
 [type='radio'] {
   border-radius: 100%;
 }
+
 [type='checkbox']:focus,[type='radio']:focus {
   outline: 2px solid transparent;
   outline-offset: 2px;
   --tw-ring-inset: var(--tw-empty,/*!*/ /*!*/);
   --tw-ring-offset-width: 2px;
   --tw-ring-offset-color: #fff;
-  --tw-ring-color: #2563EB;
+  --tw-ring-color: #2563eb;
   --tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);
   --tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);
   box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
 }
+
 [type='checkbox']:checked,[type='radio']:checked {
   border-color: transparent;
   background-color: currentColor;
@@ -550,30 +636,38 @@ select {
   background-position: center;
   background-repeat: no-repeat;
 }
+
 [type='checkbox']:checked {
   background-image: url("data:image/svg+xml,%3csvg viewBox=%270 0 16 16%27 fill=%27white%27 xmlns=%27http://www.w3.org/2000/svg%27%3e%3cpath d=%27M12.207 4.793a1 1 0 010 1.414l-5 5a1 1 0 01-1.414 0l-2-2a1 1 0 011.414-1.414L6.5 9.086l4.293-4.293a1 1 0 011.414 0z%27/%3e%3c/svg%3e");
 }
+
 @media (forced-colors: active)  {
+
   [type='checkbox']:checked {
     -webkit-appearance: auto;
        -moz-appearance: auto;
             appearance: auto;
   }
 }
+
 [type='radio']:checked {
   background-image: url("data:image/svg+xml,%3csvg viewBox=%270 0 16 16%27 fill=%27white%27 xmlns=%27http://www.w3.org/2000/svg%27%3e%3ccircle cx=%278%27 cy=%278%27 r=%273%27/%3e%3c/svg%3e");
 }
+
 @media (forced-colors: active)  {
+
   [type='radio']:checked {
     -webkit-appearance: auto;
        -moz-appearance: auto;
             appearance: auto;
   }
 }
+
 [type='checkbox']:checked:hover,[type='checkbox']:checked:focus,[type='radio']:checked:hover,[type='radio']:checked:focus {
   border-color: transparent;
   background-color: currentColor;
 }
+
 [type='checkbox']:indeterminate {
   background-image: url("data:image/svg+xml,%3csvg xmlns=%27http://www.w3.org/2000/svg%27 fill=%27none%27 viewBox=%270 0 16 16%27%3e%3cpath stroke=%27white%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27 stroke-width=%272%27 d=%27M4 8h8%27/%3e%3c/svg%3e");
   border-color: transparent;
@@ -582,17 +676,21 @@ select {
   background-position: center;
   background-repeat: no-repeat;
 }
+
 @media (forced-colors: active)  {
+
   [type='checkbox']:indeterminate {
     -webkit-appearance: auto;
        -moz-appearance: auto;
             appearance: auto;
   }
 }
+
 [type='checkbox']:indeterminate:hover,[type='checkbox']:indeterminate:focus {
   border-color: transparent;
   background-color: currentColor;
 }
+
 [type='file'] {
   background: unset;
   border-color: inherit;
@@ -602,6 +700,7 @@ select {
   font-size: unset;
   line-height: inherit;
 }
+
 [type='file']:focus {
   outline: 1px solid ButtonText;
   outline: 1px auto -webkit-focus-ring-color;
@@ -610,26 +709,31 @@ select {
   width: 100%;
 }
 @media (min-width: 640px) {
+
   .nb-container {
     max-width: 640px;
   }
 }
 @media (min-width: 768px) {
+
   .nb-container {
     max-width: 768px;
   }
 }
 @media (min-width: 1024px) {
+
   .nb-container {
     max-width: 1024px;
   }
 }
 @media (min-width: 1280px) {
+
   .nb-container {
     max-width: 1280px;
   }
 }
 @media (min-width: 1536px) {
+
   .nb-container {
     max-width: 1536px;
   }
@@ -1250,6 +1354,1109 @@ select {
 .nb-prose-sm :where(.nb-prose-sm > :last-child):not(:where([class~="nb-not-prose"],[class~="nb-not-prose"] *)) {
   margin-bottom: 0;
 }
+.nb-app {
+
+		/* Brand accent: host accent → host primary → our token. */
+		--nb-accent: var(--wp--preset--color--accent, var(--wp--preset--color--primary, #252525));
+		--nb-accent-hover: color-mix(in srgb, var(--nb-accent) 86%, #000);
+		--nb-accent-strong: color-mix(in srgb, var(--nb-accent) 70%, #000);
+		--nb-on-accent: #fff;
+
+		/* Surface + ink: host base/contrast → our tokens. */
+		--nb-surface: var(--wp--preset--color--base, #FFFFFF);
+		--nb-ink: var(--wp--preset--color--contrast, #0F0F10);
+
+		/* Soft accent tints derived against the surface so they read on any base. */
+		--nb-accent-soft: color-mix(in srgb, var(--nb-accent) 12%, var(--nb-surface));
+		--nb-accent-tint: color-mix(in srgb, var(--nb-accent) 6%, var(--nb-surface));
+
+		/* Neutral scale derived from the ink/surface pair. */
+		--nb-surface-muted: color-mix(in srgb, var(--nb-ink) 4%, var(--nb-surface));
+		--nb-surface-sunken: color-mix(in srgb, var(--nb-ink) 6%, var(--nb-surface));
+		--nb-text: var(--nb-ink);
+		--nb-text-secondary: color-mix(in srgb, var(--nb-ink) 62%, var(--nb-surface));
+		--nb-text-tertiary: color-mix(in srgb, var(--nb-ink) 42%, var(--nb-surface));
+		--nb-border-subtle: color-mix(in srgb, var(--nb-ink) 9%, var(--nb-surface));
+		--nb-border-default: color-mix(in srgb, var(--nb-ink) 16%, var(--nb-surface));
+		--nb-border-strong: color-mix(in srgb, var(--nb-ink) 26%, var(--nb-surface));
+
+		--nb-focus-ring: 0 0 0 3px color-mix(in srgb, var(--nb-accent) 35%, transparent);
+
+		/* Per-event corner radius (set inline by BookingForm from event.styling.radius).
+		   Unset by default so controls keep their existing radius — each declaration
+		   below falls back to its current value via var(--nb-radius, <existing>). */
+
+		/* Semantic (fixed — meaning shouldn't drift with the host palette). */
+		--nb-danger: #B3261E;
+		--nb-danger-text: #7F1B15;
+
+		box-sizing: border-box;
+		width: 100%;
+		max-width: 56.25rem; /* 900px */
+		margin-inline: auto;
+		font: inherit;
+		color: var(--nb-text);
+
+		/* Responsive to the widget's own width, not the viewport — so the
+		   layout adapts inside narrow columns, sidebars, and modals too. */
+		container-type: inline-size;
+	}
+.nb-app *,
+	.nb-app *::before,
+	.nb-app *::after {
+		box-sizing: border-box;
+	}
+/* ── Widget header (slim, in-flow — not a site-wide bar) ── */
+.nb-app__bar {
+		display: flex;
+		align-items: center;
+		justify-content: flex-end;
+		margin-bottom: 1rem;
+	}
+/* Event hero styles live in src/css/event-hero.css (shared with admin preview).
+	   Imported via booking-form.js. The .nb-app scope above provides the base
+	   palette vars; the hero partial re-declares identical fallbacks so it also
+	   renders standalone in the admin editor. */
+/* ── Booking shell (main card + sticky summary) ─────────── */
+.nb-booking-shell {
+		display: flex;
+		gap: 1.5rem;
+		align-items: flex-start;
+	}
+.nb-booking-main {
+		flex: 1;
+		min-width: 0;
+	}
+.nb-booking-sidebar {
+		width: 17.5rem; /* 280px */
+		flex-shrink: 0;
+		position: sticky;
+		top: 1.5rem;
+	}
+/* ── Form card ──────────────────────────────────────────── */
+.nb-form-card {
+		background: var(--nb-surface);
+		border: 1px solid var(--nb-border-subtle);
+		border-radius: 1rem;
+		box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 0 0 1px rgba(0, 0, 0, 0.04);
+		overflow: hidden;
+	}
+.nb-form-card__head {
+		padding: 1.5rem 1.5rem 1.25rem;
+	}
+.nb-form-card__title {
+		font-size: 1.125rem;
+		font-weight: 700;
+		color: var(--nb-text);
+		letter-spacing: -0.015em;
+	}
+.nb-form-card__body {
+		padding: 0 1.5rem 1.5rem;
+	}
+.nb-form-card__foot {
+		padding: 1rem 1.5rem;
+		border-top: 1px solid var(--nb-border-subtle);
+		background: var(--nb-surface-muted);
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+	}
+.nb-form-card__foot--center {
+		justify-content: center;
+	}
+/* ── Step indicator ─────────────────────────────────────── */
+.nb-steps {
+		display: flex;
+		align-items: center;
+		margin-bottom: 1.25rem;
+	}
+.nb-steps__item {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		flex: 1;
+	}
+.nb-steps__item:last-child {
+		flex: none;
+	}
+.nb-steps__circle {
+		width: 1.75rem;
+		height: 1.75rem;
+		border-radius: 9999px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		font-size: 0.6875rem;
+		font-weight: 700;
+		flex-shrink: 0;
+		border: 2px solid var(--nb-border-default);
+		background: var(--nb-surface);
+		color: var(--nb-text-tertiary);
+		transition: all 250ms cubic-bezier(0.2, 0, 0, 1);
+	}
+.nb-steps__circle--done {
+		background: var(--nb-accent);
+		border-color: var(--nb-accent);
+		color: var(--nb-on-accent);
+	}
+.nb-steps__circle--active {
+		background: var(--nb-accent);
+		border-color: var(--nb-accent);
+		color: var(--nb-on-accent);
+		/* Halo ring marks the current step so it reads as "you are here"
+		   rather than blending in with the completed steps. */
+		box-shadow: 0 0 0 3px color-mix(in srgb, var(--nb-accent) 30%, transparent);
+	}
+.nb-steps__label {
+		font-size: 0.6875rem;
+		font-weight: 500;
+		color: var(--nb-text-tertiary);
+		white-space: nowrap;
+		transition: color 200ms;
+	}
+.nb-steps__label--active {
+		color: var(--nb-text);
+		font-weight: 700;
+	}
+.nb-steps__label--done {
+		color: var(--nb-text-secondary);
+	}
+/* On narrow widgets, keep only the current step's label so the row of
+	   circles stays compact and the active step remains unmistakable. */
+@container (max-width: 26rem) {
+
+		.nb-steps__label {
+			display: none;
+		}
+
+		.nb-steps__label--active {
+			display: inline;
+		}
+	}
+.nb-steps__line {
+		flex: 1;
+		height: 1.5px;
+		background: var(--nb-border-default);
+		margin: 0 0.5rem;
+		min-width: 0.75rem;
+		transition: background 250ms;
+	}
+.nb-steps__line--done {
+		background: color-mix(in srgb, var(--nb-accent) 55%, var(--nb-surface));
+	}
+/* ── Step panel transition ──────────────────────────────── */
+.nb-step-panel {
+		opacity: 1;
+		transform: translateX(0);
+		transition:
+			opacity 250ms cubic-bezier(0.2, 0, 0, 1),
+			transform 250ms cubic-bezier(0.2, 0, 0, 1);
+	}
+.nb-step-panel--exit {
+		opacity: 0;
+		transform: translateX(1rem);
+	}
+/* ── Calendar + slots layout (Step 1) ───────────────────── */
+.nb-cal-wrap {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 1.5rem;
+		align-items: start;
+	}
+.nb-section-title {
+		font-size: 0.75rem;
+		font-weight: 700;
+		text-transform: uppercase;
+		letter-spacing: 0.07em;
+		color: var(--nb-text-tertiary);
+		margin-bottom: 0.75rem;
+	}
+/* ── Date picker (restyle of nb-date-picker BEM) ────────── */
+.nb-date-picker__nav {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		margin-bottom: 0.75rem;
+	}
+.nb-date-picker__nav-btn {
+		width: 1.875rem;
+		height: 1.875rem;
+		border: 1px solid var(--nb-border-default);
+		background: var(--nb-surface);
+		border-radius: var(--nb-radius, 0.5rem);
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		cursor: pointer;
+		color: var(--nb-text-secondary);
+		transition: all 150ms;
+	}
+.nb-date-picker__nav-btn:hover:not(:disabled) {
+		background: var(--nb-surface-muted);
+		border-color: var(--nb-border-strong);
+	}
+.nb-date-picker__nav-btn:disabled {
+		opacity: 0.4;
+		cursor: not-allowed;
+	}
+.nb-date-picker__title {
+		font-size: 0.875rem;
+		font-weight: 600;
+		color: var(--nb-text);
+	}
+.nb-date-picker__header {
+		display: grid;
+		grid-template-columns: repeat(7, 1fr);
+		gap: 2px;
+	}
+.nb-date-picker__day-label {
+		text-align: center;
+		font-size: 0.5625rem;
+		font-weight: 700;
+		text-transform: uppercase;
+		letter-spacing: 0.07em;
+		color: var(--nb-text-tertiary);
+		padding-bottom: 0.5rem;
+	}
+.nb-date-picker__grid {
+		display: grid;
+		grid-template-columns: repeat(7, 1fr);
+		gap: 2px;
+		position: relative;
+	}
+.nb-date-picker__grid--loading {
+		opacity: 0.5;
+		pointer-events: none;
+	}
+.nb-date-picker__cell {
+		position: relative;
+		aspect-ratio: 1;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		border: none;
+		background: transparent;
+		border-radius: 0.375rem;
+		font: inherit;
+		font-size: 0.8125rem;
+		font-weight: 400;
+		color: var(--nb-text-tertiary);
+		cursor: pointer;
+		transition: all 150ms;
+		-webkit-user-select: none;
+		   -moz-user-select: none;
+		        user-select: none;
+	}
+.nb-date-picker__cell--outside {
+		visibility: hidden;
+		pointer-events: none;
+	}
+.nb-date-picker__cell--available {
+		color: var(--nb-text);
+		font-weight: 500;
+	}
+.nb-date-picker__cell--available:hover {
+		background: var(--nb-accent-soft);
+		color: var(--nb-accent-strong);
+	}
+.nb-date-picker__cell--today {
+		color: var(--nb-accent);
+		font-weight: 700;
+	}
+.nb-date-picker__cell--selected,
+	.nb-date-picker__cell--selected.nb-date-picker__cell--today,
+	.nb-date-picker__cell--selected:hover {
+		background: var(--nb-accent);
+		color: var(--nb-on-accent);
+		font-weight: 700;
+	}
+.nb-date-picker__cell--disabled {
+		color: var(--nb-text-tertiary);
+		opacity: 0.35;
+		cursor: not-allowed;
+	}
+.nb-date-picker__cell:focus-visible {
+		outline: none;
+		box-shadow: var(--nb-focus-ring);
+	}
+/* Availability is conveyed by weight/colour, not a dot. */
+.nb-date-picker__dot {
+		display: none;
+	}
+.nb-date-picker__spinner {
+		position: absolute;
+		inset: 0;
+		margin: auto;
+		width: 1.25rem;
+		height: 1.25rem;
+		border: 2px solid var(--nb-border-default);
+		border-top-color: var(--nb-accent);
+		border-radius: 50%;
+		animation: nb-spin 0.65s linear infinite;
+	}
+/* ── Slot picker (restyle of nb-slot-picker BEM) ────────── */
+.nb-slot-tz {
+		font-size: 0.75rem;
+		color: var(--nb-text-tertiary);
+		margin-bottom: 0.75rem;
+	}
+.nb-slot-picker__grid {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: 0.5rem;
+	}
+.nb-slot-picker__pill {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 2px;
+		padding: 0.625rem 0.5rem;
+		min-height: 2.75rem;
+		border-radius: var(--nb-radius, 0.5rem);
+		border: 1.5px solid var(--nb-border-default);
+		font: inherit;
+		font-size: 0.8125rem;
+		font-weight: 500;
+		color: var(--nb-text);
+		background: var(--nb-surface);
+		cursor: pointer;
+		transition: all 150ms;
+		-webkit-user-select: none;
+		   -moz-user-select: none;
+		        user-select: none;
+	}
+.nb-slot-picker__pill:hover:not(:disabled) {
+		border-color: color-mix(in srgb, var(--nb-accent) 55%, var(--nb-surface));
+		color: var(--nb-accent-strong);
+		background: var(--nb-accent-soft);
+	}
+.nb-slot-picker__pill--selected,
+	.nb-slot-picker__pill--selected:hover {
+		background: var(--nb-accent);
+		border-color: var(--nb-accent);
+		color: var(--nb-on-accent);
+		font-weight: 600;
+	}
+.nb-slot-picker__pill--unavailable {
+		opacity: 0.4;
+		cursor: not-allowed;
+		text-decoration: line-through;
+		background: var(--nb-surface-muted);
+		border-color: var(--nb-border-subtle);
+	}
+.nb-slot-picker__pill:focus-visible {
+		outline: none;
+		box-shadow: var(--nb-focus-ring);
+	}
+.nb-slot-picker__capacity {
+		font-size: 0.625rem;
+		font-weight: 500;
+		color: var(--nb-text-tertiary);
+	}
+.nb-slot-picker__pill--selected .nb-slot-picker__capacity {
+		color: color-mix(in srgb, var(--nb-on-accent) 80%, transparent);
+	}
+.nb-slot-picker__full {
+		font-size: 0.625rem;
+	}
+.nb-slot-picker__empty-text,
+	.nb-slot-empty {
+		font-size: 0.875rem;
+		color: var(--nb-text-tertiary);
+		padding: 1.5rem 0;
+		text-align: center;
+	}
+.nb-slot-empty--hint {
+		text-align: right;
+	}
+.nb-slot-empty__icon {
+		font-size: 2.5rem;
+		margin-bottom: 0.5rem;
+	}
+/* Slot skeleton */
+.nb-slot-picker__skeleton {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: 0.5rem;
+	}
+.nb-slot-picker__skeleton-pill {
+		height: 2.75rem;
+		border-radius: 0.5rem;
+		background: linear-gradient(-90deg, var(--nb-surface-muted) 25%, var(--nb-surface-sunken) 50%, var(--nb-surface-muted) 75%);
+		background-size: 200% 100%;
+		animation: nb-shimmer 1.4s ease infinite;
+	}
+/* ── Form fields (Step 2) ───────────────────────────────── */
+.nb-field-grid {
+		display: grid;
+		gap: 1rem;
+	}
+.nb-field-grid--2 {
+		grid-template-columns: 1fr 1fr;
+	}
+.nb-field {
+		display: flex;
+		flex-direction: column;
+		gap: 0.3125rem;
+	}
+.nb-field__label {
+		font-size: 0.75rem;
+		font-weight: 600;
+		color: var(--nb-text);
+		letter-spacing: 0.01em;
+	}
+.nb-field__req {
+		color: var(--nb-danger);
+		margin-right: 2px;
+	}
+.nb-field__optional {
+		color: var(--nb-text-tertiary);
+		font-weight: 400;
+		margin-right: 4px;
+	}
+.nb-input {
+		font: inherit;
+		font-size: 0.875rem;
+		color: var(--nb-text);
+		background: var(--nb-surface);
+		border: 1.5px solid var(--nb-border-default);
+		border-radius: var(--nb-radius, 0.5rem);
+		padding: 0.5625rem 0.75rem;
+		outline: none;
+		transition: all 150ms;
+		width: 100%;
+	}
+.nb-input:hover {
+		border-color: var(--nb-border-strong);
+	}
+.nb-input:focus {
+		border-color: var(--nb-accent);
+		box-shadow: var(--nb-focus-ring);
+	}
+.nb-input::-moz-placeholder {
+		color: var(--nb-text-tertiary);
+	}
+.nb-input::placeholder {
+		color: var(--nb-text-tertiary);
+	}
+.nb-input--error {
+		border-color: var(--nb-danger);
+	}
+textarea.nb-input {
+		resize: vertical;
+		line-height: 1.5;
+	}
+.nb-field__helper {
+		font-size: 0.75rem;
+		color: var(--nb-text-tertiary);
+	}
+.nb-field__error {
+		font-size: 0.75rem;
+		color: var(--nb-danger-text);
+	}
+/* Toggle */
+.nb-toggle-row {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+		padding: 0.75rem;
+		background: var(--nb-surface-muted);
+		border-radius: 0.5rem;
+		border: 1px solid var(--nb-border-subtle);
+	}
+.nb-toggle-row__label {
+		font-size: 0.875rem;
+		color: var(--nb-text);
+	}
+.nb-toggle {
+		width: 2.25rem;
+		height: 1.25rem;
+		background: var(--nb-border-strong);
+		border: none;
+		border-radius: 9999px;
+		position: relative;
+		cursor: pointer;
+		transition: background 150ms;
+		flex-shrink: 0;
+		padding: 0;
+	}
+.nb-toggle--on {
+		background: var(--nb-accent);
+	}
+.nb-toggle__thumb {
+		position: absolute;
+		top: 2px;
+		right: 2px;
+		width: 1rem;
+		height: 1rem;
+		background: #fff;
+		border-radius: 50%;
+		box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+		transition: transform 150ms cubic-bezier(0.2, 0, 0, 1);
+	}
+.nb-toggle--on .nb-toggle__thumb {
+		transform: translateX(-1rem);
+	}
+.nb-toggle:focus-visible {
+		outline: none;
+		box-shadow: var(--nb-focus-ring);
+	}
+/* Checkbox */
+.nb-checkbox-row {
+		display: flex;
+		align-items: flex-start;
+		gap: 0.5rem;
+		text-align: right;
+	}
+.nb-checkbox {
+		width: 1rem;
+		height: 1rem;
+		border: 2px solid var(--nb-border-default);
+		border-radius: 0.375rem;
+		background: var(--nb-surface);
+		flex-shrink: 0;
+		margin-top: 2px;
+		padding: 0;
+		cursor: pointer;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		transition: all 150ms;
+	}
+.nb-checkbox:disabled {
+		cursor: not-allowed;
+		opacity: 0.6;
+	}
+.nb-checkbox--checked {
+		background: var(--nb-accent);
+		border-color: var(--nb-accent);
+	}
+.nb-checkbox--checked::after {
+		content: "";
+		width: 0.5rem;
+		height: 0.3125rem;
+		border: 2px solid var(--nb-on-accent);
+		border-top: none;
+		border-left: none;
+		transform: rotate(45deg) translateY(-1px);
+	}
+.nb-checkbox-row__text {
+		font-size: 0.875rem;
+		color: var(--nb-text-secondary);
+		line-height: 1.5;
+	}
+.nb-checkbox:focus-visible {
+		outline: none;
+		box-shadow: var(--nb-focus-ring);
+	}
+.nb-link {
+		color: var(--nb-accent-strong);
+		text-decoration: none;
+		font-weight: 600;
+	}
+.nb-link:hover {
+		text-decoration: underline;
+	}
+/* ── Payment step (Step 3) ──────────────────────────────── */
+.nb-order-summary {
+		background: var(--nb-surface-muted);
+		border-radius: 0.75rem;
+		padding: 1rem 1.25rem;
+		margin-bottom: 1.25rem;
+		border: 1px solid var(--nb-border-subtle);
+	}
+.nb-order-summary__label {
+		font-size: 0.75rem;
+		font-weight: 700;
+		text-transform: uppercase;
+		letter-spacing: 0.07em;
+		color: var(--nb-text-tertiary);
+		margin-bottom: 0.75rem;
+	}
+.nb-order-summary__line {
+		display: flex;
+		justify-content: space-between;
+		font-size: 0.875rem;
+		color: var(--nb-text-secondary);
+		margin-bottom: 4px;
+	}
+.nb-order-summary__meta {
+		font-size: 0.75rem;
+		color: var(--nb-text-tertiary);
+		margin-bottom: 0.75rem;
+	}
+.nb-order-summary__total {
+		display: flex;
+		justify-content: space-between;
+		font-weight: 700;
+		font-size: 0.9375rem;
+		border-top: 1px solid var(--nb-border-subtle);
+		padding-top: 0.5rem;
+		color: var(--nb-text);
+	}
+.nb-pay-methods {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 0.75rem;
+		margin-bottom: 1.25rem;
+	}
+.nb-pay-method {
+		border: 1.5px solid var(--nb-border-default);
+		border-radius: 0.5rem;
+		padding: 0.75rem 1rem;
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		cursor: pointer;
+		transition: all 150ms;
+		background: var(--nb-surface);
+		font: inherit;
+		text-align: right;
+	}
+.nb-pay-method--selected {
+		border-color: var(--nb-accent);
+		background: var(--nb-accent-soft);
+	}
+.nb-pay-method__radio {
+		width: 1rem;
+		height: 1rem;
+		border-radius: 50%;
+		border: 2px solid var(--nb-border-default);
+		flex-shrink: 0;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		transition: all 150ms;
+	}
+.nb-pay-method--selected .nb-pay-method__radio {
+		border-color: var(--nb-accent);
+	}
+.nb-pay-method--selected .nb-pay-method__radio::after {
+		content: "";
+		width: 0.5rem;
+		height: 0.5rem;
+		background: var(--nb-accent);
+		border-radius: 50%;
+	}
+.nb-pay-method__name {
+		font-size: 0.875rem;
+		font-weight: 500;
+		color: var(--nb-text);
+	}
+.nb-pay-method__sub {
+		font-size: 0.6875rem;
+		color: var(--nb-text-tertiary);
+	}
+.nb-pay-method:focus-visible {
+		outline: none;
+		box-shadow: var(--nb-focus-ring);
+	}
+/* Stripe Payment Element chrome */
+.nb-stripe-frame {
+		background: var(--nb-surface-muted);
+		border: 1.5px solid var(--nb-border-subtle);
+		border-radius: 0.5rem;
+		padding: 1rem;
+		margin-bottom: 1rem;
+	}
+.nb-stripe-note {
+		font-size: 0.6875rem;
+		color: var(--nb-text-tertiary);
+		display: flex;
+		align-items: center;
+		gap: 4px;
+		margin-top: 0.75rem;
+	}
+.nb-manual-instructions {
+		background: var(--nb-accent-soft);
+		border: 1px solid color-mix(in srgb, var(--nb-accent) 18%, var(--nb-surface));
+		border-radius: 0.5rem;
+		padding: 1rem 1.25rem;
+		font-size: 0.875rem;
+		color: var(--nb-text-secondary);
+		line-height: 1.6;
+	}
+/* ── Booking summary sidebar ────────────────────────────── */
+.nb-summary {
+		background: var(--nb-surface);
+		border: 1px solid var(--nb-border-subtle);
+		border-radius: 1rem;
+		box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(0, 0, 0, 0.06);
+		overflow: hidden;
+	}
+.nb-summary__head {
+		background: linear-gradient(-135deg, var(--nb-accent-tint), var(--nb-accent-soft));
+		padding: 1rem 1.25rem;
+		border-bottom: 1px solid color-mix(in srgb, var(--nb-accent) 14%, var(--nb-surface));
+	}
+.nb-summary__type {
+		font-size: 0.625rem;
+		font-weight: 700;
+		text-transform: uppercase;
+		letter-spacing: 0.1em;
+		color: var(--nb-accent-strong);
+		margin-bottom: 3px;
+	}
+.nb-summary__name {
+		font-size: 0.9375rem;
+		font-weight: 700;
+		color: var(--nb-text);
+		line-height: 1.3;
+	}
+.nb-summary__body {
+		padding: 1rem 1.25rem;
+	}
+.nb-summary__row {
+		display: flex;
+		align-items: flex-start;
+		gap: 0.75rem;
+		padding: 0.3125rem 0;
+		font-size: 0.8125rem;
+		color: var(--nb-text-secondary);
+	}
+.nb-summary__icon {
+		width: 1.125rem;
+		text-align: center;
+		color: var(--nb-text-tertiary);
+		flex-shrink: 0;
+		font-size: 0.875rem;
+		margin-top: 1px;
+	}
+.nb-summary__placeholder {
+		color: var(--nb-text-tertiary);
+		font-style: italic;
+	}
+.nb-summary__divider {
+		height: 1px;
+		background: var(--nb-border-subtle);
+		margin: 0.5rem 0;
+	}
+.nb-summary__total {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		padding: 0.5rem 0;
+		font-weight: 700;
+		color: var(--nb-text);
+	}
+/* ── Confirmation + voucher ─────────────────────────────── */
+.nb-confirm {
+		text-align: center;
+	}
+.nb-confirm__check {
+		width: 4rem;
+		height: 4rem;
+		background: var(--nb-accent);
+		border-radius: 50%;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		margin: 0 auto 1rem;
+		color: var(--nb-on-accent);
+		font-size: 1.75rem;
+		box-shadow: 0 6px 24px color-mix(in srgb, var(--nb-accent) 35%, transparent);
+	}
+.nb-confirm__title {
+		font-size: 1.5rem;
+		font-weight: 700;
+		letter-spacing: -0.02em;
+		margin-bottom: 0.5rem;
+		color: var(--nb-text);
+	}
+.nb-confirm__sub {
+		font-size: 0.9375rem;
+		color: var(--nb-text-secondary);
+		margin-bottom: 1.5rem;
+	}
+.nb-confirm__details {
+		text-align: right;
+		background: var(--nb-surface-muted);
+		border-radius: 0.75rem;
+		padding: 1rem 1.25rem;
+		margin-bottom: 1.25rem;
+		border: 1px solid var(--nb-border-subtle);
+	}
+.nb-confirm__row {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		padding: 0.3125rem 0;
+		font-size: 0.875rem;
+		color: var(--nb-text-secondary);
+	}
+.nb-confirm__icon {
+		width: 1.25rem;
+		text-align: center;
+		color: var(--nb-text-tertiary);
+		flex-shrink: 0;
+	}
+.nb-confirm__next {
+		background: var(--nb-accent-soft);
+		border: 1px solid color-mix(in srgb, var(--nb-accent) 16%, var(--nb-surface));
+		border-radius: 0.75rem;
+		padding: 1rem 1.25rem;
+		text-align: right;
+		margin-bottom: 1.25rem;
+	}
+.nb-confirm__next-label {
+		font-size: 0.75rem;
+		font-weight: 700;
+		text-transform: uppercase;
+		letter-spacing: 0.07em;
+		color: var(--nb-accent-strong);
+		margin-bottom: 0.5rem;
+	}
+.nb-confirm__next-text {
+		font-size: 0.875rem;
+		color: var(--nb-text-secondary);
+		line-height: 1.6;
+	}
+.nb-confirm__actions {
+		display: flex;
+		gap: 0.5rem;
+		justify-content: center;
+		flex-wrap: wrap;
+		margin-bottom: 1.25rem;
+	}
+.nb-voucher {
+		border: 2px dashed color-mix(in srgb, var(--nb-accent) 45%, var(--nb-surface));
+		border-radius: 1rem;
+		overflow: hidden;
+		text-align: right;
+	}
+.nb-voucher__top {
+		background: var(--nb-accent);
+		padding: 1.25rem;
+		color: var(--nb-on-accent);
+	}
+.nb-voucher__event {
+		font-size: 1rem;
+		font-weight: 700;
+	}
+.nb-voucher__org {
+		font-size: 0.75rem;
+		opacity: 0.85;
+		margin-top: 2px;
+	}
+.nb-voucher__body {
+		padding: 1rem 1.25rem;
+		background: var(--nb-surface);
+	}
+.nb-voucher__row {
+		display: flex;
+		justify-content: space-between;
+		gap: 1rem;
+		padding: 0.3125rem 0;
+		font-size: 0.8125rem;
+		border-bottom: 1px solid var(--nb-border-subtle);
+	}
+.nb-voucher__row:last-of-type {
+		border-bottom: none;
+	}
+.nb-voucher__k {
+		color: var(--nb-text-tertiary);
+	}
+.nb-voucher__v {
+		font-weight: 600;
+		color: var(--nb-text);
+		text-align: left;
+	}
+.nb-voucher__code {
+		background: var(--nb-surface-muted);
+		border-radius: 0.5rem;
+		padding: 0.75rem;
+		text-align: center;
+		margin-top: 0.75rem;
+	}
+.nb-voucher__code-lbl {
+		font-size: 0.625rem;
+		text-transform: uppercase;
+		letter-spacing: 0.1em;
+		color: var(--nb-text-tertiary);
+	}
+.nb-voucher__code-val {
+		font-size: 1.125rem;
+		font-weight: 700;
+		letter-spacing: 0.12em;
+		color: var(--nb-text);
+	}
+/* ── Buttons (extends the documented .nemtly-button-* system) ── */
+.nb-app .nemtly-button-primary,
+	.nb-app .nemtly-button-secondary,
+	.nb-app .nemtly-button-ghost {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.5rem;
+		font: inherit;
+		font-weight: 600;
+		cursor: pointer;
+		border: 1.5px solid transparent;
+		outline: none;
+		text-decoration: none;
+		white-space: nowrap;
+		padding: 0.625rem 1.25rem;
+		font-size: 0.875rem;
+		border-radius: var(--nb-radius, 0.5rem);
+		transition: all 150ms cubic-bezier(0.2, 0, 0, 1);
+	}
+.nb-app .nemtly-button-lg {
+		padding: 0.8125rem 1.75rem;
+		font-size: 0.9375rem;
+	}
+.nb-app .nemtly-button-sm {
+		padding: 0.4375rem 0.875rem;
+		font-size: 0.8125rem;
+	}
+.nb-app .nemtly-button-primary {
+		background: var(--nb-accent);
+		color: var(--nb-on-accent);
+		border-color: var(--nb-accent);
+	}
+.nb-app .nemtly-button-primary:hover:not(:disabled) {
+		background: var(--nb-accent-hover);
+		border-color: var(--nb-accent-hover);
+		transform: translateY(-1px);
+		box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(0, 0, 0, 0.06);
+	}
+.nb-app .nemtly-button-primary:active:not(:disabled) {
+		transform: translateY(0);
+		background: var(--nb-accent-strong);
+	}
+.nb-app .nemtly-button-secondary {
+		background: var(--nb-surface-sunken);
+		color: var(--nb-text);
+		border-color: transparent;
+	}
+.nb-app .nemtly-button-secondary:hover:not(:disabled) {
+		background: color-mix(in srgb, var(--nb-ink) 10%, var(--nb-surface));
+	}
+.nb-app .nemtly-button-ghost {
+		background: transparent;
+		color: var(--nb-text-secondary);
+		border-color: var(--nb-border-default);
+	}
+.nb-app .nemtly-button-ghost:hover:not(:disabled) {
+		border-color: var(--nb-border-strong);
+		color: var(--nb-text);
+		background: var(--nb-surface-muted);
+	}
+.nb-app .nemtly-button-primary:focus-visible,
+	.nb-app .nemtly-button-secondary:focus-visible,
+	.nb-app .nemtly-button-ghost:focus-visible {
+		box-shadow: var(--nb-focus-ring);
+	}
+.nb-app .nemtly-button-primary:disabled,
+	.nb-app .nemtly-button-secondary:disabled,
+	.nb-app .nemtly-button-ghost:disabled {
+		opacity: 0.45;
+		cursor: not-allowed;
+		transform: none;
+		box-shadow: none;
+	}
+.nb-spinner {
+		width: 0.9375rem;
+		height: 0.9375rem;
+		border: 2px solid color-mix(in srgb, var(--nb-on-accent) 35%, transparent);
+		border-top-color: var(--nb-on-accent);
+		border-radius: 50%;
+		animation: nb-spin 0.65s linear infinite;
+		flex-shrink: 0;
+	}
+/* ── Loading / error fallbacks (server-rendered before React) ── */
+.nemtly-booking-form-container .nb-loading {
+		padding: 2rem;
+		text-align: center;
+		color: var(--nb-text-tertiary, #6b7280);
+		font-size: 0.875rem;
+	}
+.nb-app__error {
+		max-width: 32rem;
+		margin-inline: auto;
+		background: var(--nb-surface);
+		border: 1px solid var(--nb-border-subtle);
+		border-radius: 0.75rem;
+		padding: 1.5rem;
+		text-align: center;
+		color: var(--nb-text-secondary);
+	}
+.nb-app__error-icon {
+		width: 3rem;
+		height: 3rem;
+		margin: 0 auto 0.75rem;
+		color: var(--nb-danger);
+	}
+@keyframes nb-spin {
+
+		to {
+			transform: rotate(-360deg);
+		}
+	}
+@keyframes nb-shimmer {
+
+		from {
+			background-position: -100% 0;
+		}
+
+		to {
+			background-position: 300% 0;
+		}
+	}
+/* ── Responsive (container-based — adapts to the widget width) ── */
+@container (max-width: 48rem) {
+
+		.nb-booking-shell {
+			flex-direction: column;
+		}
+
+		/* Stacked: the shell's align-items:flex-start would otherwise shrink
+		   the main column to its content width — force it to fill instead. */
+		.nb-booking-main {
+			width: 100%;
+		}
+
+		.nb-booking-sidebar {
+			width: 100%;
+			position: static;
+			order: -1;
+		}
+
+		.nb-pay-methods {
+			grid-template-columns: 1fr;
+		}
+
+		.nb-field-grid--2 {
+			grid-template-columns: 1fr;
+		}
+	}
+/* Calendar + time slots stay side by side; only stack them on phone-width
+	   containers where two columns would be too cramped. */
+@container (max-width: 34rem) {
+
+		.nb-cal-wrap {
+			grid-template-columns: 1fr;
+		}
+	}
+/* Side by side in a narrow widget the slots get only half the width —
+	   drop the time pills to two columns so they stay legible. */
+@container (min-width: 34rem) and (max-width: 52rem) {
+
+		.nb-slot-picker__grid {
+			grid-template-columns: repeat(2, 1fr);
+		}
+	}
+@media (prefers-reduced-motion: reduce) {
+
+		.nb-app *,
+		.nb-app *::before,
+		.nb-app *::after {
+			transition: none !important;
+			animation: none !important;
+		}
+	}
 .nb-sr-only {
   position: absolute;
   width: 1px;
@@ -1349,17 +2556,9 @@ select {
 .nb-m-4 {
   margin: 1rem;
 }
-.nb--mx-4 {
-  margin-right: -1rem;
-  margin-left: -1rem;
-}
-.nb--my-2 {
-  margin-top: -0.5rem;
-  margin-bottom: -0.5rem;
-}
-.nb-mx-1 {
-  margin-right: 0.25rem;
-  margin-left: 0.25rem;
+.nb-mx-2 {
+  margin-right: 0.5rem;
+  margin-left: 0.5rem;
 }
 .nb-mx-3 {
   margin-right: 0.75rem;
@@ -1368,6 +2567,12 @@ select {
 .nb-mx-auto {
   margin-right: auto;
   margin-left: auto;
+}
+.-nb-ml-1\.5 {
+  margin-right: -0.375rem;
+}
+.nb-mb-0 {
+  margin-bottom: 0px;
 }
 .nb-mb-1 {
   margin-bottom: 0.25rem;
@@ -1408,9 +2613,6 @@ select {
 .nb-mr-3 {
   margin-left: 0.75rem;
 }
-.nb-mr-4 {
-  margin-left: 1rem;
-}
 .nb-mt-0 {
   margin-top: 0px;
 }
@@ -1420,11 +2622,17 @@ select {
 .nb-mt-1 {
   margin-top: 0.25rem;
 }
+.nb-mt-1\.5 {
+  margin-top: 0.375rem;
+}
 .nb-mt-12 {
   margin-top: 3rem;
 }
 .nb-mt-2 {
   margin-top: 0.5rem;
+}
+.nb-mt-2\.5 {
+  margin-top: 0.625rem;
 }
 .nb-mt-3 {
   margin-top: 0.75rem;
@@ -1440,6 +2648,9 @@ select {
 }
 .nb-mt-px {
   margin-top: 1px;
+}
+.nb-box-border {
+  box-sizing: border-box;
 }
 .nb-line-clamp-1 {
   overflow: hidden;
@@ -1474,9 +2685,6 @@ select {
 .nb-table {
   display: table;
 }
-.nb-flow-root {
-  display: flow-root;
-}
 .nb-grid {
   display: grid;
 }
@@ -1503,6 +2711,9 @@ select {
 }
 .nb-h-2 {
   height: 0.5rem;
+}
+.nb-h-28 {
+  height: 7rem;
 }
 .nb-h-3 {
   height: 0.75rem;
@@ -1548,6 +2759,9 @@ select {
 }
 .nb-max-h-\[250px\] {
   max-height: 250px;
+}
+.nb-max-h-\[7\.5rem\] {
+  max-height: 7.5rem;
 }
 .nb-max-h-\[90vh\] {
   max-height: 90vh;
@@ -1636,6 +2850,12 @@ select {
 .nb-w-full {
   width: 100%;
 }
+.nb-min-w-8 {
+  min-width: 2rem;
+}
+.nb-min-w-\[1rem\] {
+  min-width: 1rem;
+}
 .nb-min-w-\[200px\] {
   min-width: 200px;
 }
@@ -1645,14 +2865,17 @@ select {
 .nb-max-w-2xl {
   max-width: 42rem;
 }
-.nb-max-w-3xl {
-  max-width: 48rem;
-}
 .nb-max-w-4xl {
   max-width: 56rem;
 }
 .nb-max-w-7xl {
   max-width: 80rem;
+}
+.nb-max-w-\[1200px\] {
+  max-width: 1200px;
+}
+.nb-max-w-\[660px\] {
+  max-width: 660px;
 }
 .nb-max-w-md {
   max-width: 28rem;
@@ -1684,6 +2907,9 @@ select {
 .nb-shrink-0 {
   flex-shrink: 0;
 }
+.nb-border-collapse {
+  border-collapse: collapse;
+}
 .nb-origin-top-right {
   transform-origin: top left;
 }
@@ -1691,6 +2917,7 @@ select {
   transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y));
 }
 @keyframes nb-pulse {
+
   50% {
     opacity: .5;
   }
@@ -1699,12 +2926,16 @@ select {
   animation: nb-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 @keyframes nb-spin {
+
   to {
     transform: rotate(-360deg);
   }
 }
 .nb-animate-spin {
   animation: nb-spin 1s linear infinite;
+}
+.nb-cursor-default {
+  cursor: default;
 }
 .nb-cursor-pointer {
   cursor: pointer;
@@ -1732,6 +2963,9 @@ select {
 .nb-grid-cols-2 {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+.nb-grid-cols-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
 .nb-grid-cols-7 {
   grid-template-columns: repeat(7, minmax(0, 1fr));
 }
@@ -1750,6 +2984,9 @@ select {
 .nb-items-center {
   align-items: center;
 }
+.nb-items-baseline {
+  align-items: baseline;
+}
 .nb-justify-end {
   justify-content: flex-end;
 }
@@ -1758,9 +2995,6 @@ select {
 }
 .nb-justify-between {
   justify-content: space-between;
-}
-.nb-gap-0 {
-  gap: 0px;
 }
 .nb-gap-1 {
   gap: 0.25rem;
@@ -1788,6 +3022,9 @@ select {
 }
 .nb-gap-4 {
   gap: 1rem;
+}
+.nb-gap-5 {
+  gap: 1.25rem;
 }
 .nb-gap-6 {
   gap: 1.5rem;
@@ -1847,6 +3084,10 @@ select {
   --tw-divide-opacity: 1;
   border-color: rgb(209 213 219 / var(--tw-divide-opacity, 1));
 }
+.nb-divide-neutral-200 > :not([hidden]) ~ :not([hidden]) {
+  --tw-divide-opacity: 1;
+  border-color: rgb(231 229 223 / var(--tw-divide-opacity, 1));
+}
 .nb-overflow-auto {
   overflow: auto;
 }
@@ -1889,6 +3130,14 @@ select {
 .nb-rounded-xl {
   border-radius: 0.75rem;
 }
+.nb-rounded-b-md {
+  border-bottom-left-radius: 0.375rem;
+  border-bottom-right-radius: 0.375rem;
+}
+.nb-rounded-t-md {
+  border-top-right-radius: 0.375rem;
+  border-top-left-radius: 0.375rem;
+}
 .nb-border {
   border-width: 1px;
 }
@@ -1910,19 +3159,26 @@ select {
 .nb-border-t {
   border-top-width: 1px;
 }
+.nb-border-t-0 {
+  border-top-width: 0px;
+}
 .nb-border-dashed {
   border-style: dashed;
 }
 .nb-border-none {
   border-style: none;
 }
+.nb-border-accent-500 {
+  --tw-border-opacity: 1;
+  border-color: rgb(37 37 37 / var(--tw-border-opacity, 1));
+}
 .nb-border-blue-200 {
   --tw-border-opacity: 1;
   border-color: rgb(191 219 254 / var(--tw-border-opacity, 1));
 }
-.nb-border-gray-100 {
+.nb-border-danger-500 {
   --tw-border-opacity: 1;
-  border-color: rgb(243 244 246 / var(--tw-border-opacity, 1));
+  border-color: rgb(179 38 30 / var(--tw-border-opacity, 1));
 }
 .nb-border-gray-200 {
   --tw-border-opacity: 1;
@@ -1936,21 +3192,29 @@ select {
   --tw-border-opacity: 1;
   border-color: rgb(187 247 208 / var(--tw-border-opacity, 1));
 }
-.nb-border-green-600 {
-  --tw-border-opacity: 1;
-  border-color: rgb(22 163 74 / var(--tw-border-opacity, 1));
-}
 .nb-border-indigo-600 {
   --tw-border-opacity: 1;
   border-color: rgb(79 70 229 / var(--tw-border-opacity, 1));
 }
+.nb-border-info-500 {
+  --tw-border-opacity: 1;
+  border-color: rgb(59 130 246 / var(--tw-border-opacity, 1));
+}
+.nb-border-neutral-200 {
+  --tw-border-opacity: 1;
+  border-color: rgb(231 229 223 / var(--tw-border-opacity, 1));
+}
+.nb-border-neutral-300 {
+  --tw-border-opacity: 1;
+  border-color: rgb(214 212 205 / var(--tw-border-opacity, 1));
+}
+.nb-border-neutral-500 {
+  --tw-border-opacity: 1;
+  border-color: rgb(154 154 163 / var(--tw-border-opacity, 1));
+}
 .nb-border-red-200 {
   --tw-border-opacity: 1;
   border-color: rgb(254 202 202 / var(--tw-border-opacity, 1));
-}
-.nb-border-red-500 {
-  --tw-border-opacity: 1;
-  border-color: rgb(239 68 68 / var(--tw-border-opacity, 1));
 }
 .nb-border-slate-100 {
   --tw-border-opacity: 1;
@@ -1964,20 +3228,40 @@ select {
   --tw-border-opacity: 1;
   border-color: rgb(203 213 225 / var(--tw-border-opacity, 1));
 }
-.nb-border-slate-500 {
-  --tw-border-opacity: 1;
-  border-color: rgb(100 116 139 / var(--tw-border-opacity, 1));
-}
 .nb-border-slate-600 {
   --tw-border-opacity: 1;
   border-color: rgb(71 85 105 / var(--tw-border-opacity, 1));
 }
+.nb-border-success-500 {
+  --tw-border-opacity: 1;
+  border-color: rgb(22 121 75 / var(--tw-border-opacity, 1));
+}
 .nb-border-transparent {
   border-color: transparent;
+}
+.nb-border-warning-500 {
+  --tw-border-opacity: 1;
+  border-color: rgb(217 119 6 / var(--tw-border-opacity, 1));
 }
 .nb-border-yellow-200 {
   --tw-border-opacity: 1;
   border-color: rgb(254 240 138 / var(--tw-border-opacity, 1));
+}
+.nb-border-t-accent-500 {
+  --tw-border-opacity: 1;
+  border-top-color: rgb(37 37 37 / var(--tw-border-opacity, 1));
+}
+.nb-bg-accent-50 {
+  --tw-bg-opacity: 1;
+  background-color: rgb(236 234 228 / var(--tw-bg-opacity, 1));
+}
+.nb-bg-accent-500 {
+  --tw-bg-opacity: 1;
+  background-color: rgb(37 37 37 / var(--tw-bg-opacity, 1));
+}
+.nb-bg-accent-700 {
+  --tw-bg-opacity: 1;
+  background-color: rgb(13 13 14 / var(--tw-bg-opacity, 1));
 }
 .nb-bg-amber-500 {
   --tw-bg-opacity: 1;
@@ -1999,6 +3283,10 @@ select {
   --tw-bg-opacity: 1;
   background-color: rgb(37 99 235 / var(--tw-bg-opacity, 1));
 }
+.nb-bg-danger-50 {
+  --tw-bg-opacity: 1;
+  background-color: rgb(254 242 242 / var(--tw-bg-opacity, 1));
+}
 .nb-bg-emerald-50 {
   --tw-bg-opacity: 1;
   background-color: rgb(236 253 245 / var(--tw-bg-opacity, 1));
@@ -2006,10 +3294,6 @@ select {
 .nb-bg-gray-100 {
   --tw-bg-opacity: 1;
   background-color: rgb(243 244 246 / var(--tw-bg-opacity, 1));
-}
-.nb-bg-gray-200 {
-  --tw-bg-opacity: 1;
-  background-color: rgb(229 231 235 / var(--tw-bg-opacity, 1));
 }
 .nb-bg-gray-50 {
   --tw-bg-opacity: 1;
@@ -2022,14 +3306,6 @@ select {
   --tw-bg-opacity: 1;
   background-color: rgb(220 252 231 / var(--tw-bg-opacity, 1));
 }
-.nb-bg-green-400 {
-  --tw-bg-opacity: 1;
-  background-color: rgb(74 222 128 / var(--tw-bg-opacity, 1));
-}
-.nb-bg-green-50 {
-  --tw-bg-opacity: 1;
-  background-color: rgb(240 253 244 / var(--tw-bg-opacity, 1));
-}
 .nb-bg-green-500 {
   --tw-bg-opacity: 1;
   background-color: rgb(34 197 94 / var(--tw-bg-opacity, 1));
@@ -2037,6 +3313,29 @@ select {
 .nb-bg-indigo-600 {
   --tw-bg-opacity: 1;
   background-color: rgb(79 70 229 / var(--tw-bg-opacity, 1));
+}
+.nb-bg-info-50 {
+  --tw-bg-opacity: 1;
+  background-color: rgb(239 246 255 / var(--tw-bg-opacity, 1));
+}
+.nb-bg-neutral-0 {
+  --tw-bg-opacity: 1;
+  background-color: rgb(255 255 255 / var(--tw-bg-opacity, 1));
+}
+.nb-bg-neutral-0\/70 {
+  background-color: rgb(255 255 255 / 0.7);
+}
+.nb-bg-neutral-200 {
+  --tw-bg-opacity: 1;
+  background-color: rgb(231 229 223 / var(--tw-bg-opacity, 1));
+}
+.nb-bg-neutral-50 {
+  --tw-bg-opacity: 1;
+  background-color: rgb(248 246 241 / var(--tw-bg-opacity, 1));
+}
+.nb-bg-neutral-500 {
+  --tw-bg-opacity: 1;
+  background-color: rgb(154 154 163 / var(--tw-bg-opacity, 1));
 }
 .nb-bg-red-100 {
   --tw-bg-opacity: 1;
@@ -2070,12 +3369,24 @@ select {
   --tw-bg-opacity: 1;
   background-color: rgb(71 85 105 / var(--tw-bg-opacity, 1));
 }
-.nb-bg-slate-700 {
+.nb-bg-success-50 {
   --tw-bg-opacity: 1;
-  background-color: rgb(51 65 85 / var(--tw-bg-opacity, 1));
+  background-color: rgb(237 252 243 / var(--tw-bg-opacity, 1));
+}
+.nb-bg-success-500 {
+  --tw-bg-opacity: 1;
+  background-color: rgb(22 121 75 / var(--tw-bg-opacity, 1));
 }
 .nb-bg-transparent {
   background-color: transparent;
+}
+.nb-bg-warning-50 {
+  --tw-bg-opacity: 1;
+  background-color: rgb(255 251 235 / var(--tw-bg-opacity, 1));
+}
+.nb-bg-warning-500 {
+  --tw-bg-opacity: 1;
+  background-color: rgb(217 119 6 / var(--tw-bg-opacity, 1));
 }
 .nb-bg-white {
   --tw-bg-opacity: 1;
@@ -2151,6 +3462,9 @@ select {
 .nb-p-1 {
   padding: 0.25rem;
 }
+.nb-p-1\.5 {
+  padding: 0.375rem;
+}
 .nb-p-16 {
   padding: 4rem;
 }
@@ -2176,6 +3490,10 @@ select {
   padding-right: 0.25rem;
   padding-left: 0.25rem;
 }
+.nb-px-1\.5 {
+  padding-right: 0.375rem;
+  padding-left: 0.375rem;
+}
 .nb-px-2 {
   padding-right: 0.5rem;
   padding-left: 0.5rem;
@@ -2195,6 +3513,10 @@ select {
 .nb-px-4 {
   padding-right: 1rem;
   padding-left: 1rem;
+}
+.nb-px-5 {
+  padding-right: 1.25rem;
+  padding-left: 1.25rem;
 }
 .nb-px-6 {
   padding-right: 1.5rem;
@@ -2224,6 +3546,10 @@ select {
   padding-top: 0.625rem;
   padding-bottom: 0.625rem;
 }
+.nb-py-20 {
+  padding-top: 5rem;
+  padding-bottom: 5rem;
+}
 .nb-py-24 {
   padding-top: 6rem;
   padding-bottom: 6rem;
@@ -2239,6 +3565,10 @@ select {
 .nb-py-4 {
   padding-top: 1rem;
   padding-bottom: 1rem;
+}
+.nb-py-6 {
+  padding-top: 1.5rem;
+  padding-bottom: 1.5rem;
 }
 .nb-py-8 {
   padding-top: 2rem;
@@ -2256,6 +3586,9 @@ select {
 .nb-pl-4 {
   padding-right: 1rem;
 }
+.nb-pl-5 {
+  padding-right: 1.25rem;
+}
 .nb-pl-6 {
   padding-right: 1.5rem;
 }
@@ -2264,6 +3597,9 @@ select {
 }
 .nb-pr-4 {
   padding-left: 1rem;
+}
+.nb-pr-5 {
+  padding-left: 1.25rem;
 }
 .nb-pt-1\.5 {
   padding-top: 0.375rem;
@@ -2286,8 +3622,8 @@ select {
 .nb-text-right {
   text-align: left;
 }
-.nb-align-middle {
-  vertical-align: middle;
+.nb-align-top {
+  vertical-align: top;
 }
 .nb-font-mono {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
@@ -2307,6 +3643,9 @@ select {
 .nb-text-6xl {
   font-size: 3.75rem;
   line-height: 1;
+}
+.nb-text-\[0\.8125rem\] {
+  font-size: 0.8125rem;
 }
 .nb-text-base {
   font-size: 1rem;
@@ -2364,12 +3703,27 @@ select {
 .nb-tracking-tight {
   letter-spacing: -0.025em;
 }
+.nb-tracking-wide {
+  letter-spacing: 0.025em;
+}
 .nb-tracking-wider {
   letter-spacing: 0.05em;
+}
+.nb-text-accent-500 {
+  --tw-text-opacity: 1;
+  color: rgb(37 37 37 / var(--tw-text-opacity, 1));
+}
+.nb-text-accent-700 {
+  --tw-text-opacity: 1;
+  color: rgb(13 13 14 / var(--tw-text-opacity, 1));
 }
 .nb-text-amber-600 {
   --tw-text-opacity: 1;
   color: rgb(217 119 6 / var(--tw-text-opacity, 1));
+}
+.nb-text-amber-700 {
+  --tw-text-opacity: 1;
+  color: rgb(180 83 9 / var(--tw-text-opacity, 1));
 }
 .nb-text-blue-600 {
   --tw-text-opacity: 1;
@@ -2379,17 +3733,17 @@ select {
   --tw-text-opacity: 1;
   color: rgb(30 64 175 / var(--tw-text-opacity, 1));
 }
-.nb-text-emerald-600 {
+.nb-text-danger-500 {
   --tw-text-opacity: 1;
-  color: rgb(5 150 105 / var(--tw-text-opacity, 1));
+  color: rgb(179 38 30 / var(--tw-text-opacity, 1));
+}
+.nb-text-danger-700 {
+  --tw-text-opacity: 1;
+  color: rgb(127 27 21 / var(--tw-text-opacity, 1));
 }
 .nb-text-emerald-700 {
   --tw-text-opacity: 1;
   color: rgb(4 120 87 / var(--tw-text-opacity, 1));
-}
-.nb-text-gray-300 {
-  --tw-text-opacity: 1;
-  color: rgb(209 213 219 / var(--tw-text-opacity, 1));
 }
 .nb-text-gray-400 {
   --tw-text-opacity: 1;
@@ -2419,10 +3773,6 @@ select {
   --tw-text-opacity: 1;
   color: rgb(34 197 94 / var(--tw-text-opacity, 1));
 }
-.nb-text-green-600 {
-  --tw-text-opacity: 1;
-  color: rgb(22 163 74 / var(--tw-text-opacity, 1));
-}
 .nb-text-green-700 {
   --tw-text-opacity: 1;
   color: rgb(21 128 61 / var(--tw-text-opacity, 1));
@@ -2434,6 +3784,34 @@ select {
 .nb-text-indigo-600 {
   --tw-text-opacity: 1;
   color: rgb(79 70 229 / var(--tw-text-opacity, 1));
+}
+.nb-text-info-700 {
+  --tw-text-opacity: 1;
+  color: rgb(29 78 216 / var(--tw-text-opacity, 1));
+}
+.nb-text-neutral-0 {
+  --tw-text-opacity: 1;
+  color: rgb(255 255 255 / var(--tw-text-opacity, 1));
+}
+.nb-text-neutral-300 {
+  --tw-text-opacity: 1;
+  color: rgb(214 212 205 / var(--tw-text-opacity, 1));
+}
+.nb-text-neutral-400 {
+  --tw-text-opacity: 1;
+  color: rgb(163 163 163 / var(--tw-text-opacity, 1));
+}
+.nb-text-neutral-500 {
+  --tw-text-opacity: 1;
+  color: rgb(154 154 163 / var(--tw-text-opacity, 1));
+}
+.nb-text-neutral-700 {
+  --tw-text-opacity: 1;
+  color: rgb(91 91 98 / var(--tw-text-opacity, 1));
+}
+.nb-text-neutral-900 {
+  --tw-text-opacity: 1;
+  color: rgb(15 15 16 / var(--tw-text-opacity, 1));
 }
 .nb-text-orange-600 {
   --tw-text-opacity: 1;
@@ -2487,6 +3865,18 @@ select {
   --tw-text-opacity: 1;
   color: rgb(15 23 42 / var(--tw-text-opacity, 1));
 }
+.nb-text-success-500 {
+  --tw-text-opacity: 1;
+  color: rgb(22 121 75 / var(--tw-text-opacity, 1));
+}
+.nb-text-success-700 {
+  --tw-text-opacity: 1;
+  color: rgb(14 87 54 / var(--tw-text-opacity, 1));
+}
+.nb-text-warning-700 {
+  --tw-text-opacity: 1;
+  color: rgb(146 64 14 / var(--tw-text-opacity, 1));
+}
 .nb-text-white {
   --tw-text-opacity: 1;
   color: rgb(255 255 255 / var(--tw-text-opacity, 1));
@@ -2520,8 +3910,14 @@ select {
   --tw-placeholder-opacity: 1;
   color: rgb(156 163 175 / var(--tw-placeholder-opacity, 1));
 }
+.nb-opacity-40 {
+  opacity: 0.4;
+}
 .nb-opacity-50 {
   opacity: 0.5;
+}
+.nb-opacity-60 {
+  opacity: 0.6;
 }
 .nb-shadow {
   --tw-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
@@ -2533,14 +3929,39 @@ select {
   --tw-shadow-colored: 0 25px 50px -12px var(--tw-shadow-color);
   box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
 }
-.nb-shadow-\[0_0_0_1px_\#64748b\] {
-  --tw-shadow: 0 0 0 1px #64748b;
+.nb-shadow-\[0_0_0_1px_\#252525\] {
+  --tw-shadow: 0 0 0 1px #252525;
   --tw-shadow-colored: 0 0 0 1px var(--tw-shadow-color);
   box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
 }
-.nb-shadow-\[0_0_0_1px_\#dc2626\] {
-  --tw-shadow: 0 0 0 1px #dc2626;
-  --tw-shadow-colored: 0 0 0 1px var(--tw-shadow-color);
+.nb-shadow-\[0_0_0_2px_\#fff\,inset_0_0_0_1px_\#D6D4CD\] {
+  --tw-shadow: 0 0 0 2px #fff,inset 0 0 0 1px #D6D4CD;
+  --tw-shadow-colored: 0 0 0 2px var(--tw-shadow-color), inset 0 0 0 1px var(--tw-shadow-color);
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+}
+.nb-shadow-\[0_0_0_2px_\#fff\] {
+  --tw-shadow: 0 0 0 2px #fff;
+  --tw-shadow-colored: 0 0 0 2px var(--tw-shadow-color);
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+}
+.nb-shadow-\[0_0_0_3px_rgba\(37\,37\,37\,0\.15\)\] {
+  --tw-shadow: 0 0 0 3px rgba(37,37,37,0.15);
+  --tw-shadow-colored: 0 0 0 3px var(--tw-shadow-color);
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+}
+.nb-shadow-\[0_1px_2px_rgba\(0\,0\,0\,0\.04\)\] {
+  --tw-shadow: 0 1px 2px rgba(0,0,0,0.04);
+  --tw-shadow-colored: 0 1px 2px var(--tw-shadow-color);
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+}
+.nb-shadow-elevation-1 {
+  --tw-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 0 0 1px rgba(0, 0, 0, 0.04);
+  --tw-shadow-colored: 0 1px 2px var(--tw-shadow-color), 0 0 0 1px var(--tw-shadow-color);
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+}
+.nb-shadow-elevation-3 {
+  --tw-shadow: 0 8px 32px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.08);
+  --tw-shadow-colored: 0 8px 32px var(--tw-shadow-color), 0 0 0 1px var(--tw-shadow-color);
   box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
 }
 .nb-shadow-lg {
@@ -2631,1016 +4052,27 @@ select {
 .nb-duration-300 {
   transition-duration: 300ms;
 }
-
-/* ==========================================================================
-   Booking Form — Main Container
-   ========================================================================== */
-
-.nb-booking-form {
-  margin-right: auto;
-  margin-left: auto;
-  max-width: 36rem;
-}
-
-.nb-booking-form--success,
-.nb-booking-form--unavailable {
-  padding-top: 2rem;
-  padding-bottom: 2rem;
-  text-align: center;
-}
-
-/* ==========================================================================
-   Price Display
-   ========================================================================== */
-
-.nb-booking-form__price {
-  margin-bottom: 1.5rem;
-  display: flex;
-  align-items: baseline;
-  gap: 0.25rem;
-}
-
-.nb-booking-form__price-amount {
-  font-size: 1.875rem;
-  line-height: 2.25rem;
-  font-weight: 700;
-  --tw-text-opacity: 1;
-  color: rgb(17 24 39 / var(--tw-text-opacity, 1));
-}
-
-.nb-booking-form__price-per {
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-  font-weight: 400;
-  --tw-text-opacity: 1;
-  color: rgb(107 114 128 / var(--tw-text-opacity, 1));
-}
-
-/* ==========================================================================
-   Fixed Date Display (date-based events)
-   ========================================================================== */
-
-.nb-booking-form__fixed-date {
-  margin-bottom: 1.5rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  border-radius: 0.5rem;
-  --tw-bg-opacity: 1;
-  background-color: rgb(249 250 251 / var(--tw-bg-opacity, 1));
-  padding: 1rem;
-}
-
-.nb-booking-form__fixed-date-row {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-  --tw-text-opacity: 1;
-  color: rgb(55 65 81 / var(--tw-text-opacity, 1));
-}
-
-.nb-booking-form__icon {
-  height: 1rem;
-  width: 1rem;
-  flex-shrink: 0;
-  --tw-text-opacity: 1;
-  color: rgb(156 163 175 / var(--tw-text-opacity, 1));
-}
-
-/* ==========================================================================
-   Stepped Flow
-   ========================================================================== */
-
-.nb-booking-form__step {
-  margin-bottom: 1.5rem;
-}
-
-.nb-booking-form__step-title {
-  margin-bottom: 0.75rem;
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.025em;
-  --tw-text-opacity: 1;
-  color: rgb(55 65 81 / var(--tw-text-opacity, 1));
-}
-
-/* ==========================================================================
-   Selection Summary Chip
-   ========================================================================== */
-
-.nb-booking-form__selection-summary {
-  margin-bottom: 1rem;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-radius: 0.5rem;
-  border-width: 1px;
-  --tw-border-opacity: 1;
-  border-color: rgb(226 232 240 / var(--tw-border-opacity, 1));
-  --tw-bg-opacity: 1;
-  background-color: rgb(248 250 252 / var(--tw-bg-opacity, 1));
-  padding: 0.75rem;
-}
-
-.nb-booking-form__selection-chip {
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-  font-weight: 500;
-  --tw-text-opacity: 1;
-  color: rgb(51 65 85 / var(--tw-text-opacity, 1));
-}
-
-.nb-booking-form__selection-change {
-  cursor: pointer;
-  border-width: 0px;
-  background-color: transparent;
-  font-size: 0.75rem;
-  line-height: 1rem;
-  font-weight: 500;
-  --tw-text-opacity: 1;
-  color: rgb(100 116 139 / var(--tw-text-opacity, 1));
-  text-decoration-line: underline;
-}
-
-.nb-booking-form__selection-change:hover {
-  --tw-text-opacity: 1;
-  color: rgb(51 65 85 / var(--tw-text-opacity, 1));
-}
-
-/* ==========================================================================
-   Details Form
-   ========================================================================== */
-
-.nb-booking-form__details > :not([hidden]) ~ :not([hidden]) {
-  --tw-space-y-reverse: 0;
-  margin-top: calc(1rem * calc(1 - var(--tw-space-y-reverse)));
-  margin-bottom: calc(1rem * var(--tw-space-y-reverse));
-}
-
-/* ==========================================================================
-   Submit Button
-   ========================================================================== */
-
-.nb-booking-form__submit-btn {
-  display: flex;
-  width: 100%;
-  cursor: pointer;
-  align-items: center;
-  justify-content: center;
-  border-radius: 0.5rem;
-  border-width: 1px;
-  border-color: transparent;
-  --tw-bg-opacity: 1;
-  background-color: rgb(51 65 85 / var(--tw-bg-opacity, 1));
-  padding-top: 0.75rem;
-  padding-bottom: 0.75rem;
-  padding-right: 1rem;
-  padding-left: 1rem;
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-  font-weight: 500;
-  --tw-text-opacity: 1;
-  color: rgb(255 255 255 / var(--tw-text-opacity, 1));
-  --tw-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-  --tw-shadow-colored: 0 1px 2px 0 var(--tw-shadow-color);
-  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
-  transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-  transition-duration: 200ms;
-}
-
-.nb-booking-form__submit-btn:hover {
-  --tw-bg-opacity: 1;
-  background-color: rgb(30 41 59 / var(--tw-bg-opacity, 1));
-}
-
-.nb-booking-form__submit-btn:focus {
-  outline: 2px solid transparent;
-  outline-offset: 2px;
-  --tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);
-  --tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);
-  box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000);
-  --tw-ring-opacity: 1;
-  --tw-ring-color: rgb(100 116 139 / var(--tw-ring-opacity, 1));
-  --tw-ring-offset-width: 2px;
-}
-
-.nb-booking-form__submit-btn:disabled {
-  cursor: not-allowed;
-  opacity: 0.5;
-}
-
-.nb-booking-form__spinner {
-  margin-left: 0.5rem;
-  height: 1rem;
-  width: 1rem;
-}
-
-@keyframes nb-spin {
-  to {
-    transform: rotate(-360deg);
-  }
-}
-
-.nb-booking-form__spinner {
-  animation: nb-spin 1s linear infinite;
-  border-radius: 9999px;
-  border-width: 2px;
-  --tw-border-opacity: 1;
-  border-color: rgb(255 255 255 / var(--tw-border-opacity, 1));
-  border-top-color: transparent;
-}
-
-.nb-booking-form__terms {
-  margin-top: 0.75rem;
-  text-align: center;
-  font-size: 0.75rem;
-  line-height: 1rem;
-  --tw-text-opacity: 1;
-  color: rgb(156 163 175 / var(--tw-text-opacity, 1));
-}
-
-/* ==========================================================================
-   Error Banner
-   ========================================================================== */
-
-.nb-booking-form__error-banner {
-  border-radius: 0.5rem;
-  border-width: 1px;
-  --tw-border-opacity: 1;
-  border-color: rgb(254 202 202 / var(--tw-border-opacity, 1));
-  --tw-bg-opacity: 1;
-  background-color: rgb(254 242 242 / var(--tw-bg-opacity, 1));
-  padding: 1rem;
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-  --tw-text-opacity: 1;
-  color: rgb(185 28 28 / var(--tw-text-opacity, 1));
-}
-
-/* ==========================================================================
-   Success State
-   ========================================================================== */
-
-.nb-booking-form__success-icon {
-  margin-right: auto;
-  margin-left: auto;
-  margin-bottom: 1rem;
-  display: flex;
-  height: 4rem;
-  width: 4rem;
-  align-items: center;
-  justify-content: center;
-  border-radius: 9999px;
-  --tw-bg-opacity: 1;
-  background-color: rgb(220 252 231 / var(--tw-bg-opacity, 1));
-}
-
-.nb-booking-form__success-icon svg {
-  height: 2rem;
-  width: 2rem;
-  --tw-text-opacity: 1;
-  color: rgb(22 163 74 / var(--tw-text-opacity, 1));
-}
-
-.nb-booking-form__success-title {
-  margin-bottom: 0.5rem;
-  font-size: 1.25rem;
-  line-height: 1.75rem;
-  font-weight: 700;
-  --tw-text-opacity: 1;
-  color: rgb(17 24 39 / var(--tw-text-opacity, 1));
-}
-
-.nb-booking-form__success-text {
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-  --tw-text-opacity: 1;
-  color: rgb(75 85 99 / var(--tw-text-opacity, 1));
-}
-
-.nb-booking-form__manual-instructions {
-  margin-top: 1rem;
-  white-space: pre-wrap;
-  border-radius: 0.5rem;
-  --tw-bg-opacity: 1;
-  background-color: rgb(249 250 251 / var(--tw-bg-opacity, 1));
-  padding: 1rem;
-  text-align: right;
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-  --tw-text-opacity: 1;
-  color: rgb(55 65 81 / var(--tw-text-opacity, 1));
-}
-
-/* ==========================================================================
-   Unavailable State
-   ========================================================================== */
-
-.nb-booking-form__unavailable-icon {
-  margin-right: auto;
-  margin-left: auto;
-  margin-bottom: 1rem;
-  display: flex;
-  height: 4rem;
-  width: 4rem;
-  align-items: center;
-  justify-content: center;
-  border-radius: 9999px;
-  --tw-bg-opacity: 1;
-  background-color: rgb(254 249 195 / var(--tw-bg-opacity, 1));
-}
-
-.nb-booking-form__unavailable-icon svg {
-  height: 2rem;
-  width: 2rem;
-  --tw-text-opacity: 1;
-  color: rgb(202 138 4 / var(--tw-text-opacity, 1));
-}
-
-.nb-booking-form__unavailable-title {
-  margin-bottom: 0.5rem;
-  font-size: 1.25rem;
-  line-height: 1.75rem;
-  font-weight: 700;
-  --tw-text-opacity: 1;
-  color: rgb(17 24 39 / var(--tw-text-opacity, 1));
-}
-
-.nb-booking-form__unavailable-text {
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-  --tw-text-opacity: 1;
-  color: rgb(75 85 99 / var(--tw-text-opacity, 1));
-}
-
-/* ==========================================================================
-   Payment
-   ========================================================================== */
-
-.nb-booking-payment__title {
-  margin-bottom: 1rem;
-  font-size: 1.125rem;
-  line-height: 1.75rem;
-  font-weight: 500;
-  --tw-text-opacity: 1;
-  color: rgb(17 24 39 / var(--tw-text-opacity, 1));
-}
-
-.nb-booking-payment__element {
-  margin-bottom: 1rem;
-  border-radius: 0.5rem;
-  border-width: 1px;
-  --tw-border-opacity: 1;
-  border-color: rgb(229 231 235 / var(--tw-border-opacity, 1));
-  --tw-bg-opacity: 1;
-  background-color: rgb(249 250 251 / var(--tw-bg-opacity, 1));
-  padding: 1rem;
-}
-
-.nb-booking-form__payment-summary {
-  margin-bottom: 1.5rem;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-radius: 0.5rem;
-  border-width: 1px;
-  --tw-border-opacity: 1;
-  border-color: rgb(241 245 249 / var(--tw-border-opacity, 1));
-  --tw-bg-opacity: 1;
-  background-color: rgb(248 250 252 / var(--tw-bg-opacity, 1));
-  padding: 1rem;
-}
-
-.nb-booking-form__payment-label {
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-  --tw-text-opacity: 1;
-  color: rgb(75 85 99 / var(--tw-text-opacity, 1));
-}
-
-.nb-booking-form__payment-amount {
-  font-size: 1.125rem;
-  line-height: 1.75rem;
-  font-weight: 700;
-  --tw-text-opacity: 1;
-  color: rgb(17 24 39 / var(--tw-text-opacity, 1));
-}
-
-/* ==========================================================================
-   DatePicker
-   ========================================================================== */
-
-.nb-date-picker {
-  overflow: hidden;
-  border-radius: 0.5rem;
-  border-width: 1px;
-  --tw-border-opacity: 1;
-  border-color: rgb(229 231 235 / var(--tw-border-opacity, 1));
-  --tw-bg-opacity: 1;
-  background-color: rgb(255 255 255 / var(--tw-bg-opacity, 1));
-}
-
-.nb-date-picker__nav {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-bottom-width: 1px;
-  --tw-border-opacity: 1;
-  border-color: rgb(229 231 235 / var(--tw-border-opacity, 1));
-  --tw-bg-opacity: 1;
-  background-color: rgb(249 250 251 / var(--tw-bg-opacity, 1));
-  padding-right: 0.75rem;
-  padding-left: 0.75rem;
-  padding-top: 0.5rem;
-  padding-bottom: 0.5rem;
-}
-
-.nb-date-picker__nav-btn {
-  cursor: pointer;
-  border-radius: 0.25rem;
-  border-width: 0px;
-  background-color: transparent;
-  padding: 0.25rem;
-  --tw-text-opacity: 1;
-  color: rgb(107 114 128 / var(--tw-text-opacity, 1));
-  transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-  transition-duration: 100ms;
-}
-
-.nb-date-picker__nav-btn:hover:not(:disabled) {
-  --tw-bg-opacity: 1;
-  background-color: rgb(229 231 235 / var(--tw-bg-opacity, 1));
-  --tw-text-opacity: 1;
-  color: rgb(55 65 81 / var(--tw-text-opacity, 1));
-}
-
-.nb-date-picker__nav-btn:disabled {
-  cursor: not-allowed;
-  opacity: 0.3;
-}
-
-.nb-date-picker__title {
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-  font-weight: 600;
-  --tw-text-opacity: 1;
-  color: rgb(55 65 81 / var(--tw-text-opacity, 1));
-}
-
-.nb-date-picker__header {
-  display: grid;
-  border-bottom-width: 1px;
-  --tw-border-opacity: 1;
-  border-color: rgb(243 244 246 / var(--tw-border-opacity, 1));
-    grid-template-columns: repeat(7, 1fr);
-}
-
-.nb-date-picker__day-label {
-  padding-top: 0.5rem;
-  padding-bottom: 0.5rem;
-  text-align: center;
-  font-size: 0.75rem;
-  line-height: 1rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  --tw-text-opacity: 1;
-  color: rgb(156 163 175 / var(--tw-text-opacity, 1));
-}
-
-.nb-date-picker__grid {
-  position: relative;
-  display: grid;
-  --tw-bg-opacity: 1;
-  background-color: rgb(255 255 255 / var(--tw-bg-opacity, 1));
-    grid-template-columns: repeat(7, 1fr);
-}
-
-.nb-date-picker__grid--loading {
-  pointer-events: none;
-  opacity: 0.4;
-}
-
-.nb-date-picker__cell {
-  display: flex;
-  cursor: default;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  border-width: 0px;
-  background-color: transparent;
-  padding-top: 0.375rem;
-  padding-bottom: 0.375rem;
-  transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-  transition-duration: 100ms;
-    min-height: 38px;
-}
-
-.nb-date-picker__cell--available:not(.nb-date-picker__cell--outside) {
-  cursor: pointer;
-}
-
-.nb-date-picker__cell--available:not(.nb-date-picker__cell--outside):hover {
-  --tw-bg-opacity: 1;
-  background-color: rgb(248 250 252 / var(--tw-bg-opacity, 1));
-}
-
-.nb-date-picker__cell--outside {
-  opacity: 0.2;
-}
-
-.nb-date-picker__cell--disabled:not(.nb-date-picker__cell--outside) {
-  opacity: 0.3;
-}
-
-.nb-date-picker__cell--today .nb-date-picker__date {
-  display: flex;
-  height: 1.75rem;
-  width: 1.75rem;
-  align-items: center;
-  justify-content: center;
-  border-radius: 9999px;
-  --tw-bg-opacity: 1;
-  background-color: rgb(51 65 85 / var(--tw-bg-opacity, 1));
-  --tw-text-opacity: 1;
-  color: rgb(255 255 255 / var(--tw-text-opacity, 1));
-}
-
-.nb-date-picker__cell--selected {
-  --tw-bg-opacity: 1;
-  background-color: rgb(241 245 249 / var(--tw-bg-opacity, 1));
-}
-
-.nb-date-picker__cell--selected .nb-date-picker__date {
-  display: flex;
-  height: 1.75rem;
-  width: 1.75rem;
-  align-items: center;
-  justify-content: center;
-  border-radius: 9999px;
-  --tw-bg-opacity: 1;
-  background-color: rgb(51 65 85 / var(--tw-bg-opacity, 1));
-  font-weight: 700;
-  --tw-text-opacity: 1;
-  color: rgb(255 255 255 / var(--tw-text-opacity, 1));
-}
-
-.nb-date-picker__date {
-  font-size: 0.75rem;
-  line-height: 1rem;
-  font-weight: 500;
-  line-height: 1;
-  --tw-text-opacity: 1;
-  color: rgb(55 65 81 / var(--tw-text-opacity, 1));
-}
-
-.nb-date-picker__dot {
-  margin-top: 0.125rem;
-  height: 0.25rem;
-  width: 0.25rem;
-  border-radius: 9999px;
-    background-color: rgb(71 85 105); /* slate-600 */
-}
-
-.nb-date-picker__loading {
-  position: absolute;
-  inset: 0px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.nb-date-picker__spinner {
-  height: 1.25rem;
-  width: 1.25rem;
-}
-
-@keyframes nb-spin {
-  to {
-    transform: rotate(-360deg);
-  }
-}
-
-.nb-date-picker__spinner {
-  animation: nb-spin 1s linear infinite;
-  border-radius: 9999px;
-  border-width: 2px;
-  border-color: rgb(203 213 225 / var(--tw-border-opacity, 1));
-  --tw-border-opacity: 1;
-  border-top-color: rgb(51 65 85 / var(--tw-border-opacity, 1));
-}
-
-/* ==========================================================================
-   SlotPicker
-   ========================================================================== */
-
-.nb-slot-picker__grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem;
-}
-
-@media (min-width: 480px) {
-    .nb-slot-picker__grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-.nb-slot-picker__pill {
-  display: flex;
-  cursor: pointer;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  border-radius: 0.5rem;
-  border-width: 1px;
-  --tw-border-opacity: 1;
-  border-color: rgb(229 231 235 / var(--tw-border-opacity, 1));
-  --tw-bg-opacity: 1;
-  background-color: rgb(255 255 255 / var(--tw-bg-opacity, 1));
-  padding-top: 0.625rem;
-  padding-bottom: 0.625rem;
-  padding-right: 0.75rem;
-  padding-left: 0.75rem;
-  transition-property: all;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+.nb-duration-fast {
   transition-duration: 150ms;
 }
 
-.nb-slot-picker__pill:hover:not(:disabled) {
-  --tw-border-opacity: 1;
-  border-color: rgb(148 163 184 / var(--tw-border-opacity, 1));
-  --tw-bg-opacity: 1;
-  background-color: rgb(248 250 252 / var(--tw-bg-opacity, 1));
-}
-
-.nb-slot-picker__pill--selected {
-  --tw-border-opacity: 1;
-  border-color: rgb(51 65 85 / var(--tw-border-opacity, 1));
-  --tw-bg-opacity: 1;
-  background-color: rgb(248 250 252 / var(--tw-bg-opacity, 1));
-  --tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);
-  --tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);
-  box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000);
-  --tw-ring-opacity: 1;
-  --tw-ring-color: rgb(51 65 85 / var(--tw-ring-opacity, 1));
-  --tw-ring-offset-width: 1px;
-}
-
-.nb-slot-picker__pill--unavailable {
-  cursor: not-allowed;
-  --tw-bg-opacity: 1;
-  background-color: rgb(249 250 251 / var(--tw-bg-opacity, 1));
-  opacity: 0.4;
-}
-
-.nb-slot-picker__time {
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-  font-weight: 600;
-  --tw-text-opacity: 1;
-  color: rgb(31 41 55 / var(--tw-text-opacity, 1));
-}
-
-.nb-slot-picker__capacity {
-  margin-top: 0.125rem;
-  font-size: 0.75rem;
-  line-height: 1rem;
-  --tw-text-opacity: 1;
-  color: rgb(107 114 128 / var(--tw-text-opacity, 1));
-}
-
-.nb-slot-picker__full {
-  margin-top: 0.125rem;
-  font-size: 0.75rem;
-  line-height: 1rem;
-  --tw-text-opacity: 1;
-  color: rgb(248 113 113 / var(--tw-text-opacity, 1));
-}
-
-.nb-slot-picker__empty-text {
-  padding-top: 1rem;
-  padding-bottom: 1rem;
-  text-align: center;
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-  --tw-text-opacity: 1;
-  color: rgb(107 114 128 / var(--tw-text-opacity, 1));
-}
-
-/* Skeleton loading */
-.nb-slot-picker__skeleton {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem;
-}
-
-@media (min-width: 480px) {
-    .nb-slot-picker__skeleton {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-.nb-slot-picker__skeleton-pill {
-  height: 2.5rem;
-}
-
-@keyframes nb-pulse {
-  50% {
-    opacity: .5;
-  }
-}
-
-.nb-slot-picker__skeleton-pill {
-  animation: nb-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-  border-radius: 0.5rem;
-  --tw-bg-opacity: 1;
-  background-color: rgb(243 244 246 / var(--tw-bg-opacity, 1));
-}
-
-/* ==========================================================================
-   AttendeeForm
-   ========================================================================== */
-
-.nb-attendee-form > :not([hidden]) ~ :not([hidden]) {
-  --tw-space-y-reverse: 0;
-  margin-top: calc(1rem * calc(1 - var(--tw-space-y-reverse)));
-  margin-bottom: calc(1rem * var(--tw-space-y-reverse));
-}
-
-.nb-attendee-form__field {
-    /* Individual field wrapper */
-}
-
-.nb-attendee-form__label {
-  margin-bottom: 0.375rem;
-  display: block;
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-  font-weight: 500;
-  --tw-text-opacity: 1;
-  color: rgb(55 65 81 / var(--tw-text-opacity, 1));
-}
-
-.nb-attendee-form__required {
-  margin-right: 0.125rem;
-  --tw-text-opacity: 1;
-  color: rgb(239 68 68 / var(--tw-text-opacity, 1));
-}
-
-.nb-attendee-form__optional {
-  margin-right: 0.375rem;
-  font-size: 0.75rem;
-  line-height: 1rem;
-  font-weight: 400;
-  --tw-text-opacity: 1;
-  color: rgb(156 163 175 / var(--tw-text-opacity, 1));
-}
-
-.nb-attendee-form__input {
-  display: block;
-  width: 100%;
-  border-radius: 0.5rem;
-  border-width: 1px;
-  --tw-border-opacity: 1;
-  border-color: rgb(229 231 235 / var(--tw-border-opacity, 1));
-  --tw-bg-opacity: 1;
-  background-color: rgb(249 250 251 / var(--tw-bg-opacity, 1));
-  padding-right: 0.75rem;
-  padding-left: 0.75rem;
-  padding-top: 0.625rem;
-  padding-bottom: 0.625rem;
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-  transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-  transition-duration: 150ms;
-}
-
-.nb-attendee-form__input:focus {
-  --tw-border-opacity: 1;
-  border-color: rgb(148 163 184 / var(--tw-border-opacity, 1));
-  --tw-bg-opacity: 1;
-  background-color: rgb(255 255 255 / var(--tw-bg-opacity, 1));
-  outline: 2px solid transparent;
-  outline-offset: 2px;
-  --tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);
-  --tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);
-  box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000);
-  --tw-ring-opacity: 1;
-  --tw-ring-color: rgb(203 213 225 / var(--tw-ring-opacity, 1));
-}
-
-.nb-attendee-form__input:hover:not(:focus):not(:disabled) {
-  --tw-border-opacity: 1;
-  border-color: rgb(209 213 219 / var(--tw-border-opacity, 1));
-}
-
-.nb-attendee-form__input:disabled {
-  cursor: not-allowed;
-  --tw-bg-opacity: 1;
-  background-color: rgb(243 244 246 / var(--tw-bg-opacity, 1));
-  --tw-text-opacity: 1;
-  color: rgb(107 114 128 / var(--tw-text-opacity, 1));
-}
-
-.nb-attendee-form__input--error {
-  --tw-border-opacity: 1;
-  border-color: rgb(252 165 165 / var(--tw-border-opacity, 1));
-}
-
-.nb-attendee-form__input--error:focus {
-  --tw-border-opacity: 1;
-  border-color: rgb(248 113 113 / var(--tw-border-opacity, 1));
-  --tw-ring-opacity: 1;
-  --tw-ring-color: rgb(254 202 202 / var(--tw-ring-opacity, 1));
-}
-
-.nb-attendee-form__error {
-  margin-top: 0.375rem;
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-  --tw-text-opacity: 1;
-  color: rgb(220 38 38 / var(--tw-text-opacity, 1));
-}
-
-/* ==========================================================================
-   PaymentMethodPicker
-   ========================================================================== */
-
-.nb-payment-method-picker {
-  margin-top: 0.5rem;
-}
-
-.nb-payment-method-picker__label {
-  margin-bottom: 0.5rem;
-  display: block;
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-  font-weight: 500;
-  --tw-text-opacity: 1;
-  color: rgb(55 65 81 / var(--tw-text-opacity, 1));
-}
-
-.nb-payment-method-picker__options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
-}
-
-.nb-payment-method-picker__option {
-  display: inline-flex;
-  cursor: pointer;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.nb-payment-method-picker__radio {
-  border-radius: 9999px;
-  --tw-border-opacity: 1;
-  border-color: rgb(209 213 219 / var(--tw-border-opacity, 1));
-  --tw-text-opacity: 1;
-  color: rgb(71 85 105 / var(--tw-text-opacity, 1));
-}
-
-.nb-payment-method-picker__radio:focus {
-  --tw-ring-opacity: 1;
-  --tw-ring-color: rgb(100 116 139 / var(--tw-ring-opacity, 1));
-}
-
-.nb-payment-method-picker__text {
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-  --tw-text-opacity: 1;
-  color: rgb(55 65 81 / var(--tw-text-opacity, 1));
-}
-
-/* ==========================================================================
-   Legacy class support (kept for backward compatibility with booking-form.js entry)
-   ========================================================================== */
-
-.nb-loading {
-  padding: 1rem;
-  text-align: center;
-  --tw-text-opacity: 1;
-  color: rgb(107 114 128 / var(--tw-text-opacity, 1));
-}
-
-/* ==========================================================================
-   Responsive Design
-   ========================================================================== */
-
-@media (max-width: 640px) {
-    .nb-booking-form {
-    padding-right: 1rem;
-    padding-left: 1rem;
-  }
-
-    .nb-attendee-form__input {
-    font-size: 1rem;
-    line-height: 1.5rem;
-        /* Prevent zoom on iOS */
-  }
-
-    .nb-slot-picker__grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-/* ==========================================================================
-   Accessibility
-   ========================================================================== */
-
-/* High Contrast Mode */
-@media (prefers-contrast: high) {
-    .nb-attendee-form__input {
-    --tw-border-opacity: 1;
-    border-color: rgb(75 85 99 / var(--tw-border-opacity, 1));
-  }
-
-    .nb-attendee-form__input:focus {
-    --tw-border-opacity: 1;
-    border-color: rgb(0 0 0 / var(--tw-border-opacity, 1));
-    --tw-ring-opacity: 1;
-    --tw-ring-color: rgb(0 0 0 / var(--tw-ring-opacity, 1));
-  }
-
-    .nb-date-picker__cell--selected .nb-date-picker__date {
-    --tw-bg-opacity: 1;
-    background-color: rgb(0 0 0 / var(--tw-bg-opacity, 1));
-  }
-
-    .nb-slot-picker__pill--selected {
-    --tw-border-opacity: 1;
-    border-color: rgb(0 0 0 / var(--tw-border-opacity, 1));
-    --tw-ring-opacity: 1;
-    --tw-ring-color: rgb(0 0 0 / var(--tw-ring-opacity, 1));
-  }
-}
-
-/* Reduced Motion */
-@media (prefers-reduced-motion: reduce) {
-    .nb-booking-form__spinner,
-    .nb-date-picker__spinner,
-    .nb-slot-picker__skeleton-pill {
-    animation: none;
-  }
-
-    .nb-slot-picker__pill,
-    .nb-date-picker__cell,
-    .nb-attendee-form__input,
-    .nb-booking-form__submit-btn {
-    transition-property: none;
-  }
-}
-
-/* Focus Visible */
-.nb-attendee-form__input:focus-visible,
-.nb-booking-form__submit-btn:focus-visible,
-.nb-date-picker__cell:focus-visible,
-.nb-slot-picker__pill:focus-visible {
-  outline-width: 2px;
-  outline-offset: 2px;
-  outline-color: #475569;
-}
-
-/* ==========================================================================
-   Print Styles
-   ========================================================================== */
-
-@media print {
-    .nb-booking-form {
-    border-width: 1px;
-    --tw-border-opacity: 1;
-    border-color: rgb(209 213 219 / var(--tw-border-opacity, 1));
-    --tw-shadow: 0 0 #0000;
-    --tw-shadow-colored: 0 0 #0000;
-    box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
-  }
-
-    .nb-booking-form__submit-btn {
-    display: none;
-  }
-}
-
-.first\:nb-rounded-l-md:first-child {
-  border-top-right-radius: 0.375rem;
-  border-bottom-right-radius: 0.375rem;
-}
+/* ============================================================
+   Booking widget — design system, scoped to .nb-app
+   ------------------------------------------------------------
+   Colours come from the host WordPress theme first (block themes
+   expose --wp--preset--color--*), and fall back to our nb- tokens
+   (tailwind.config.js) on classic themes. The neutral scale and the
+   accent ramp are derived from that base/accent/text trio via
+   color-mix() so the widget stays coherent on any palette.
+   The typeface is inherited from the host theme (font: inherit).
+   ============================================================ */
 
 .first\:nb-pt-0:first-child {
   padding-top: 0px;
 }
 
-.last\:nb-rounded-r-md:last-child {
-  border-top-left-radius: 0.375rem;
-  border-bottom-left-radius: 0.375rem;
+.last\:nb-border-0:last-child {
+  border-width: 0px;
 }
 
 .last\:nb-border-b-0:last-child {
@@ -3651,18 +4083,14 @@ select {
   padding-bottom: 0px;
 }
 
-.hover\:nb-cursor-pointer:hover {
-  cursor: pointer;
+.hover\:nb-border-neutral-300:hover {
+  --tw-border-opacity: 1;
+  border-color: rgb(214 212 205 / var(--tw-border-opacity, 1));
 }
 
-.hover\:nb-border-gray-300:hover {
+.hover\:nb-border-neutral-500:hover {
   --tw-border-opacity: 1;
-  border-color: rgb(209 213 219 / var(--tw-border-opacity, 1));
-}
-
-.hover\:nb-border-gray-400:hover {
-  --tw-border-opacity: 1;
-  border-color: rgb(156 163 175 / var(--tw-border-opacity, 1));
+  border-color: rgb(154 154 163 / var(--tw-border-opacity, 1));
 }
 
 .hover\:nb-border-slate-300:hover {
@@ -3670,9 +4098,19 @@ select {
   border-color: rgb(203 213 225 / var(--tw-border-opacity, 1));
 }
 
+.hover\:nb-bg-accent-700:hover {
+  --tw-bg-opacity: 1;
+  background-color: rgb(13 13 14 / var(--tw-bg-opacity, 1));
+}
+
 .hover\:nb-bg-blue-700:hover {
   --tw-bg-opacity: 1;
   background-color: rgb(29 78 216 / var(--tw-bg-opacity, 1));
+}
+
+.hover\:nb-bg-danger-50:hover {
+  --tw-bg-opacity: 1;
+  background-color: rgb(254 242 242 / var(--tw-bg-opacity, 1));
 }
 
 .hover\:nb-bg-gray-100:hover {
@@ -3690,19 +4128,34 @@ select {
   background-color: rgb(67 56 202 / var(--tw-bg-opacity, 1));
 }
 
+.hover\:nb-bg-neutral-200:hover {
+  --tw-bg-opacity: 1;
+  background-color: rgb(231 229 223 / var(--tw-bg-opacity, 1));
+}
+
+.hover\:nb-bg-neutral-50:hover {
+  --tw-bg-opacity: 1;
+  background-color: rgb(248 246 241 / var(--tw-bg-opacity, 1));
+}
+
 .hover\:nb-bg-slate-50:hover {
   --tw-bg-opacity: 1;
   background-color: rgb(248 250 252 / var(--tw-bg-opacity, 1));
 }
 
-.hover\:nb-bg-slate-700:hover {
-  --tw-bg-opacity: 1;
-  background-color: rgb(51 65 85 / var(--tw-bg-opacity, 1));
+.hover\:nb-text-accent-500:hover {
+  --tw-text-opacity: 1;
+  color: rgb(37 37 37 / var(--tw-text-opacity, 1));
 }
 
 .hover\:nb-text-blue-800:hover {
   --tw-text-opacity: 1;
   color: rgb(30 64 175 / var(--tw-text-opacity, 1));
+}
+
+.hover\:nb-text-danger-500:hover {
+  --tw-text-opacity: 1;
+  color: rgb(179 38 30 / var(--tw-text-opacity, 1));
 }
 
 .hover\:nb-text-gray-500:hover {
@@ -3720,11 +4173,6 @@ select {
   color: rgb(55 65 81 / var(--tw-text-opacity, 1));
 }
 
-.hover\:nb-text-green-600:hover {
-  --tw-text-opacity: 1;
-  color: rgb(22 163 74 / var(--tw-text-opacity, 1));
-}
-
 .hover\:nb-text-indigo-600:hover {
   --tw-text-opacity: 1;
   color: rgb(79 70 229 / var(--tw-text-opacity, 1));
@@ -3740,9 +4188,14 @@ select {
   color: rgb(49 46 129 / var(--tw-text-opacity, 1));
 }
 
-.hover\:nb-text-red-500:hover {
+.hover\:nb-text-neutral-700:hover {
   --tw-text-opacity: 1;
-  color: rgb(239 68 68 / var(--tw-text-opacity, 1));
+  color: rgb(91 91 98 / var(--tw-text-opacity, 1));
+}
+
+.hover\:nb-text-neutral-900:hover {
+  --tw-text-opacity: 1;
+  color: rgb(15 15 16 / var(--tw-text-opacity, 1));
 }
 
 .hover\:nb-text-slate-700:hover {
@@ -3750,9 +4203,19 @@ select {
   color: rgb(51 65 85 / var(--tw-text-opacity, 1));
 }
 
+.hover\:nb-text-slate-800:hover {
+  --tw-text-opacity: 1;
+  color: rgb(30 41 59 / var(--tw-text-opacity, 1));
+}
+
 .hover\:nb-text-slate-900:hover {
   --tw-text-opacity: 1;
   color: rgb(15 23 42 / var(--tw-text-opacity, 1));
+}
+
+.hover\:nb-text-success-500:hover {
+  --tw-text-opacity: 1;
+  color: rgb(22 121 75 / var(--tw-text-opacity, 1));
 }
 
 .hover\:nb-text-white:hover {
@@ -3760,16 +4223,23 @@ select {
   color: rgb(255 255 255 / var(--tw-text-opacity, 1));
 }
 
-.hover\:nb-shadow-lg:hover {
-  --tw-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
-  --tw-shadow-colored: 0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);
-  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+.hover\:nb-underline:hover {
+  text-decoration-line: underline;
+}
+
+.hover\:nb-opacity-100:hover {
+  opacity: 1;
 }
 
 .hover\:nb-shadow-md:hover {
   --tw-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
   --tw-shadow-colored: 0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color);
   box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+}
+
+.focus\:nb-border-accent-500:focus {
+  --tw-border-opacity: 1;
+  border-color: rgb(37 37 37 / var(--tw-border-opacity, 1));
 }
 
 .focus\:nb-border-indigo-500:focus {
@@ -3780,6 +4250,11 @@ select {
 .focus\:nb-border-slate-500:focus {
   --tw-border-opacity: 1;
   border-color: rgb(100 116 139 / var(--tw-border-opacity, 1));
+}
+
+.focus\:nb-bg-accent-50:focus {
+  --tw-bg-opacity: 1;
+  background-color: rgb(236 234 228 / var(--tw-bg-opacity, 1));
 }
 
 .focus\:nb-outline-none:focus {
@@ -3822,12 +4297,32 @@ select {
   --tw-ring-offset-width: 2px;
 }
 
+.focus-visible\:nb-outline-none:focus-visible {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+}
+
+.focus-visible\:nb-ring-2:focus-visible {
+  --tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);
+  --tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);
+  box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000);
+}
+
+.focus-visible\:nb-ring-accent-500:focus-visible {
+  --tw-ring-opacity: 1;
+  --tw-ring-color: rgb(37 37 37 / var(--tw-ring-opacity, 1));
+}
+
+.focus-visible\:nb-ring-offset-1:focus-visible {
+  --tw-ring-offset-width: 1px;
+}
+
 .disabled\:nb-cursor-not-allowed:disabled {
   cursor: not-allowed;
 }
 
-.disabled\:nb-opacity-50:disabled {
-  opacity: 0.5;
+.disabled\:nb-opacity-40:disabled {
+  opacity: 0.4;
 }
 
 .nb-group:hover .group-hover\:nb-scale-105 {
@@ -3836,57 +4331,68 @@ select {
   transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y));
 }
 
+.nb-group:hover .group-hover\:nb-opacity-100 {
+  opacity: 1;
+}
+
 @media (min-width: 640px) {
-  .sm\:nb--mx-6 {
-    margin-right: -1.5rem;
-    margin-left: -1.5rem;
-  }
+
   .sm\:nb-ml-16 {
     margin-right: 4rem;
   }
+
   .sm\:nb-mt-0 {
     margin-top: 0px;
   }
+
   .sm\:nb-inline {
     display: inline;
   }
-  .sm\:nb-flex {
-    display: flex;
-  }
+
   .sm\:nb-flex-auto {
     flex: 1 1 auto;
   }
+
   .sm\:nb-flex-none {
     flex: none;
   }
+
   .sm\:nb-grid-cols-2 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .sm\:nb-grid-cols-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .sm\:nb-grid-cols-6 {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
   .sm\:nb-flex-row {
     flex-direction: row;
   }
-  .sm\:nb-items-center {
-    align-items: center;
-  }
+
   .sm\:nb-rounded-lg {
     border-radius: 0.5rem;
   }
+
   .sm\:nb-p-10 {
     padding: 2.5rem;
   }
+
   .sm\:nb-p-6 {
     padding: 1.5rem;
   }
-  .sm\:nb-px-6 {
-    padding-right: 1.5rem;
-    padding-left: 1.5rem;
-  }
+
   .sm\:nb-pl-6 {
     padding-right: 1.5rem;
   }
+
   .sm\:nb-pr-6 {
     padding-left: 1.5rem;
   }
+
   .sm\:nb-text-5xl {
     font-size: 3rem;
     line-height: 1;
@@ -3894,18 +4400,23 @@ select {
 }
 
 @media (min-width: 768px) {
+
   .md\:nb-block {
     display: block;
   }
+
   .md\:nb-inline {
     display: inline;
   }
+
   .md\:nb-grid-cols-2 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
   .md\:nb-grid-cols-3 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+
   .md\:nb-py-32 {
     padding-top: 8rem;
     padding-bottom: 8rem;
@@ -3913,19 +4424,39 @@ select {
 }
 
 @media (min-width: 1024px) {
+
+  .lg\:nb-sticky {
+    position: sticky;
+  }
+
+  .lg\:nb-top-\[120px\] {
+    top: 120px;
+  }
+
+  .lg\:nb-col-span-1 {
+    grid-column: span 1 / span 1;
+  }
+
   .lg\:nb-col-span-2 {
     grid-column: span 2 / span 2;
   }
-  .lg\:nb--mx-8 {
-    margin-right: -2rem;
-    margin-left: -2rem;
-  }
+
   .lg\:nb-table-cell {
     display: table-cell;
   }
+
+  .lg\:nb-grid-cols-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .lg\:nb-grid-cols-3 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+
+  .lg\:nb-grid-cols-\[1fr_400px\] {
+    grid-template-columns: 1fr 400px;
+  }
+
   .lg\:nb-px-8 {
     padding-right: 2rem;
     padding-left: 2rem;
@@ -3933,14 +4464,206 @@ select {
 }
 
 @media (min-width: 1280px) {
+
   .xl\:nb-col-span-2 {
     grid-column: span 2 / span 2;
   }
+
   .xl\:nb-col-span-3 {
     grid-column: span 3 / span 3;
   }
+
   .xl\:nb-grid-cols-5 {
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
+
+  .xl\:nb-grid-cols-6 {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+/* DESCRIPTION: Shared styles for the EventHero component (.nb-event-hero*).
+   DESCRIPTION: Imported by both the frontend booking-form bundle and the admin
+   DESCRIPTION: events-app bundle so the admin preview renders identically to production. */
+
+/* ============================================================
+   EventHero — scoped to .nb-event-hero
+   ------------------------------------------------------------
+   Base palette vars are declared here (mirroring .nb-app in
+   booking-form.css) so the hero renders correctly standalone
+   in the admin preview. Inside .nb-app the parent's values
+   cascade through; the identical fallbacks here are a no-op
+   in the frontend but essential in admin.
+
+   Per-event styling overrides set --nb-* vars inline on the
+   wrapper element. Derived vars (--nb-text-secondary etc.)
+   re-derive automatically via color-mix() referencing the
+   overridden base vars.
+   ============================================================ */
+
+.nb-event-hero {
+	/* Base palette — host theme first, tailwind token fallback. */
+	--nb-accent: var(--wp--preset--color--accent, var(--wp--preset--color--primary, #252525));
+	--nb-accent-strong: color-mix(in srgb, var(--nb-accent) 70%, #000);
+	--nb-on-accent: #fff;
+	--nb-surface: var(--wp--preset--color--base, #FFFFFF);
+	--nb-ink: var(--wp--preset--color--contrast, #0F0F10);
+
+	/* Derived neutral scale — mirrors .nb-app so the hero is self-contained. */
+	--nb-text: var(--nb-ink);
+	--nb-text-secondary: color-mix(in srgb, var(--nb-ink) 62%, var(--nb-surface));
+	--nb-text-tertiary: color-mix(in srgb, var(--nb-ink) 42%, var(--nb-surface));
+	--nb-border-subtle: color-mix(in srgb, var(--nb-ink) 9%, var(--nb-surface));
+
+	/* Element-specific color tokens. Each defaults to the current look, so the
+	   hero is unchanged when no per-event override is set; inline overrides set
+	   by getEventStyleVars() win via the cascade (inline > stylesheet). */
+	--nb-title-text: var(--nb-on-accent);
+	--nb-pill-text: var(--nb-on-accent);
+	--nb-pill-bg: color-mix(in srgb, #fff 22%, transparent);
+	--nb-price-text: var(--nb-ink);
+	--nb-button-bg: var(--nb-accent);
+	--nb-button-text: var(--nb-on-accent);
+
+	max-width: 48.75rem; /* 780px */
+	margin-inline: auto;
+	background: var(--nb-surface);
+	border: 1px solid var(--nb-border-subtle);
+	border-radius: var(--nb-radius, 1rem);
+	box-shadow: var(--nb-shadow, 0 1px 2px rgba(0, 0, 0, 0.04), 0 0 0 1px rgba(0, 0, 0, 0.04));
+	overflow: hidden;
+}
+
+.nb-event-hero__top {
+	background: linear-gradient(-160deg, var(--nb-accent) 0%, var(--nb-accent-strong) 100%);
+	padding: calc(2rem * var(--nb-spacing-mult, 1)) calc(2rem * var(--nb-spacing-mult, 1));
+	color: var(--nb-title-text);
+}
+
+/* When the event has a featured image, it becomes the header background and the
+   accent "Header background" color is not shown. A neutral dark scrim layers over
+   the image only so the title (in --nb-on-accent) stays legible — no accent tint.
+   --nb-banner is set inline by EventHero. */
+.nb-event-hero__top--has-banner {
+	background:
+		linear-gradient(-160deg, rgba(0, 0, 0, 0.15) 0%, rgba(0, 0, 0, 0.45) 100%),
+		var(--nb-banner) center/cover no-repeat;
+}
+
+.nb-event-hero__tag {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	background: var(--nb-pill-bg);
+	color: var(--nb-pill-text);
+	border-radius: 9999px;
+	padding: 0.25rem 0.75rem;
+	font-size: 0.6875rem;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	margin-bottom: calc(1rem * var(--nb-spacing-mult, 1));
+}
+
+.nb-event-hero__title {
+	font-size: var(--nb-heading-size, 2rem);
+	font-weight: var(--nb-heading-weight, 700);
+	letter-spacing: -0.025em;
+	line-height: 1.15;
+	margin: 0 0 calc(0.75rem * var(--nb-spacing-mult, 1));
+	/* Explicit color so WP admin h2 rules can't clobber the inherited value. */
+	color: var(--nb-title-text);
+}
+
+.nb-event-hero__sub {
+	font-size: 0.9375rem;
+	opacity: 0.9;
+	line-height: 1.5;
+	max-width: 30rem;
+}
+
+.nb-event-hero__body {
+	padding: calc(1.5rem * var(--nb-spacing-mult, 1)) calc(2rem * var(--nb-spacing-mult, 1));
+}
+
+.nb-event-hero__meta {
+	display: flex;
+	flex-wrap: wrap;
+	gap: calc(1.25rem * var(--nb-spacing-mult, 1)) calc(1.5rem * var(--nb-spacing-mult, 1));
+	margin-bottom: calc(1.25rem * var(--nb-spacing-mult, 1));
+}
+
+.nb-event-hero__meta-item {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	font-size: 0.875rem;
+	color: var(--nb-text-secondary);
+}
+
+.nb-event-hero__meta-icon {
+	width: 1.25rem;
+	display: inline-flex;
+	justify-content: center;
+	color: var(--nb-text-tertiary);
+	flex-shrink: 0;
+}
+
+.nb-event-hero__desc {
+	font-size: 0.9375rem;
+	color: var(--nb-text-secondary);
+	line-height: 1.7;
+	margin-bottom: calc(1.5rem * var(--nb-spacing-mult, 1));
+}
+
+.nb-event-hero__cta {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 1rem;
+	padding-top: calc(1.25rem * var(--nb-spacing-mult, 1));
+	border-top: 1px solid var(--nb-border-subtle);
+}
+
+.nb-event-hero__price {
+	font-size: 1.5rem;
+	font-weight: 700;
+	color: var(--nb-price-text);
+	letter-spacing: -0.02em;
+}
+
+.nb-event-hero__price-note {
+	font-size: 0.75rem;
+	color: var(--nb-price-text);
+	font-weight: 400;
+}
+
+/* Hero-scoped button: uses the split --nb-button-bg / --nb-button-text tokens so
+   the button can be styled independently from the header band. Defaults preserve
+   the accent look; hover/active darken the chosen button background. */
+.nb-event-hero .nemtly-button-primary {
+	background: var(--nb-button-bg);
+	border-color: var(--nb-button-bg);
+	color: var(--nb-button-text);
+	border-radius: var(--nb-button-radius, 0.375rem);
+}
+
+.nb-event-hero .nemtly-button-primary:hover:not(:disabled) {
+	background: color-mix(in srgb, var(--nb-button-bg) 86%, #000);
+	border-color: color-mix(in srgb, var(--nb-button-bg) 86%, #000);
+}
+
+.nb-event-hero .nemtly-button-primary:active:not(:disabled) {
+	background: color-mix(in srgb, var(--nb-button-bg) 72%, #000);
+	border-color: color-mix(in srgb, var(--nb-button-bg) 72%, #000);
+}
+
+/* ── Responsive (container-based, matches the widget approach) ── */
+@container (max-width: 28rem) {
+	.nb-event-hero__top,
+	.nb-event-hero__body {
+		padding: calc(1.5rem * var(--nb-spacing-mult, 1)) calc(1.25rem * var(--nb-spacing-mult, 1));
+	}
 }
 

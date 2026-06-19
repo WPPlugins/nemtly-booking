@@ -93,6 +93,7 @@ class Service_Container {
         // Initialize shortcodes
         $this->container->get( 'shortcodes' );
         $this->container->get( 'dashboard_shortcode' );
+        $this->container->get( 'single_event_shortcode' );
         // Initialize Google Calendar sync (registers booking hooks)
         $google_calendar_service = new Google_Calendar_Service(
             new Google_OAuth_Provider(),

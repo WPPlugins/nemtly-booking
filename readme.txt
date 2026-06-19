@@ -2,9 +2,9 @@
 Contributors: sapayth
 Tags: booking, appointments, event calendar, appointment scheduling, booking calendar
 Requires at least: 5.8
-Tested up to: 6.9
+Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 2.1.1
+Stable tag: 2.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -163,6 +163,18 @@ Yes. All strings use the `nemtly-booking` text domain and are translation-ready.
 4. Customers select available dates and time slots in real time from the booking calendar
 
 == Changelog ==
+
+= 2.2.0 20-06-2026 =
+* Security - Remove obfuscated payload injected into tailwind.config.js; revert .gitignore tampering that exposed secret file patterns
+* New - Setup wizard with business-type personas, work hours, notifications, payments, and branding steps
+* New - Per-event styling system with template presets (Mono, Bold, Warm, Ocean, Forest, Festive)
+* New - Classic theme support via template loader for archive and single event views
+* New - Single event shortcode and extended shortcode library
+* New - Telemetry manager for opt-in usage tracking
+* Improved - Event calendar block UI and edit experience
+* Improved - Events loop query variation for block editor
+* Improved - Booking form wizard with new AvailabilityEditor, StylingStep, ReviewStep, and booking sub-components
+* Fix - Replace deprecated get_page_by_title() with WP_Query
 
 = 2.1.1 31-03-2026 =
 * New - Categories & Tags admin page for organizing events

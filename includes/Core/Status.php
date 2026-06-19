@@ -22,10 +22,11 @@ class Status {
 
     // -- Booking statuses (stored in nemtly_bookings.booking_status) --
 
-    public const BOOKING_PENDING   = 'pending';
-    public const BOOKING_CONFIRMED = 'confirmed';
-    public const BOOKING_CANCELLED = 'cancelled';
-    public const BOOKING_REJECTED  = 'rejected';
+    public const BOOKING_PENDING    = 'pending';
+    public const BOOKING_CONFIRMED  = 'confirmed';
+    public const BOOKING_CANCELLED  = 'cancelled';
+    public const BOOKING_REJECTED   = 'rejected';
+    public const BOOKING_WAITLISTED = 'waitlisted';
 
     /**
      * All valid booking statuses
@@ -40,6 +41,7 @@ class Status {
             self::BOOKING_CONFIRMED,
             self::BOOKING_CANCELLED,
             self::BOOKING_REJECTED,
+            self::BOOKING_WAITLISTED,
         ];
     }
 

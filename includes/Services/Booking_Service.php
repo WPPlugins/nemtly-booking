@@ -89,7 +89,7 @@ class Booking_Service {
                 'booking_date'   => sanitize_text_field( $data['booking_date'] ?? $event->get_date() ),
                 'booking_start'  => $this->build_datetime( $data['booking_date'] ?? $event->get_date(), $data['booking_start'] ?? null ),
                 'booking_end'    => $this->build_datetime( $data['booking_date'] ?? $event->get_date(), $data['booking_end'] ?? null ),
-                'booking_meta'   => $data['booking_meta'] ?? [],
+                'booking_meta'   => $this->sanitize_booking_meta( $data['booking_meta'] ?? [], $data ),
                 'booking_status' => Status::BOOKING_PENDING,
             ]
         );
@@ -113,6 +113,120 @@ class Booking_Service {
         do_action( 'nemtly_booking_event_booking_created', $saved_booking->to_array() );
 
         return $saved_booking;
+    }
+
+    /**
+     * Create a waitlist entry for a full event.
+     *
+     * Waitlist entries are bookings with the `waitlisted` status: they hold a
+     * place in the queue without decrementing availability or collecting
+     * payment. Promotion to a confirmed seat (when a spot opens) is handled
+     * separately.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param array $data Booking data (event_id, attendee_name, attendee_email
+     *                    and optional attendee_phone / booking_date /
+     *                    booking_start / booking_end / booking_meta).
+     *
+     * @return Booking
+     * @throws \Exception When the event is missing or the entry cannot be saved.
+     */
+    public function create_waitlist_entry( array $data ): Booking {
+        $event = $this->event_repository->find( (int) ( $data['event_id'] ?? 0 ) );
+        if ( ! $event ) {
+            throw new \Exception( esc_html__( 'Event not found', 'nemtly-booking' ) );
+        }
+
+        if ( empty( $data['attendee_name'] ) || empty( $data['attendee_email'] ) ) {
+            throw new \Exception( esc_html__( 'Name and email are required to join the waitlist', 'nemtly-booking' ) );
+        }
+
+        $booking = new Booking(
+            [
+                'event_id'       => (int) $data['event_id'],
+                'user_id'        => empty( $data['user_id'] ) ? get_current_user_id() : null,
+                'attendee_name'  => sanitize_text_field( $data['attendee_name'] ),
+                'attendee_email' => sanitize_email( $data['attendee_email'] ),
+                'attendee_phone' => ! empty( $data['attendee_phone'] ) ? sanitize_text_field( $data['attendee_phone'] ) : null,
+                'booking_date'   => sanitize_text_field( $data['booking_date'] ?? $event->get_date() ),
+                'booking_start'  => $this->build_datetime( $data['booking_date'] ?? $event->get_date(), $data['booking_start'] ?? null ),
+                'booking_end'    => $this->build_datetime( $data['booking_date'] ?? $event->get_date(), $data['booking_end'] ?? null ),
+                'booking_meta'   => $this->sanitize_booking_meta( $data['booking_meta'] ?? [], $data ),
+                'booking_status' => Status::BOOKING_WAITLISTED,
+            ]
+        );
+
+        $saved_booking = $this->booking_repository->create( $booking );
+        if ( ! $saved_booking ) {
+            throw new \Exception( esc_html__( 'Failed to join the waitlist', 'nemtly-booking' ) );
+        }
+
+        $booking_data = $saved_booking->to_array();
+
+        $this->event_manager->dispatch( 'booking.waitlisted', $booking_data );
+
+        /**
+         * Fires after a visitor joins an event waitlist.
+         *
+         * @since PBOOKING_SINCE
+         *
+         * @param array $booking_data The waitlisted booking data.
+         */
+        do_action( 'nemtly_booking_event_booking_waitlisted', $booking_data );
+
+        return $saved_booking;
+    }
+
+    /**
+     * Sanitize booking meta before it is persisted.
+     *
+     * Applies a default deep sanitizer ({@see sanitize_text_field()} on
+     * scalar string values, recursing one level into `custom_fields`) and
+     * exposes a filter so developer-injected custom fields registered via
+     * the `nemtly_booking.booking.attendee_fields` JS filter can be
+     * sanitized according to their own field types.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param array $meta Raw booking meta from the request.
+     * @param array $data Full booking request data.
+     *
+     * @return array Sanitized booking meta.
+     */
+    private function sanitize_booking_meta( array $meta, array $data ): array {
+        $sanitized = [];
+
+        foreach ( $meta as $key => $value ) {
+            if ( 'custom_fields' === $key && is_array( $value ) ) {
+                $custom_fields = [];
+                foreach ( $value as $field_key => $field_value ) {
+                    if ( is_scalar( $field_value ) ) {
+                        $custom_fields[ sanitize_key( $field_key ) ] = sanitize_text_field( (string) $field_value );
+                    }
+                }
+                $sanitized[ $key ] = $custom_fields;
+                continue;
+            }
+
+            if ( is_bool( $value ) ) {
+                $sanitized[ $key ] = $value;
+            } elseif ( is_scalar( $value ) ) {
+                $sanitized[ $key ] = sanitize_text_field( (string) $value );
+            } else {
+                $sanitized[ $key ] = $value;
+            }
+        }
+
+        /**
+         * Filters sanitized booking meta before it is persisted.
+         *
+         * @since PBOOKING_SINCE
+         *
+         * @param array $sanitized Sanitized booking meta, keyed by meta key.
+         * @param array $data      Full booking request data.
+         */
+        return apply_filters( 'nemtly_booking_sanitize_booking_meta', $sanitized, $data );
     }
 
     /**

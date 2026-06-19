@@ -65,13 +65,6 @@ class Plugin {
     private $admin;
 
     /**
-     * URL rewrite handler
-     *
-     * @var URL_Rewrite
-     */
-    private $url_rewrite;
-
-    /**
      * Block Registry
      *
      * @var Block_Registry
@@ -105,22 +98,21 @@ class Plugin {
         $this->init_container();
         $this->init_hooks();
 
-        // Initialize URL rewrite rules
-        $this->url_rewrite = new URL_Rewrite();
-
         // Initialize Block Registry
         $this->block_registry = new Block_Registry( $this->container );
         add_action( 'init', [ $this->block_registry, 'init' ] );
 
-        // Initialize Block Template Manager
+        // Block themes render events via the FSE templates registered here.
         $template_manager = new Block_Template_Manager();
         $template_manager->init();
+
+        // Classic themes render the same events views through PHP templates.
+        $classic_template_loader = new Classic_Template_Loader();
+        $classic_template_loader->init();
 
         // Initialize Pattern Manager
         $pattern_manager = new Pattern_Manager();
         $pattern_manager->init();
-
-        require_once NEMTLY_BOOKING_PATH . 'functions/common.php';
     }
 
     /**
@@ -143,12 +135,13 @@ class Plugin {
      */
     private function define_constants()
     {
-        $this->define( 'NEMTLY_BOOKING_VERSION', '1.2.0' );
+        $this->define( 'NEMTLY_BOOKING_VERSION', '2.0.1' );
         $this->define( 'NEMTLY_BOOKING_DIR', plugin_dir_path( NEMTLY_BOOKING_FILE ) );
         $this->define( 'NEMTLY_BOOKING_PATH', plugin_dir_path( NEMTLY_BOOKING_FILE ) );
         $this->define( 'NEMTLY_BOOKING_URL', plugin_dir_url( NEMTLY_BOOKING_FILE ) );
         $this->define( 'NEMTLY_BOOKING_ASSETS', NEMTLY_BOOKING_URL . 'assets' );
         $this->define( 'NEMTLY_BOOKING_INCLUDES', NEMTLY_BOOKING_URL . 'includes' );
+        $this->define( 'NEMTLY_BOOKING_TELEMETRY_TOKEN', '3c6f5df3-7797-4394-89b5-27d54de2ba77' );
     }
 
     /**
@@ -174,6 +167,10 @@ class Plugin {
         register_activation_hook( NEMTLY_BOOKING_FILE, [ $this, 'activate' ] );
         register_deactivation_hook( NEMTLY_BOOKING_FILE, [ $this, 'deactivate' ] );
         add_action( 'init', [ $this, 'init' ] );
+
+        // Boot telemetry on init so its translated strings load at the correct time
+        // (weekly opt-in usage report + deactivation survey).
+        add_action( 'init', [ Telemetry_Manager::class, 'init' ] );
 
         // Initialize REST API
         add_action( 'rest_api_init', [ $this, 'init_rest_api' ] );
@@ -307,11 +304,19 @@ class Plugin {
             wp_schedule_event( time(), 'hourly', 'nemtly_booking_hourly_reminder' );
         }
 
-        // Register CPT, taxonomies and custom rewrite rules before flushing so they are written to the rules table
+        // Register CPT and taxonomies before flushing so their rewrite rules are written to the rules table
         $this->register_post_types();
         $this->register_taxonomies();
-        $this->url_rewrite->add_booking_rewrite_rules();
         flush_rewrite_rules();
+
+        // Ensure the customer dashboard page exists (idempotent — reused by title).
+        ( new \NemtlyBooking\Services\Setup_Service() )->create_page_for_role( 'dashboard' );
+
+        // Flag a one-shot redirect to the setup wizard. Skipped on multisite
+        // network activation and bulk activation so we don't hijack those flows.
+        if ( ! is_network_admin() && ! isset( $_GET['activate-multi'] ) ) {
+            set_transient( 'nemtly_booking_activation_redirect', 1, 30 );
+        }
     }
 
     /**
@@ -326,6 +331,25 @@ class Plugin {
 
         // Flush rewrite rules
         flush_rewrite_rules();
+
+        // Notify the telemetry server of deactivation (non-blocking, fire-and-forget).
+        if ( function_exists( 'wp_remote_post' ) ) {
+            $token      = defined( 'NEMTLY_BOOKING_TELEMETRY_TOKEN' ) ? NEMTLY_BOOKING_TELEMETRY_TOKEN : '';
+            $server_url = apply_filters( 'nemtly_booking_telemetry_server_url', 'https://feedio.sapayth.com/api/t/' . $token . '/' );
+            $endpoint   = rtrim( $server_url, '/' ) . '/plugin-deactivate';
+
+            wp_remote_post(
+                $endpoint,
+                [
+                    'timeout'  => 2,
+                    'blocking' => false,
+                    'body'     => [
+                        'url'         => home_url(),
+                        'plugin_slug' => 'nemtly-booking',
+                    ],
+                ]
+            );
+        }
     }
 
     /**
@@ -432,7 +456,7 @@ class Plugin {
         $meta_fields = [
             Event_Creator::META_EVENT_DATE     => 'string',
             Event_Creator::META_EVENT_TIME     => 'string',
-            Event_Creator::META_EVENT_TIMEZONE  => 'string',
+            Event_Creator::META_EVENT_TIMEZONE => 'string',
             Event_Creator::META_EVENT_TYPE     => 'string',
             Event_Creator::META_EVENT_DATE_UTC => 'string',
             Event_Creator::META_EVENT_TIME_UTC => 'string',

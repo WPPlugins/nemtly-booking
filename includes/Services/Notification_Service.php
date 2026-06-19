@@ -601,7 +601,7 @@ This is an automated reminder email. Please do not reply to this message.',
      */
     private function get_default_new_booking_admin_template() {
         return '
-        <div style="max-width: 600px; margin: 0 auto; font-family: Arial, sans-serif;">
+        <div style="max-width: 600px; margin: 0 auto;">
             <h2 style="color: #333;">New Booking Received</h2>
             <p>A new booking has been received:</p>
             <div style="background: #f9f9f9; padding: 20px; margin: 20px 0; border-radius: 5px;">
@@ -625,7 +625,7 @@ This is an automated reminder email. Please do not reply to this message.',
      */
     private function get_default_cancellation_admin_template() {
         return '
-        <div style="max-width: 600px; margin: 0 auto; font-family: Arial, sans-serif;">
+        <div style="max-width: 600px; margin: 0 auto;">
             <h2 style="color: #333;">Booking Cancelled</h2>
             <p>A booking has been cancelled:</p>
             <div style="background: #f9f9f9; padding: 20px; margin: 20px 0; border-radius: 5px;">
@@ -648,7 +648,7 @@ This is an automated reminder email. Please do not reply to this message.',
      */
     private function get_default_status_change_admin_template() {
         return '
-        <div style="max-width: 600px; margin: 0 auto; font-family: Arial, sans-serif;">
+        <div style="max-width: 600px; margin: 0 auto;">
             <h2 style="color: #333;">Booking Status Changed</h2>
             <p>A booking status has been updated:</p>
             <div style="background: #f9f9f9; padding: 20px; margin: 20px 0; border-radius: 5px;">
@@ -853,7 +853,7 @@ This is an automated reminder email. Please do not reply to this message.',
             <meta name="viewport" content="width=device-width, initial-scale=1.0">
             <title>Pulse Booking Email</title>
         </head>
-        <body style="margin: 0; padding: 0; font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
+        <body style="margin: 0; padding: 0; line-height: 1.6; color: #333;">
             <div style="max-width: 600px; margin: 0 auto; padding: 20px;">
                 ' . $content . '
             </div>
@@ -917,7 +917,7 @@ This is an automated reminder email. Please do not reply to this message.',
      */
     private function get_default_booking_confirmation_template() {
         return '
-        <div style="max-width: 600px; margin: 0 auto; font-family: Arial, sans-serif;">
+        <div style="max-width: 600px; margin: 0 auto;">
             <h2 style="color: #333;">Booking Confirmation</h2>
             <p>Dear {attendee_name},</p>
             <p>Your booking has been confirmed for the following event:</p>
@@ -940,7 +940,7 @@ This is an automated reminder email. Please do not reply to this message.',
      */
     private function get_default_status_notification_template() {
         return '
-        <div style="max-width: 600px; margin: 0 auto; font-family: Arial, sans-serif;">
+        <div style="max-width: 600px; margin: 0 auto;">
             <h2 style="color: #333;">Booking Status Update</h2>
             <p>Dear {attendee_name},</p>
             <p>Your booking status has been updated from <strong>{old_status}</strong> to <strong>{new_status}</strong>.</p>
@@ -960,7 +960,7 @@ This is an automated reminder email. Please do not reply to this message.',
      */
     private function get_default_cancellation_template() {
         return '
-        <div style="max-width: 600px; margin: 0 auto; font-family: Arial, sans-serif;">
+        <div style="max-width: 600px; margin: 0 auto;">
             <h2 style="color: #333;">Booking Cancelled</h2>
             <p>Dear {attendee_name},</p>
             <p>Your booking has been cancelled for the following event:</p>
@@ -981,7 +981,7 @@ This is an automated reminder email. Please do not reply to this message.',
      */
     private function get_default_reminder_template() {
         return '
-        <div style="max-width: 600px; margin: 0 auto; font-family: Arial, sans-serif;">
+        <div style="max-width: 600px; margin: 0 auto;">
             <h2 style="color: #333;">Event Reminder</h2>
             <p>Dear {attendee_name},</p>
             <p>This is a reminder for your upcoming event:</p>

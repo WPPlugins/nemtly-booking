@@ -1075,15 +1075,23 @@ class Events_Controller extends Nemtly_API {
                 $query->the_post();
                 $event_id = get_the_ID();
 
-                // Build start/end timestamps for time-level filtering
+                // Build start/end timestamps for time-level filtering. Both ends use the
+                // UTC meta so the comparison shares a single baseline; fall back to the
+                // local meta for events saved before end UTC was stored.
                 $start_date = get_post_meta( $event_id, Event_Creator::META_EVENT_DATE_UTC, true );
                 $start_time = get_post_meta( $event_id, Event_Creator::META_EVENT_TIME_UTC, true );
                 $start_time = ! empty( $start_time ) ? $start_time : '00:00';
-                $end_date   = get_post_meta( $event_id, Event_Creator::META_EVENT_END_DATE, true );
-                $end_time   = get_post_meta( $event_id, Event_Creator::META_EVENT_END_TIME, true );
-                $end_time   = ! empty( $end_time ) ? $end_time : '23:59';
-                $duration   = (int) get_post_meta( $event_id, Event_Creator::META_EVENT_DURATION, true );
-                $price      = get_post_meta( $event_id, Event_Creator::META_PRICE, true );
+                $end_date   = get_post_meta( $event_id, Event_Creator::META_EVENT_END_DATE_UTC, true );
+                if ( empty( $end_date ) ) {
+                    $end_date = get_post_meta( $event_id, Event_Creator::META_EVENT_END_DATE, true );
+                }
+                $end_time = get_post_meta( $event_id, Event_Creator::META_EVENT_END_TIME_UTC, true );
+                if ( empty( $end_time ) ) {
+                    $end_time = get_post_meta( $event_id, Event_Creator::META_EVENT_END_TIME, true );
+                }
+                $end_time = ! empty( $end_time ) ? $end_time : '23:59';
+                $duration = (int) get_post_meta( $event_id, Event_Creator::META_EVENT_DURATION, true );
+                $price    = get_post_meta( $event_id, Event_Creator::META_PRICE, true );
 
                 $start_ts = strtotime( "$start_date $start_time" );
 
@@ -1178,7 +1186,7 @@ class Events_Controller extends Nemtly_API {
         $currency_symbol = get_option( 'nemtly_currency_symbol', '$' );
         $event_type      = get_post_meta( $event->get_id(), Event_Creator::META_EVENT_TYPE, true );
 
-        return [
+        $card = [
             'id'              => $event->get_id(),
             'title'           => $event->get_title(),
             'description'     => $event->get_description(),
@@ -1192,7 +1200,18 @@ class Events_Controller extends Nemtly_API {
             'currency'        => $currency,
             'currency_symbol' => $currency_symbol,
             'event_type'      => ! empty( $event_type ) ? $event_type : 'one-on-one',
+            'styling'         => $event->get_styling(),
         ];
+
+        /**
+         * Filter a single event's data in the `/events/frontend` collection response.
+         *
+         * @since PBOOKING_SINCE
+         *
+         * @param array $card  The formatted event card data.
+         * @param Event $event The event object.
+         */
+        return apply_filters( 'nemtly_booking_rest_prepare_frontend_event', $card, $event );
     }
 
     /**
@@ -1572,6 +1591,7 @@ class Events_Controller extends Nemtly_API {
             'buffer_after'       => $request->get_param( 'buffer_after' ),
             'event_type'         => $request->get_param( 'event_type' ),
             'availability'       => $request->get_param( 'availability' ),
+            'styling'            => $request->get_param( 'styling' ),
         ];
 
         // Create event using Event_Creator
@@ -1659,19 +1679,37 @@ class Events_Controller extends Nemtly_API {
         if ( $request->get_param( 'event_end_time' ) !== null ) {
             $update_data['end_time'] = $request->get_param( 'event_end_time' );
         }
+
+        // Recompute end UTC if the end date, end time, or timezone changed.
+        if ( isset( $update_data['end_date'] ) || isset( $update_data['end_time'] ) || isset( $update_data['timezone'] ) ) {
+            if ( ! isset( $existing_event ) ) {
+                $existing_event = $event_repository->find( $event_id );
+            }
+            $end_date     = $update_data['end_date'] ?? $existing_event->get_end_date();
+            $end_time     = $update_data['end_time'] ?? $existing_event->get_end_time();
+            $end_timezone = $update_data['timezone'] ?? $existing_event->get_timezone();
+            $utc_end      = Event_Creator::compute_utc( $end_date, $end_time, $end_timezone );
+
+            $update_data['end_date_utc'] = $utc_end['date'];
+            $update_data['end_time_utc'] = $utc_end['time'];
+        }
+
         if ( $request->get_param( 'event_duration' ) ) {
             $update_data['duration'] = $request->get_param( 'event_duration' );
         }
         if ( $request->get_param( 'location' ) ) {
             $update_data['location'] = $request->get_param( 'location' );
         }
-        if ( $request->get_param( 'max_attendees' ) ) {
+        // Use a null check (not truthy) — max_attendees = 0 means "unlimited" and is a valid value.
+        if ( $request->get_param( 'max_attendees' ) !== null ) {
             $update_data['max_attendees'] = $request->get_param( 'max_attendees' );
         }
-        if ( $request->get_param( 'booking_cutoff' ) ) {
+        // Use null checks — booking_cutoff = 0 means "no cutoff" and allow_waitlist = false
+        // means "disabled"; both are valid values that a truthy check would silently drop.
+        if ( $request->get_param( 'booking_cutoff' ) !== null ) {
             $update_data['booking_cutoff'] = $request->get_param( 'booking_cutoff' );
         }
-        if ( $request->get_param( 'allow_waitlist' ) ) {
+        if ( $request->get_param( 'allow_waitlist' ) !== null ) {
             $update_data['allow_waitlist'] = $request->get_param( 'allow_waitlist' );
         }
         if ( $request->get_param( 'recurrence_pattern' ) !== null ) {
@@ -1706,6 +1744,9 @@ class Events_Controller extends Nemtly_API {
         }
         if ( $request->get_param( 'availability' ) !== null ) {
             $update_data['availability'] = $request->get_param( 'availability' );
+        }
+        if ( $request->get_param( 'styling' ) !== null ) {
+            $update_data['styling'] = $request->get_param( 'styling' );
         }
 
         try {
@@ -1755,6 +1796,8 @@ class Events_Controller extends Nemtly_API {
         $event_timezone     = get_post_meta( $post->ID, Event_Creator::META_EVENT_TIMEZONE, true );
         $event_end_date     = get_post_meta( $post->ID, Event_Creator::META_EVENT_END_DATE, true );
         $event_end_time     = get_post_meta( $post->ID, Event_Creator::META_EVENT_END_TIME, true );
+        $event_end_date_utc = get_post_meta( $post->ID, Event_Creator::META_EVENT_END_DATE_UTC, true );
+        $event_end_time_utc = get_post_meta( $post->ID, Event_Creator::META_EVENT_END_TIME_UTC, true );
         $event_duration     = get_post_meta( $post->ID, Event_Creator::META_EVENT_DURATION, true );
         $location           = get_post_meta( $post->ID, Event_Creator::META_LOCATION, true );
         $max_attendees      = get_post_meta( $post->ID, Event_Creator::META_MAX_ATTENDEES, true );
@@ -1771,6 +1814,8 @@ class Events_Controller extends Nemtly_API {
         $event_type         = get_post_meta( $post->ID, Event_Creator::META_EVENT_TYPE, true );
         $availability_json  = get_post_meta( $post->ID, Event_Creator::META_AVAILABILITY, true );
         $availability       = ! empty( $availability_json ) ? json_decode( $availability_json, true ) : [];
+        $styling_json       = get_post_meta( $post->ID, Event_Creator::META_STYLING, true );
+        $styling            = ! empty( $styling_json ) ? json_decode( $styling_json, true ) : [];
         $featured_image_id  = get_post_thumbnail_id( $post->ID );
         $featured_image_url = $featured_image_id ? wp_get_attachment_url( $featured_image_id ) : '';
         $data               = [
@@ -1790,6 +1835,8 @@ class Events_Controller extends Nemtly_API {
             'timezone'           => $event_timezone ? $event_timezone : wp_timezone_string(),
             'event_end_date'     => $event_end_date ? $event_end_date : '',
             'event_end_time'     => $event_end_time ? $event_end_time : '',
+            'event_end_date_utc' => $event_end_date_utc ? $event_end_date_utc : '',
+            'event_end_time_utc' => $event_end_time_utc ? $event_end_time_utc : '',
             'event_duration'     => $event_duration,
             'location'           => $location,
             'max_attendees'      => $max_attendees,
@@ -1807,6 +1854,7 @@ class Events_Controller extends Nemtly_API {
             'buffer_after'       => (int) $buffer_after,
             'event_type'         => $event_type ? $event_type : 'one-on-one',
             'availability'       => is_array( $availability ) ? $availability : [],
+            'styling'            => is_array( $styling ) ? $styling : [],
             'featured_image'     => $featured_image_url,
             'created_at'         => $post->post_date,
             'updated_at'         => $post->post_modified,
@@ -1923,6 +1971,20 @@ class Events_Controller extends Nemtly_API {
                     'type'        => 'string',
                     'context'     => [ 'view', 'edit' ],
                     'default'     => '',
+                ],
+                'event_end_date_utc' => [
+                    'description' => __( 'Event end date in UTC (Y-m-d format, computed).', 'nemtly-booking' ),
+                    'type'        => 'string',
+                    'format'      => 'date',
+                    'context'     => [ 'view' ],
+                    'readonly'    => true,
+                ],
+                'event_end_time_utc' => [
+                    'description' => __( 'Event end time in UTC (H:i format, computed).', 'nemtly-booking' ),
+                    'type'        => 'string',
+                    'pattern'     => '^([01]?[0-9]|2[0-3]):[0-5][0-9]$',
+                    'context'     => [ 'view' ],
+                    'readonly'    => true,
                 ],
                 'event_duration'     => [
                     'description' => __( 'Event duration in minutes.', 'nemtly-booking' ),
@@ -2049,6 +2111,105 @@ class Events_Controller extends Nemtly_API {
                     'description' => __( 'Weekly availability schedule keyed by day.', 'nemtly-booking' ),
                     'type'        => 'object',
                     'context'     => [ 'view', 'edit' ],
+                    'default'     => new \stdClass(),
+                ],
+                'styling'            => [
+                    'description' => __( 'Per-event visual styling tokens. Empty values inherit the host theme/plugin default.', 'nemtly-booking' ),
+                    'type'        => 'object',
+                    'context'     => [ 'view', 'edit' ],
+                    'properties'  => [
+						'template'          => [
+							'description' => __( 'Selected template id (e.g. "warm"). Empty when no template is active.', 'nemtly-booking' ),
+							'type'        => 'string',
+							'default'     => '',
+						],
+						'header_background' => [
+							'description' => __( 'Header band background color (also tints the banner image).', 'nemtly-booking' ),
+							'type'        => 'string',
+							'default'     => '',
+						],
+						'header_title_text' => [
+							'description' => __( 'Event title text color (in the header band).', 'nemtly-booking' ),
+							'type'        => 'string',
+							'default'     => '',
+						],
+						'tag_text'          => [
+							'description' => __( 'Tag/pill label text color (e.g. the event-type pill).', 'nemtly-booking' ),
+							'type'        => 'string',
+							'default'     => '',
+						],
+						'tag_background'    => [
+							'description' => __( 'Tag/pill background color.', 'nemtly-booking' ),
+							'type'        => 'string',
+							'default'     => '',
+						],
+						'detail_text'       => [
+							'description' => __( 'Date/time/location meta text color.', 'nemtly-booking' ),
+							'type'        => 'string',
+							'default'     => '',
+						],
+						'price_text'        => [
+							'description' => __( 'Price text color.', 'nemtly-booking' ),
+							'type'        => 'string',
+							'default'     => '',
+						],
+						'button_background' => [
+							'description' => __( '"Book now" button background color.', 'nemtly-booking' ),
+							'type'        => 'string',
+							'default'     => '',
+						],
+						'button_text'       => [
+							'description' => __( '"Book now" button label color.', 'nemtly-booking' ),
+							'type'        => 'string',
+							'default'     => '',
+						],
+						'card_background'   => [
+							'description' => __( 'Card and form-field background color.', 'nemtly-booking' ),
+							'type'        => 'string',
+							'default'     => '',
+						],
+						'border_color'      => [
+							'description' => __( 'Border color for cards and dividers.', 'nemtly-booking' ),
+							'type'        => 'string',
+							'default'     => '',
+						],
+						'card_radius'       => [
+							'description' => __( 'Corner radius preset for cards and inputs.', 'nemtly-booking' ),
+							'type'        => 'string',
+							'enum'        => [ '', 'sharp', 'rounded', 'pill' ],
+							'default'     => '',
+						],
+						'button_radius'     => [
+							'description' => __( 'Corner radius preset for buttons.', 'nemtly-booking' ),
+							'type'        => 'string',
+							'enum'        => [ '', 'sharp', 'rounded', 'pill' ],
+							'default'     => '',
+						],
+						'shadow'            => [
+							'description' => __( 'Card shadow/elevation preset.', 'nemtly-booking' ),
+							'type'        => 'string',
+							'enum'        => [ '', 'none', 'low', 'medium', 'high' ],
+							'default'     => '',
+						],
+						'spacing'           => [
+							'description' => __( 'Spacing density preset.', 'nemtly-booking' ),
+							'type'        => 'string',
+							'enum'        => [ '', 'compact', 'normal', 'loose' ],
+							'default'     => '',
+						],
+						'heading_size'      => [
+							'description' => __( 'Heading font-size scale.', 'nemtly-booking' ),
+							'type'        => 'string',
+							'enum'        => [ '', 'sm', 'md', 'lg' ],
+							'default'     => '',
+						],
+						'heading_weight'    => [
+							'description' => __( 'Heading font-weight.', 'nemtly-booking' ),
+							'type'        => 'string',
+							'enum'        => [ '', 'normal', 'medium', 'semibold', 'bold' ],
+							'default'     => '',
+						],
+                    ],
                     'default'     => new \stdClass(),
                 ],
                 'featured_image'     => [

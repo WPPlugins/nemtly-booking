@@ -115,6 +115,10 @@ class Booking_Calendar extends Abstract_Block {
 				'ajaxUrl'   => admin_url( 'admin-ajax.php' ),
 				'restUrl'   => rest_url( 'nemtly-booking/v1/' ),
 				'restNonce' => wp_create_nonce( 'wp_rest' ),
+				'legal'     => [
+					'terms_url'   => esc_url( (string) apply_filters( 'nemtly_booking_terms_url', '' ) ),
+					'privacy_url' => esc_url( (string) apply_filters( 'nemtly_booking_privacy_url', (string) get_privacy_policy_url() ) ),
+				],
 				'strings'   => [
 					'loading'        => __( 'Loading...', 'nemtly-booking' ),
 					'processing'     => __( 'Processing...', 'nemtly-booking' ),

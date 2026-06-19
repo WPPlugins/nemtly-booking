@@ -96,6 +96,25 @@ class Settings_Controller extends Nemtly_API {
                 'permission_callback' => [ $this, 'check_admin_permissions' ],
             ]
         );
+
+        // Create a WordPress page for a given plugin role (booking/events/dashboard).
+        register_rest_route(
+            $this->namespace,
+            '/' . $this->rest_base . '/create-page',
+            [
+                'methods'             => 'POST',
+                'callback'            => [ $this, 'create_page_for_role' ],
+                'permission_callback' => [ $this, 'check_admin_permissions' ],
+                'args'                => [
+                    'role' => [
+                        'description' => __( 'Page role to create.', 'nemtly-booking' ),
+                        'type'        => 'string',
+                        'required'    => true,
+                        'enum'        => [ 'dashboard' ],
+                    ],
+                ],
+            ]
+        );
     }
 
     /**
@@ -171,6 +190,53 @@ class Settings_Controller extends Nemtly_API {
         } catch ( \Exception $e ) {
             return new WP_Error(
                 'settings_update_failed',
+                $e->getMessage(),
+                [ 'status' => 500 ]
+            );
+        }
+    }
+
+    /**
+     * Create (or reuse) the canonical page for a given plugin role and store
+     * its ID in the matching plugin setting.
+     *
+     * Returns the updated settings object so the React client can sync both
+     * its working and saved state without a full re-fetch (avoids a UI flicker
+     * from toggling the global loading spinner).
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param WP_REST_Request $request Request object.
+     *
+     * @return WP_REST_Response|WP_Error
+     */
+    public function create_page_for_role( $request ) {
+        try {
+            $role          = (string) $request->get_param( 'role' );
+            $setup_service = new \NemtlyBooking\Services\Setup_Service();
+
+            $result = $setup_service->create_page_for_role( $role );
+
+            if ( is_wp_error( $result ) ) {
+                return $result;
+            }
+
+            $settings_service = new \NemtlyBooking\Services\Settings_Service();
+
+            return new WP_REST_Response(
+                [
+                    'success' => true,
+                    'data'    => [
+                        'page'     => $result,
+                        'settings' => $settings_service->get_settings(),
+                    ],
+                ],
+                201
+            );
+
+        } catch ( \Exception $e ) {
+            return new WP_Error(
+                'create_page_failed',
                 $e->getMessage(),
                 [ 'status' => 500 ]
             );
@@ -408,7 +474,37 @@ class Settings_Controller extends Nemtly_API {
                 'required'    => false,
             ],
 
+            'dashboard_page_id'           => [
+                'description'       => __( 'WordPress page hosting the customer dashboard shortcode', 'nemtly-booking' ),
+                'type'              => 'integer',
+                'required'          => false,
+                'sanitize_callback' => 'absint',
+                'validate_callback' => [ $this, 'validate_page_id' ],
+            ],
+
         ];
+    }
+
+    /**
+     * Validate that a value is either 0 (cleared) or the ID of an existing
+     * published WordPress page.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param mixed $value Incoming value from the request.
+     *
+     * @return bool True if valid.
+     */
+    public function validate_page_id( $value ) {
+        $page_id = absint( $value );
+
+        if ( 0 === $page_id ) {
+            return true;
+        }
+
+        $post = get_post( $page_id );
+
+        return $post && 'page' === $post->post_type && 'publish' === $post->post_status;
     }
 
     /**

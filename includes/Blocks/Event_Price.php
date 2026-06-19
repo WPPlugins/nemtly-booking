@@ -44,9 +44,20 @@ class Event_Price extends Abstract_Block {
             return '';
         }
 
+        /**
+         * Filter the CSS classes applied to the Event Price block wrapper.
+         *
+         * @since PBOOKING_SINCE
+         *
+         * @param string[] $classes    Wrapper CSS classes.
+         * @param array    $attributes Block attributes.
+         * @param int      $post_id    Event post ID.
+         */
+        $classes = apply_filters( 'nemtly_booking_block_event_price_classes', [ 'nemtly-event-price' ], $attributes, $post_id );
+
         $wrapper_attributes = get_block_wrapper_attributes(
             [
-                'class' => 'nemtly-event-price',
+                'class' => implode( ' ', $classes ),
             ]
         );
 
@@ -55,10 +66,42 @@ class Event_Price extends Abstract_Block {
             $display_price = __( 'Free', 'nemtly-booking' );
         }
 
-        return sprintf(
+        /**
+         * Filter the resolved render data for the Event Price block.
+         *
+         * @since PBOOKING_SINCE
+         *
+         * @param array $data       {
+         *     @type string $display_price Formatted price text (e.g. "$10" or "Free").
+         * }
+         * @param array $attributes Block attributes.
+         * @param int   $post_id    Event post ID.
+         */
+        $data = apply_filters(
+            'nemtly_booking_block_event_price_data',
+            [
+                'display_price' => $display_price,
+            ],
+            $attributes,
+            $post_id
+        );
+
+        $output = sprintf(
             '<div %1$s><span class="nemtly-price-amount">%2$s</span></div>',
             $wrapper_attributes,
-            esc_html( $display_price )
+            esc_html( $data['display_price'] )
         );
+
+        /**
+         * Filter the final rendered HTML of the Event Price block.
+         *
+         * @since PBOOKING_SINCE
+         *
+         * @param string $output     Rendered block HTML.
+         * @param array  $data       Render data used to build the output.
+         * @param array  $attributes Block attributes.
+         * @param int    $post_id    Event post ID.
+         */
+        return apply_filters( 'nemtly_booking_block_event_price_html', $output, $data, $attributes, $post_id );
     }
 }

@@ -72,6 +72,20 @@ class Event {
     private $time_utc;
 
     /**
+     * Event end date in UTC
+     *
+     * @var string
+     */
+    private $end_date_utc;
+
+    /**
+     * Event end time in UTC
+     *
+     * @var string
+     */
+    private $end_time_utc;
+
+    /**
      * Event timezone (IANA string, e.g. America/New_York)
      *
      * @var string
@@ -197,6 +211,17 @@ class Event {
      */
     private $featured_image;
 
+    /**
+     * Per-event styling tokens (header_background, header_title_text, tag_text, tag_background, detail_text, price_text, button_background, button_text, card_background, border_color, card_radius, button_radius, shadow, spacing, heading_size, heading_weight).
+     *
+     * Empty values mean "inherit the host theme / plugin default".
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @var array
+     */
+    private $styling;
+
 
 
     /**
@@ -234,6 +259,8 @@ class Event {
         $this->end_time           = ! empty( $args['end_time'] ) ? $args['end_time'] : '';
         $this->date_utc           = ! empty( $args['date_utc'] ) ? $args['date_utc'] : '';
         $this->time_utc           = ! empty( $args['time_utc'] ) ? $args['time_utc'] : '';
+        $this->end_date_utc       = ! empty( $args['end_date_utc'] ) ? $args['end_date_utc'] : '';
+        $this->end_time_utc       = ! empty( $args['end_time_utc'] ) ? $args['end_time_utc'] : '';
         $this->timezone           = ! empty( $args['timezone'] ) ? $args['timezone'] : \wp_timezone_string();
         $this->duration           = ! empty( $args['duration'] ) ? (int) $args['duration'] : 60;
         $this->location           = ! empty( $args['location'] ) ? $args['location'] : '';
@@ -252,6 +279,7 @@ class Event {
         $this->buffer_after       = isset( $args['buffer_after'] ) ? (int) $args['buffer_after'] : 0;
         $this->price              = ! empty( $args['price'] ) ? (float) $args['price'] : 0;
         $this->featured_image     = ! empty( $args['featured_image'] ) ? $args['featured_image'] : '';
+        $this->styling            = ! empty( $args['styling'] ) ? (array) $args['styling'] : [];
     }
 
     /**
@@ -413,6 +441,50 @@ class Event {
      */
     public function set_time_utc( string $time_utc ): void {
         $this->time_utc = $time_utc;
+    }
+
+    /**
+     * Get the event end date in UTC.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @return string
+     */
+    public function get_end_date_utc(): string {
+        return $this->end_date_utc;
+    }
+
+    /**
+     * Set the event end date in UTC.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param string $end_date_utc The event end date in UTC.
+     */
+    public function set_end_date_utc( string $end_date_utc ): void {
+        $this->end_date_utc = $end_date_utc;
+    }
+
+    /**
+     * Get the event end time in UTC.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @return string
+     */
+    public function get_end_time_utc(): string {
+        return $this->end_time_utc;
+    }
+
+    /**
+     * Set the event end time in UTC.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param string $end_time_utc The event end time in UTC.
+     */
+    public function set_end_time_utc( string $end_time_utc ): void {
+        $this->end_time_utc = $end_time_utc;
     }
 
     /**
@@ -747,6 +819,28 @@ class Event {
         $this->featured_image = $featured_image;
     }
 
+    /**
+     * Get the per-event styling tokens.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @return array
+     */
+    public function get_styling(): array {
+        return $this->styling;
+    }
+
+    /**
+     * Set the per-event styling tokens.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param array $styling The styling tokens.
+     */
+    public function set_styling( array $styling ): void {
+        $this->styling = $styling;
+    }
+
 
 
     /**
@@ -807,6 +901,8 @@ class Event {
             'end_time'           => $this->end_time,
             'date_utc'           => $this->date_utc,
             'time_utc'           => $this->time_utc,
+            'end_date_utc'       => $this->end_date_utc,
+            'end_time_utc'       => $this->end_time_utc,
             'timezone'           => $this->timezone,
             'duration'           => $this->duration,
             'location'           => $this->location,
@@ -825,6 +921,7 @@ class Event {
             'buffer_after'       => $this->buffer_after,
             'price'              => $this->price,
             'featured_image'     => $this->featured_image,
+            'styling'            => $this->styling,
         ];
     }
 }

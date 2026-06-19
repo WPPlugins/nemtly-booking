@@ -81,6 +81,12 @@ class Block_Template_Manager {
             return $block_template;
         }
 
+        // A theme file or a Site Editor customization already resolved — let it
+        // win. Ours is only a fallback for when nothing else provides one.
+        if ( $block_template ) {
+            return $block_template;
+        }
+
         // Check if this is one of our templates
         // ID format: theme_slug//template_slug
         $parts = explode( '//', $id );

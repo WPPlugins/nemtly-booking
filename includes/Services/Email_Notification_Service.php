@@ -58,6 +58,7 @@ class Email_Notification_Service {
         add_action( 'nemtly_booking_event_booking_created', [ $this, 'send_booking_confirmation' ] );
         add_action( 'nemtly_booking_event_booking_confirmed', [ $this, 'send_booking_confirmed' ] );
         add_action( 'nemtly_booking_event_booking_cancelled', [ $this, 'send_booking_cancelled' ] );
+        add_action( 'nemtly_booking_event_booking_waitlisted', [ $this, 'send_waitlist_confirmation' ] );
         // Admin notifications
         add_action( 'nemtly_booking_event_booking_created', [ $this, 'send_admin_notification' ] );
         // Cron for reminders
@@ -226,6 +227,55 @@ class Email_Notification_Service {
     }
 
     /**
+     * Send waitlist confirmation email to the customer.
+     *
+     * Confirms the visitor has been added to the waitlist and that they will
+     * be contacted if a spot becomes available.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param array $booking_data Booking data from the waitlist event.
+     */
+    public function send_waitlist_confirmation( $booking_data ) {
+        $booking = new Booking( $booking_data );
+        $event   = $this->event_repository->find( $booking->get_event_id() );
+        if ( ! $event ) {
+            return;
+        }
+
+        $to      = $booking->get_attendee_email();
+        $subject = sprintf(
+            /* translators: %s: event title. */
+            __( 'You are on the waitlist for %s', 'nemtly-booking' ),
+            $event->get_title()
+        );
+
+        $message = sprintf(
+            "%s\n\n%s\n\n%s\n",
+            sprintf(
+                /* translators: 1: attendee name, 2: event title. */
+                __( 'Hi %1$s, you have been added to the waitlist for "%2$s".', 'nemtly-booking' ),
+                $booking->get_attendee_name(),
+                $event->get_title()
+            ),
+            __( 'If a spot becomes available we will contact you at this email address with instructions to confirm your booking.', 'nemtly-booking' ),
+            get_bloginfo( 'name' )
+        );
+
+        $headers = $this->get_email_headers();
+        $sent    = wp_mail( $to, $subject, $message, $headers );
+
+        $this->event_manager->dispatch(
+            'email.waitlist_confirmation_sent',
+            [
+                'booking_id' => $booking->get_id(),
+                'email'      => $to,
+                'sent'       => $sent,
+            ]
+        );
+    }
+
+    /**
      * Send magic link email
      *
      * @since PBOOKING_SINCE
@@ -274,21 +324,37 @@ class Email_Notification_Service {
     }
 
     /**
-     * Get dashboard URL
+     * Get dashboard URL.
+     *
+     * Prefers the explicitly configured page (Settings → Pages → Customer
+     * dashboard page). Falls back to a one-time SQL search for any published
+     * page containing the [nemtly_booking_dashboard] shortcode, and finally
+     * to a /dashboard/ guess.
      *
      * @since PBOOKING_SINCE
      *
      * @return string Dashboard URL.
      */
     private function get_dashboard_url() {
-        $dashboard_url = home_url( '/dashboard/' ); // Default guess
-        // Attempt to find page with shortcode
+        $settings_service  = new \NemtlyBooking\Services\Settings_Service();
+        $dashboard_page_id = (int) $settings_service->get_setting( 'dashboard_page_id', 0 );
+
+        if ( $dashboard_page_id > 0 ) {
+            $permalink = get_permalink( $dashboard_page_id );
+            if ( $permalink ) {
+                return $permalink;
+            }
+        }
+
+        // Fallback: scan posts for the shortcode (covers installs that skipped
+        // the setup wizard or never picked a page in Settings).
         global $wpdb;
         $page_id = $wpdb->get_var( 'SELECT ID FROM ' . $wpdb->posts . ' WHERE post_content LIKE "%[nemtly_booking_dashboard]%" AND post_status = "publish" LIMIT 1' );
         if ( $page_id ) {
-            $dashboard_url = get_permalink( $page_id );
+            return get_permalink( $page_id );
         }
-        return $dashboard_url;
+
+        return home_url( '/dashboard/' );
     }
 
     /**

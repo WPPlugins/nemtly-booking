@@ -35,6 +35,32 @@ class Admin {
     public function __construct() {
         add_action( 'admin_menu', [ $this, 'add_admin_menu' ] );
         add_action( 'admin_enqueue_scripts', [ $this, 'enqueue_admin_scripts' ] );
+        add_action( 'admin_init', [ $this, 'maybe_redirect_to_setup' ] );
+        add_action( 'admin_init', [ $this, 'set_setup_page_title' ] );
+    }
+
+    /**
+     * Set the global $title for the hidden setup wizard page.
+     *
+     * Hidden pages (registered with an empty parent slug) are not indexed in
+     * $menu or $submenu, so WordPress's get_admin_page_title() returns without
+     * setting $title. This leaves admin-header.php passing null to strip_tags(),
+     * which is deprecated on PHP 8.1+.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @return void
+     */
+    public function set_setup_page_title() {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        $page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET['page'] ) ) : '';
+
+        if ( 'nemtly-booking-setup' !== $page ) {
+            return;
+        }
+
+        global $title;
+        $title = __( 'Nemtly Booking Setup', 'nemtly-booking' ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
     }
 
     /**
@@ -115,6 +141,46 @@ class Admin {
 			'nemtly-booking-settings',
 			[ $this, 'render_settings_page' ]
 		);
+
+		// Setup wizard — hidden page (no menu entry, but accessible via URL).
+		// Empty parent slug keeps the page off the sidebar without passing null
+		// (which is deprecated on PHP 8.1+ inside WP core).
+		add_submenu_page(
+			'',
+			__( 'Nemtly Booking Setup', 'nemtly-booking' ),
+			__( 'Setup', 'nemtly-booking' ),
+			'manage_options',
+			'nemtly-booking-setup',
+			[ $this, 'render_setup_page' ]
+		);
+    }
+
+    /**
+     * Redirect to the setup wizard once after activation.
+     *
+     * Consumes the one-shot transient set during plugin activation. Skipped on
+     * AJAX, bulk-activation, and for users without manage_options. The wizard
+     * itself remains accessible at any time afterwards via its URL.
+     *
+     * @since PBOOKING_SINCE
+     */
+    public function maybe_redirect_to_setup() {
+        if ( ! get_transient( 'nemtly_booking_activation_redirect' ) ) {
+            return;
+        }
+
+        delete_transient( 'nemtly_booking_activation_redirect' );
+
+        if ( wp_doing_ajax() || isset( $_GET['activate-multi'] ) ) {
+            return;
+        }
+
+        if ( ! current_user_can( 'manage_options' ) ) {
+            return;
+        }
+
+        wp_safe_redirect( admin_url( 'admin.php?page=nemtly-booking-setup' ) );
+        exit;
     }
 
     /**
@@ -136,8 +202,13 @@ class Admin {
         }
         // Enqueue events app scripts on event-related pages
         if ( strpos( $hook, 'new-event' ) !== false ||
-            ( strpos( $hook, 'nemtly-booking' ) !== false && ! strpos( $hook, 'bookings' ) && ! strpos( $hook, 'settings' ) && ! strpos( $hook, 'stats' ) ) ) {
+            ( strpos( $hook, 'nemtly-booking' ) !== false && ! strpos( $hook, 'bookings' ) && ! strpos( $hook, 'settings' ) && ! strpos( $hook, 'stats' ) && ! strpos( $hook, 'setup' ) ) ) {
             $this->enqueue_events_app_scripts();
+        }
+
+        // Enqueue setup wizard scripts on the setup page
+        if ( strpos( $hook, 'nemtly-booking-setup' ) !== false ) {
+            $this->enqueue_setup_wizard_scripts();
         }
 
         		// Enqueue booking admin scripts on booking-related pages
@@ -217,6 +288,7 @@ class Admin {
                 'pluginUrl'    => NEMTLY_BOOKING_URL,
                 'siteTimezone' => wp_timezone_string(),
                 'timezones'    => \DateTimeZone::listIdentifiers( \DateTimeZone::ALL ),
+                'templates'    => \NemtlyBooking\Core\Event_Templates::get_all(),
                 'strings'      => [
                     'confirmDelete' => __( 'Are you sure you want to delete this event?', 'nemtly-booking' ),
                     'deleteError'   => __( 'Failed to delete event', 'nemtly-booking' ),
@@ -467,15 +539,20 @@ class Admin {
         // Localize script
         wp_localize_script(
             'nemtly-setup-wizard-app',
-            'nemtlySetup',
+            'nemtlyBookingSetup',
             [
                 'restUrl'   => rest_url( 'nemtly-booking/v1' ),
                 'nonce'     => wp_create_nonce( 'wp_rest' ),
                 'pluginUrl' => NEMTLY_BOOKING_URL,
-                'strings'   => [
-                    'saveError' => __( 'Failed to save settings', 'nemtly-booking' ),
-                ],
+                'adminUrl'  => admin_url(),
+                'siteUrl'   => home_url(),
             ]
+        );
+
+        wp_set_script_translations(
+            'nemtly-setup-wizard-app',
+            'nemtly-booking',
+            NEMTLY_BOOKING_DIR . 'languages'
         );
     }
 
@@ -486,6 +563,17 @@ class Admin {
      */
     public function render_setup_page() {
         ?>
+        <style>
+            /* Hide WP admin chrome — wizard owns the full viewport. */
+            #wpcontent,
+            #wpfooter { margin-left: 0 !important; padding-left: 0 !important; }
+            #adminmenuwrap,
+            #adminmenuback,
+            #wpadminbar { display: none !important; }
+            html.wp-toolbar { padding-top: 0 !important; }
+            #wpwrap, #wpbody, #wpbody-content { min-height: 100vh; padding: 0 !important; }
+
+        </style>
         <div id="nemtly-booking-setup-wizard"></div>
         <?php
     }

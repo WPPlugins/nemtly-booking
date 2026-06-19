@@ -43,8 +43,12 @@ class Event_Creator {
     const META_BUFFER_AFTER       = '_nemtly_buffer_after';
     const META_EVENT_END_DATE     = 'nemtly_event_end_date';
     const META_EVENT_END_TIME     = 'nemtly_event_end_time';
+    const META_EVENT_END_DATE_UTC = 'nemtly_event_end_date_utc';
+    const META_EVENT_END_TIME_UTC = 'nemtly_event_end_time_utc';
     const META_EVENT_TYPE         = 'nemtly_event_type';
     const META_AVAILABILITY       = '_nemtly_availability';
+    const META_STYLING            = 'nemtly_styling';
+
 
 
     /**
@@ -55,6 +59,23 @@ class Event_Creator {
      * @return int|WP_Error Post ID on success, WP_Error on failure.
      */
     public function create_event( $event_data ) {
+        // DEBUG: trace the raw date fields received before validation/sanitization.
+        if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
+            // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+            error_log(
+                '[nemtly-debug] Event_Creator::create_event received → ' . wp_json_encode(
+                    [
+                        'event_type'     => $event_data['event_type'] ?? null,
+                        'event_date'     => $event_data['event_date'] ?? null,
+                        'event_time'     => $event_data['event_time'] ?? null,
+                        'event_end_date' => $event_data['event_end_date'] ?? null,
+                        'event_end_time' => $event_data['event_end_time'] ?? null,
+                        'timezone'       => $event_data['timezone'] ?? null,
+                    ]
+                )
+            );
+        }
+
         // Validate using centralized validator
         $validation_result = Event_Validator::validate_event_data( $event_data );
         if ( \is_wp_error( $validation_result ) ) {
@@ -91,12 +112,16 @@ class Event_Creator {
      * @return array Sanitized event data.
      */
     private function sanitize_event_data( $event_data ) {
-        $event_date = \sanitize_text_field( $event_data['event_date'] ?? '' );
-        $event_time = \sanitize_text_field( $event_data['event_time'] ?? '' );
-        $timezone   = \sanitize_text_field( $event_data['timezone'] ?? \wp_timezone_string() );
+        $event_date     = \sanitize_text_field( $event_data['event_date'] ?? '' );
+        $event_time     = \sanitize_text_field( $event_data['event_time'] ?? '' );
+        $event_end_date = \sanitize_text_field( $event_data['event_end_date'] ?? '' );
+        $event_end_time = \sanitize_text_field( $event_data['event_end_time'] ?? '' );
+        $timezone       = \sanitize_text_field( $event_data['timezone'] ?? \wp_timezone_string() );
 
-        // Compute UTC date and time from local date/time + timezone
-        $utc = self::compute_utc( $event_date, $event_time, $timezone );
+        // Compute UTC date and time from local date/time + timezone, for both the
+        // start and the end so consumers can compare against a single UTC baseline.
+        $utc     = self::compute_utc( $event_date, $event_time, $timezone );
+        $utc_end = self::compute_utc( $event_end_date, $event_end_time, $timezone );
 
         return [
             'title'              => \sanitize_text_field( $event_data['title'] ?? '' ),
@@ -106,8 +131,10 @@ class Event_Creator {
             'event_date_utc'     => $utc['date'],
             'event_time_utc'     => $utc['time'],
             'timezone'           => $timezone,
-            'event_end_date'     => \sanitize_text_field( $event_data['event_end_date'] ?? '' ),
-            'event_end_time'     => \sanitize_text_field( $event_data['event_end_time'] ?? '' ),
+            'event_end_date'     => $event_end_date,
+            'event_end_time'     => $event_end_time,
+            'event_end_date_utc' => $utc_end['date'],
+            'event_end_time_utc' => $utc_end['time'],
             'event_duration'     => \absint( $event_data['event_duration'] ?? 60 ),
             'location'           => \sanitize_text_field( $event_data['location'] ?? '' ),
             'max_attendees'      => \absint( $event_data['max_attendees'] ?? 0 ),
@@ -127,7 +154,54 @@ class Event_Creator {
             'buffer_after'       => \absint( $event_data['buffer_after'] ?? 0 ),
             'event_type'         => \sanitize_text_field( $event_data['event_type'] ?? 'one-on-one' ),
             'availability'       => $event_data['availability'] ?? [],
+            'styling'            => self::sanitize_styling( $event_data['styling'] ?? [] ),
         ];
+    }
+
+    /**
+     * Sanitize per-event styling tokens.
+     *
+     * All 13 tokens (6 colors + 7 enums) are validated against the schema
+     * defined in Event_Templates. The optional `template` key records which
+     * template was selected (for UI display); token values are resolved
+     * client-side when the admin picks a template, so by the time data
+     * reaches here they are explicit hex/enum values. An empty string means
+     * "inherit the CSS default" — only non-empty values produce an override.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param array $styling Raw styling array from the request.
+     *
+     * @return array Sanitized styling tokens keyed by token name, plus a `template` key.
+     */
+    public static function sanitize_styling( $styling ) {
+        $styling   = is_array( $styling ) ? $styling : [];
+        $sanitized = [];
+
+        // Record the selected template id for UI reference.
+        $template              = \sanitize_key( $styling['template'] ?? '' );
+        $sanitized['template'] = Event_Templates::exists( $template ) ? $template : '';
+
+        // Color tokens — sanitize_hex_color, '' means inherit CSS default.
+        foreach ( Event_Templates::COLOR_KEYS as $key ) {
+            $value = $styling[ $key ] ?? '';
+
+            if ( '' === $value || null === $value ) {
+                $sanitized[ $key ] = '';
+                continue;
+            }
+
+            $hex               = \sanitize_hex_color( $value );
+            $sanitized[ $key ] = $hex ? $hex : '';
+        }
+
+        // Enum tokens — validate against the allowed values in the registry.
+        foreach ( Event_Templates::ENUM_VALUES as $key => $allowed ) {
+            $value             = \sanitize_key( $styling[ $key ] ?? '' );
+            $sanitized[ $key ] = in_array( $value, $allowed, true ) ? $value : '';
+        }
+
+        return $sanitized;
     }
 
     /**
@@ -171,6 +245,8 @@ class Event_Creator {
             self::META_EVENT_TIMEZONE     => $event_data['timezone'],
             self::META_EVENT_END_DATE     => $event_data['event_end_date'],
             self::META_EVENT_END_TIME     => $event_data['event_end_time'],
+            self::META_EVENT_END_DATE_UTC => $event_data['event_end_date_utc'],
+            self::META_EVENT_END_TIME_UTC => $event_data['event_end_time_utc'],
             self::META_EVENT_DURATION     => $event_data['event_duration'],
             self::META_LOCATION           => $event_data['location'],
             self::META_MAX_ATTENDEES      => $event_data['max_attendees'],
@@ -185,10 +261,33 @@ class Event_Creator {
             self::META_BUFFER_AFTER       => $event_data['buffer_after'],
             self::META_EVENT_TYPE         => $event_data['event_type'] ?? 'one-on-one',
             self::META_AVAILABILITY       => wp_json_encode( $event_data['availability'] ?? [] ),
+            self::META_STYLING            => wp_json_encode( $event_data['styling'] ?? [] ),
         ];
 
         foreach ( $meta_fields as $meta_key => $meta_value ) {
             update_post_meta( $post_id, $meta_key, $meta_value );
+        }
+
+        // DEBUG: trace the date-related meta actually written to the DB.
+        if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
+            // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+            error_log(
+                '[nemtly-debug] Event_Creator::save_event_meta wrote → ' . wp_json_encode(
+                    [
+                        'post_id'                     => $post_id,
+                        self::META_EVENT_DATE         => $meta_fields[ self::META_EVENT_DATE ],
+                        self::META_EVENT_TIME         => $meta_fields[ self::META_EVENT_TIME ],
+                        self::META_EVENT_DATE_UTC     => $meta_fields[ self::META_EVENT_DATE_UTC ],
+                        self::META_EVENT_TIME_UTC     => $meta_fields[ self::META_EVENT_TIME_UTC ],
+                        self::META_EVENT_END_DATE     => $meta_fields[ self::META_EVENT_END_DATE ],
+                        self::META_EVENT_END_TIME     => $meta_fields[ self::META_EVENT_END_TIME ],
+                        self::META_EVENT_END_DATE_UTC => $meta_fields[ self::META_EVENT_END_DATE_UTC ],
+                        self::META_EVENT_END_TIME_UTC => $meta_fields[ self::META_EVENT_END_TIME_UTC ],
+                        self::META_EVENT_TIMEZONE     => $meta_fields[ self::META_EVENT_TIMEZONE ],
+                    ]
+                )
+            );
+
         }
     }
 

@@ -51,6 +51,7 @@ class Event_Repository {
                     Event_Creator::META_BUFFER_AFTER       => $event->get_buffer_after(),
                     Event_Creator::META_EVENT_TYPE         => $event->get_event_type(),
                     Event_Creator::META_AVAILABILITY       => wp_json_encode( $event->get_availability() ),
+                    Event_Creator::META_STYLING            => wp_json_encode( $event->get_styling() ),
                 ],
             ]
         );
@@ -86,6 +87,8 @@ class Event_Repository {
                 'timezone'           => \get_post_meta( $post->ID, Event_Creator::META_EVENT_TIMEZONE, true ),
                 'end_date'           => \get_post_meta( $post->ID, Event_Creator::META_EVENT_END_DATE, true ),
                 'end_time'           => \get_post_meta( $post->ID, Event_Creator::META_EVENT_END_TIME, true ),
+                'end_date_utc'       => \get_post_meta( $post->ID, Event_Creator::META_EVENT_END_DATE_UTC, true ),
+                'end_time_utc'       => \get_post_meta( $post->ID, Event_Creator::META_EVENT_END_TIME_UTC, true ),
                 'duration'           => \get_post_meta( $post->ID, Event_Creator::META_EVENT_DURATION, true ),
                 'location'           => \get_post_meta( $post->ID, Event_Creator::META_LOCATION, true ),
                 'max_attendees'      => \get_post_meta( $post->ID, Event_Creator::META_MAX_ATTENDEES, true ),
@@ -101,6 +104,7 @@ class Event_Repository {
                 'buffer_after'       => \get_post_meta( $post->ID, Event_Creator::META_BUFFER_AFTER, true ),
                 'event_type'         => \get_post_meta( $post->ID, Event_Creator::META_EVENT_TYPE, true ),
                 'availability'       => json_decode( \get_post_meta( $post->ID, Event_Creator::META_AVAILABILITY, true ) ? \get_post_meta( $post->ID, Event_Creator::META_AVAILABILITY, true ) : '[]', true ),
+                'styling'            => json_decode( \get_post_meta( $post->ID, Event_Creator::META_STYLING, true ) ? \get_post_meta( $post->ID, Event_Creator::META_STYLING, true ) : '[]', true ),
 
                 'status'             => $post->post_status,
             ]
@@ -135,6 +139,8 @@ class Event_Repository {
         \update_post_meta( $event->get_id(), Event_Creator::META_EVENT_TIMEZONE, $event->get_timezone() );
         \update_post_meta( $event->get_id(), Event_Creator::META_EVENT_END_DATE, $event->get_end_date() );
         \update_post_meta( $event->get_id(), Event_Creator::META_EVENT_END_TIME, $event->get_end_time() );
+        \update_post_meta( $event->get_id(), Event_Creator::META_EVENT_END_DATE_UTC, $event->get_end_date_utc() );
+        \update_post_meta( $event->get_id(), Event_Creator::META_EVENT_END_TIME_UTC, $event->get_end_time_utc() );
         \update_post_meta( $event->get_id(), Event_Creator::META_EVENT_DURATION, $event->get_duration() );
         \update_post_meta( $event->get_id(), Event_Creator::META_LOCATION, $event->get_location() );
         \update_post_meta( $event->get_id(), Event_Creator::META_MAX_ATTENDEES, $event->get_max_attendees() );
@@ -150,6 +156,7 @@ class Event_Repository {
         \update_post_meta( $event->get_id(), Event_Creator::META_BUFFER_AFTER, $event->get_buffer_after() );
         \update_post_meta( $event->get_id(), Event_Creator::META_EVENT_TYPE, $event->get_event_type() );
         \update_post_meta( $event->get_id(), Event_Creator::META_AVAILABILITY, wp_json_encode( $event->get_availability() ) );
+        \update_post_meta( $event->get_id(), Event_Creator::META_STYLING, wp_json_encode( $event->get_styling() ) );
 
         return $this->find( $event->get_id() );
     }
@@ -204,6 +211,8 @@ class Event_Repository {
                     'timezone'           => get_post_meta( $post->ID, Event_Creator::META_EVENT_TIMEZONE, true ),
                     'end_date'           => get_post_meta( $post->ID, Event_Creator::META_EVENT_END_DATE, true ),
                     'end_time'           => get_post_meta( $post->ID, Event_Creator::META_EVENT_END_TIME, true ),
+                    'end_date_utc'       => get_post_meta( $post->ID, Event_Creator::META_EVENT_END_DATE_UTC, true ),
+                    'end_time_utc'       => get_post_meta( $post->ID, Event_Creator::META_EVENT_END_TIME_UTC, true ),
                     'duration'           => get_post_meta( $post->ID, Event_Creator::META_EVENT_DURATION, true ),
                     'location'           => get_post_meta( $post->ID, Event_Creator::META_LOCATION, true ),
                     'max_attendees'      => get_post_meta( $post->ID, Event_Creator::META_MAX_ATTENDEES, true ),
@@ -219,6 +228,7 @@ class Event_Repository {
                     'buffer_after'       => get_post_meta( $post->ID, Event_Creator::META_BUFFER_AFTER, true ),
                     'event_type'         => get_post_meta( $post->ID, Event_Creator::META_EVENT_TYPE, true ),
                     'availability'       => json_decode( get_post_meta( $post->ID, Event_Creator::META_AVAILABILITY, true ) ? get_post_meta( $post->ID, Event_Creator::META_AVAILABILITY, true ) : '[]', true ),
+                    'styling'            => json_decode( get_post_meta( $post->ID, Event_Creator::META_STYLING, true ) ? get_post_meta( $post->ID, Event_Creator::META_STYLING, true ) : '[]', true ),
                     'status'             => $post->post_status,
                 ]
             );

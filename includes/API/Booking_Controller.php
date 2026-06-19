@@ -509,6 +509,30 @@ class Booking_Controller extends Nemtly_API {
             }
         }
 
+        // Waitlist entries take a dedicated path: no availability check, no payment.
+        if ( ! empty( $booking_data['waitlist'] ) ) {
+            try {
+                $booking                     = $this->booking_service->create_waitlist_entry( $booking_data );
+                $response_data               = $this->prepare_item_for_response( $booking, $request );
+                $response_data['waitlisted'] = true;
+
+                return new WP_REST_Response(
+                    [
+                        'success' => true,
+                        'data'    => $response_data,
+                        'message' => __( 'You are on the waitlist!', 'nemtly-booking' ),
+                    ],
+                    201
+                );
+            } catch ( \Exception $e ) {
+                return new WP_Error(
+                    'waitlist_failed',
+                    $e->getMessage(),
+                    [ 'status' => 400 ]
+                );
+            }
+        }
+
         try {
             // Check if event is paid
             $event = $this->event_repository->find( $booking_data['event_id'] );

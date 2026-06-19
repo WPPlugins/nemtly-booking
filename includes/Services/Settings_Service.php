@@ -62,6 +62,11 @@ class Settings_Service {
         // Booking Settings
         'default_booking_status'      => 'confirmed',
         'cancellation_deadline'       => 24, // hours
+
+        // Page Settings — IDs of the WordPress pages hosting each shortcode.
+        // 0 means "not selected"; consumers fall back to a search-by-shortcode
+        // or omit the link entirely.
+        'dashboard_page_id'           => 0,
     ];
 
     /**
@@ -309,6 +314,7 @@ class Settings_Service {
 
                 case 'reminder_hours':
                 case 'cancellation_deadline':
+                case 'dashboard_page_id':
                     $sanitized[ $key ] = intval( $value );
                     break;
 

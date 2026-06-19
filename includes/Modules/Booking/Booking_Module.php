@@ -52,7 +52,6 @@ class Booking_Module extends Module {
     public function __construct( Container $container ) {
         parent::__construct( $container );
 
-        add_action( 'init', [ $this, 'register_shortcodes' ] );
         add_action( 'admin_enqueue_scripts', [ $this, 'enqueue_admin_assets' ] );
         add_action( 'wp_ajax_nemtly_booking_get_bookings', [ $this, 'ajax_get_bookings' ] );
         add_action( 'wp_ajax_nemtly_booking_update_status', [ $this, 'ajax_update_booking_status' ] );
@@ -67,17 +66,6 @@ class Booking_Module extends Module {
     public function init() {
         // Get booking service from container
         $this->booking_service = $this->get_service( 'booking_service' );
-    }
-
-
-    /**
-     * Register shortcodes
-     *
-     * @since PBOOKING_SINCE
-     */
-    public function register_shortcodes() {
-        add_shortcode( 'nemtly_booking_form', [ $this, 'booking_form_shortcode' ] );
-        add_shortcode( 'nemtly_event_list', [ $this, 'event_list_shortcode' ] );
     }
 
     /**

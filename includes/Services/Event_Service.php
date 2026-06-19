@@ -114,6 +114,26 @@ class Event_Service {
             throw new \Exception( esc_html__( 'Event not found', 'nemtly-booking' ) );
         }
 
+        // DEBUG: trace the date keys reaching the service and confirm the UTC
+        // setters now persist them (previously date_utc/time_utc were dropped).
+        if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
+            // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+            error_log(
+                '[nemtly-debug] Event_Service::update_event received → ' . wp_json_encode(
+                    [
+                        'id'                  => $id,
+                        'date'                => $data['date'] ?? null,
+                        'time'                => $data['time'] ?? null,
+                        'end_date'            => $data['end_date'] ?? null,
+                        'end_time'            => $data['end_time'] ?? null,
+                        'date_utc'            => $data['date_utc'] ?? null,
+                        'time_utc'            => $data['time_utc'] ?? null,
+                        'has_date_utc_setter' => true,
+                    ]
+                )
+            );
+        }
+
         // Validate event data (partial validation for updates)
         $this->validate_event_data( $data, true );
 
@@ -130,11 +150,26 @@ class Event_Service {
         if ( isset( $data['time'] ) ) {
             $event->set_time( sanitize_text_field( $data['time'] ) );
         }
+        if ( isset( $data['date_utc'] ) ) {
+            $event->set_date_utc( sanitize_text_field( $data['date_utc'] ) );
+        }
+        if ( isset( $data['time_utc'] ) ) {
+            $event->set_time_utc( sanitize_text_field( $data['time_utc'] ) );
+        }
+        if ( isset( $data['timezone'] ) ) {
+            $event->set_timezone( sanitize_text_field( $data['timezone'] ) );
+        }
         if ( isset( $data['end_date'] ) ) {
             $event->set_end_date( sanitize_text_field( $data['end_date'] ) );
         }
         if ( isset( $data['end_time'] ) ) {
             $event->set_end_time( sanitize_text_field( $data['end_time'] ) );
+        }
+        if ( isset( $data['end_date_utc'] ) ) {
+            $event->set_end_date_utc( sanitize_text_field( $data['end_date_utc'] ) );
+        }
+        if ( isset( $data['end_time_utc'] ) ) {
+            $event->set_end_time_utc( sanitize_text_field( $data['end_time_utc'] ) );
         }
         if ( isset( $data['duration'] ) ) {
             $event->set_duration( intval( $data['duration'] ) );
@@ -175,6 +210,9 @@ class Event_Service {
         if ( isset( $data['availability'] ) ) {
             $event->set_availability( (array) $data['availability'] );
         }
+        if ( isset( $data['styling'] ) ) {
+            $event->set_styling( \NemtlyBooking\Core\Event_Creator::sanitize_styling( (array) $data['styling'] ) );
+        }
         if ( isset( $data['buffer_before'] ) ) {
             $event->set_buffer_before( intval( $data['buffer_before'] ) );
         }
@@ -213,6 +251,10 @@ class Event_Service {
      * @return bool|WP_Error True on success, WP_Error on failure.
      */
     private function set_event_featured_image( int $event_id, $image_url_or_id ) {
+        if ( empty( $image_url_or_id ) ) {
+            return delete_post_thumbnail( $event_id );
+        }
+
         // If it's already an attachment ID
         if ( is_numeric( $image_url_or_id ) ) {
             $attachment_id = (int) $image_url_or_id;

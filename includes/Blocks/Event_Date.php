@@ -73,9 +73,20 @@ class Event_Date extends Abstract_Block {
             $formatted_time = wp_date( $time_format, $date_obj->getTimestamp(), $tz );
         }
 
+        /**
+         * Filter the CSS classes applied to the Event Date block wrapper.
+         *
+         * @since PBOOKING_SINCE
+         *
+         * @param string[] $classes    Wrapper CSS classes.
+         * @param array    $attributes Block attributes.
+         * @param int      $post_id    Event post ID.
+         */
+        $classes = apply_filters( 'nemtly_booking_block_event_date_classes', [ 'nemtly-event-date' ], $attributes, $post_id );
+
         $wrapper_attributes = get_block_wrapper_attributes(
             [
-                'class' => 'nemtly-event-date',
+                'class' => implode( ' ', $classes ),
             ]
         );
 
@@ -84,23 +95,59 @@ class Event_Date extends Abstract_Block {
             $icon = '<svg width="20" height="20" class="nb-mr-2" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z" clip-rule="evenodd" /></svg>';
         }
 
+        /**
+         * Filter the resolved render data for the Event Date block.
+         *
+         * @since PBOOKING_SINCE
+         *
+         * @param array $data       {
+         *     @type string $datetime       Machine-readable datetime attribute value.
+         *     @type string $formatted_date Human-readable formatted date.
+         *     @type string $formatted_time Human-readable formatted time (empty if not shown).
+         *     @type string $icon           Icon markup (empty if not shown).
+         * }
+         * @param array $attributes Block attributes.
+         * @param int   $post_id    Event post ID.
+         */
+        $data = apply_filters(
+            'nemtly_booking_block_event_date_data',
+            [
+                'datetime'       => $event_date . ( $event_time ? 'T' . $event_time : '' ),
+                'formatted_date' => $formatted_date,
+                'formatted_time' => $formatted_time,
+                'icon'           => $icon,
+            ],
+            $attributes,
+            $post_id
+        );
+
         $output = sprintf(
             '<div %1$s>%2$s<time datetime="%3$s">%4$s</time>',
             $wrapper_attributes,
-            $icon,
-            esc_attr( $event_date . ( $event_time ? 'T' . $event_time : '' ) ),
-            esc_html( $formatted_date )
+            $data['icon'],
+            esc_attr( $data['datetime'] ),
+            esc_html( $data['formatted_date'] )
         );
 
-        if ( $formatted_time ) {
+        if ( $data['formatted_time'] ) {
             $output .= sprintf(
                 '<span class="nemtly-event-time-separator"> | </span><time class="nemtly-event-time">%s</time>',
-                esc_html( $formatted_time )
+                esc_html( $data['formatted_time'] )
             );
         }
 
         $output .= '</div>';
 
-        return $output;
+        /**
+         * Filter the final rendered HTML of the Event Date block.
+         *
+         * @since PBOOKING_SINCE
+         *
+         * @param string $output     Rendered block HTML.
+         * @param array  $data       Render data used to build the output.
+         * @param array  $attributes Block attributes.
+         * @param int    $post_id    Event post ID.
+         */
+        return apply_filters( 'nemtly_booking_block_event_date_html', $output, $data, $attributes, $post_id );
     }
 }

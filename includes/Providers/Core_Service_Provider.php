@@ -64,6 +64,16 @@ class Core_Service_Provider extends Service_Provider {
                 );
             }
         );
+        // Single Event Shortcode — server-rendered hero + booking-wizard mount.
+        $container->register(
+            'single_event_shortcode',
+            function ( $c ) {
+                return new \NemtlyBooking\Shortcodes\Single_Event_Shortcode(
+                    $c->get( 'event_repository' ),
+                    $c->get( 'settings_service' )
+                );
+            }
+        );
         $this->mark_registered();
     }
 }

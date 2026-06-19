@@ -66,18 +66,54 @@ class Shortcodes {
         // Get additional CSS classes
         $css_class = sanitize_html_class( $atts['class'] );
 
-        ob_start();
-        ?>
-        <div id="<?php echo esc_attr( $container_id ); ?>"
-            class="nemtly-booking-form-container <?php echo esc_attr( $css_class ); ?>"
-            data-event-id="<?php echo esc_attr( $event_id ); ?>">
-            <div class="nb-loading">
-                <?php esc_html_e( 'Loading booking form...', 'nemtly-booking' ); ?>
-            </div>
-        </div>
-        <?php
+        /**
+         * Filter the wrapper CSS classes for the `[nemtly_booking_form]` mount point.
+         *
+         * @since PBOOKING_SINCE
+         *
+         * @param string[] $classes CSS classes applied to the wrapper div.
+         * @param array    $atts    Sanitized shortcode attributes.
+         */
+        $wrapper_classes = apply_filters(
+            'nemtly_booking_booking_form_classes',
+            array_filter( [ 'nemtly-booking-form-container', $css_class ] ),
+            $atts
+        );
 
-        return ob_get_clean();
+        /**
+         * Filter the `data-*` attributes passed from the wrapper div to the booking form React app.
+         *
+         * @since PBOOKING_SINCE
+         *
+         * @param array $data_attrs Map of attribute name (without the `data-` prefix) to value.
+         * @param array $atts       Sanitized shortcode attributes.
+         */
+        $data_attrs = apply_filters(
+            'nemtly_booking_booking_form_data',
+            [ 'event-id' => $event_id ],
+            $atts
+        );
+
+        $output = Template::render(
+            'shortcodes/booking-form.php',
+            [
+                'container_id'    => $container_id,
+                'wrapper_classes' => $wrapper_classes,
+                'data_attrs'      => $data_attrs,
+                'event_id'        => $event_id,
+                'atts'            => $atts,
+            ]
+        );
+
+        /**
+         * Filter the final `[nemtly_booking_form]` shortcode HTML output.
+         *
+         * @since PBOOKING_SINCE
+         *
+         * @param string $output Rendered shortcode HTML.
+         * @param array  $atts   Sanitized shortcode attributes.
+         */
+        return apply_filters( 'nemtly_booking_booking_form_html', $output, $atts );
     }
 
     /**
@@ -120,18 +156,54 @@ class Shortcodes {
         $container_id = 'nb-booking-form-' . $event_id . '-' . wp_rand( 1000, 9999 );
         $css_class    = sanitize_html_class( $atts['class'] );
 
-        ob_start();
-        ?>
-        <div id="<?php echo esc_attr( $container_id ); ?>"
-            class="nemtly-booking-form-container <?php echo esc_attr( $css_class ); ?>"
-            data-event-id="<?php echo esc_attr( $event_id ); ?>">
-            <div class="nb-loading">
-                <?php esc_html_e( 'Loading booking form...', 'nemtly-booking' ); ?>
-            </div>
-        </div>
-        <?php
+        /**
+         * Filter the wrapper CSS classes for the `[nemtly_booking_calendar]` mount point.
+         *
+         * @since PBOOKING_SINCE
+         *
+         * @param string[] $classes CSS classes applied to the wrapper div.
+         * @param array    $atts    Sanitized shortcode attributes.
+         */
+        $wrapper_classes = apply_filters(
+            'nemtly_booking_booking_calendar_classes',
+            array_filter( [ 'nemtly-booking-form-container', $css_class ] ),
+            $atts
+        );
 
-        return ob_get_clean();
+        /**
+         * Filter the `data-*` attributes passed from the wrapper div to the booking calendar React app.
+         *
+         * @since PBOOKING_SINCE
+         *
+         * @param array $data_attrs Map of attribute name (without the `data-` prefix) to value.
+         * @param array $atts       Sanitized shortcode attributes.
+         */
+        $data_attrs = apply_filters(
+            'nemtly_booking_booking_calendar_data',
+            [ 'event-id' => $event_id ],
+            $atts
+        );
+
+        $output = Template::render(
+            'shortcodes/booking-calendar.php',
+            [
+                'container_id'    => $container_id,
+                'wrapper_classes' => $wrapper_classes,
+                'data_attrs'      => $data_attrs,
+                'event_id'        => $event_id,
+                'atts'            => $atts,
+            ]
+        );
+
+        /**
+         * Filter the final `[nemtly_booking_calendar]` shortcode HTML output.
+         *
+         * @since PBOOKING_SINCE
+         *
+         * @param string $output Rendered shortcode HTML.
+         * @param array  $atts   Sanitized shortcode attributes.
+         */
+        return apply_filters( 'nemtly_booking_booking_calendar_html', $output, $atts );
     }
 
     /**
@@ -158,6 +230,15 @@ class Shortcodes {
             'nemtly_event_list'
         );
 
+        /**
+         * Filter the parsed `[nemtly_event_list]` shortcode attributes before they are sanitized.
+         *
+         * @since PBOOKING_SINCE
+         *
+         * @param array $atts Shortcode attributes merged with their defaults.
+         */
+        $atts = apply_filters( 'nemtly_booking_event_list_atts', $atts );
+
         // Validate and sanitize attributes
         $limit           = absint( $atts['limit'] );
         $order           = in_array( strtoupper( $atts['order'] ), [ 'ASC', 'DESC' ], true ) ? strtoupper( $atts['order'] ) : 'ASC';
@@ -175,19 +256,59 @@ class Shortcodes {
         // Enqueue frontend assets
         $this->enqueue_frontend_events_assets();
 
-        ob_start();
-        ?>
-        <div class="nb-events-display <?php echo esc_attr( $css_class ); ?>"
-            data-limit="<?php echo esc_attr( $limit ); ?>"
-            data-show-filters="<?php echo esc_attr( $show_filters ? 'true' : 'false' ); ?>"
-            data-show-pagination="<?php echo esc_attr( $show_pagination ? 'true' : 'false' ); ?>"
-            data-show-search="<?php echo esc_attr( $show_search ? 'true' : 'false' ); ?>"
-            data-layout="<?php echo esc_attr( $layout ); ?>">
-            <!-- React component will render the content -->
-        </div>
-        <?php
+        /**
+         * Filter the wrapper CSS classes for the `[nemtly_event_list]` mount point.
+         *
+         * @since PBOOKING_SINCE
+         *
+         * @param string[] $classes CSS classes applied to the wrapper div.
+         * @param array    $atts    Sanitized shortcode attributes.
+         */
+        $wrapper_classes = apply_filters(
+            'nemtly_booking_event_list_classes',
+            array_filter( [ 'nb-events-display', $css_class ] ),
+            $atts
+        );
 
-        return ob_get_clean();
+        /**
+         * Filter the `data-*` attributes passed from the wrapper div to the events React app.
+         *
+         * @since PBOOKING_SINCE
+         *
+         * @param array $data_attrs Map of attribute name (without the `data-` prefix) to value.
+         * @param array $atts       Sanitized shortcode attributes.
+         */
+        $data_attrs = apply_filters(
+            'nemtly_booking_event_list_data',
+            [
+                'limit'           => $limit,
+                'show-filters'    => $show_filters ? 'true' : 'false',
+                'show-pagination' => $show_pagination ? 'true' : 'false',
+                'show-search'     => $show_search ? 'true' : 'false',
+                'layout'          => $layout,
+            ],
+            $atts
+        );
+
+        $output = Template::render(
+            'shortcodes/event-list.php',
+            [
+                'wrapper_classes' => $wrapper_classes,
+                'data_attrs'      => $data_attrs,
+                'events'          => $events,
+                'atts'            => $atts,
+            ]
+        );
+
+        /**
+         * Filter the final `[nemtly_event_list]` shortcode HTML output.
+         *
+         * @since PBOOKING_SINCE
+         *
+         * @param string $output Rendered shortcode HTML.
+         * @param array  $atts   Sanitized shortcode attributes.
+         */
+        return apply_filters( 'nemtly_booking_event_list_html', $output, $atts );
     }
 
     /**
@@ -289,6 +410,10 @@ class Shortcodes {
                     'ajaxUrl'   => admin_url( 'admin-ajax.php' ),
                     'restUrl'   => rest_url( 'nemtly-booking/v1/' ),
                     'restNonce' => wp_create_nonce( 'wp_rest' ),
+                    'legal'     => [
+                        'terms_url'   => esc_url( (string) apply_filters( 'nemtly_booking_terms_url', '' ) ),
+                        'privacy_url' => esc_url( (string) apply_filters( 'nemtly_booking_privacy_url', (string) get_privacy_policy_url() ) ),
+                    ],
                     'strings'   => [
                         'loading'        => __( 'Loading...', 'nemtly-booking' ),
                         'processing'     => __( 'Processing...', 'nemtly-booking' ),
