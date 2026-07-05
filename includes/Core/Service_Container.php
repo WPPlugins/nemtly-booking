@@ -147,6 +147,8 @@ class Service_Container {
         // Register event event subscriber
         $event_subscriber = new \NemtlyBooking\Subscribers\Event_Event_Subscriber();
         $event_manager->register_subscriber( 'Event_Event_Subscriber', $event_subscriber );
+        // Record activation milestones (first event → first booking → first payment).
+        Activation_Milestones::register( $event_manager );
         // Allow third-party subscribers
         do_action( 'nemtly_booking_register_event_subscribers', $event_manager );
     }

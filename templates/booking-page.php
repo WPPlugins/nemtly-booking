@@ -49,6 +49,9 @@ $nemtly_booking_is_bookable = true; // Add your booking logic here
 // Enqueue booking form assets
 wp_enqueue_style( 'nemtly-booking-form-styles' );
 wp_enqueue_script( 'nemtly-booking-form' );
+
+$nemtly_plugin_settings = get_option( 'nemtly_booking_settings', [] );
+
 wp_localize_script(
     'nemtly-booking-form',
     'nemtlyBookingAjax',
@@ -62,6 +65,13 @@ wp_localize_script(
 		'eventDate'  => $nemtly_booking_formatted_date,
 		'eventTime'  => $nemtly_booking_formatted_time,
 		'location'   => $nemtly_booking_location,
+		'captcha'    => [
+			'type'          => $nemtly_plugin_settings['captcha_type'] ?? 'disabled',
+			'site_key'      => 'turnstile' === ( $nemtly_plugin_settings['captcha_type'] ?? '' )
+				? esc_attr( $nemtly_plugin_settings['turnstile_site_key'] ?? '' )
+				: '',
+			'site_key_name' => 'turnstile',
+		],
 	]
 );
 ?>

@@ -67,6 +67,47 @@ class Settings_Service {
         // 0 means "not selected"; consumers fall back to a search-by-shortcode
         // or omit the link entirely.
         'dashboard_page_id'           => 0,
+
+        // Business Hours — global default availability for new slot-based events.
+        'business_hours'              => [
+            'mon' => [
+				[
+					'start' => '09:00',
+					'end'   => '17:00',
+				],
+			],
+            'tue' => [
+				[
+					'start' => '09:00',
+					'end'   => '17:00',
+				],
+			],
+            'wed' => [
+				[
+					'start' => '09:00',
+					'end'   => '17:00',
+				],
+			],
+            'thu' => [
+				[
+					'start' => '09:00',
+					'end'   => '17:00',
+				],
+			],
+            'fri' => [
+				[
+					'start' => '09:00',
+					'end'   => '17:00',
+				],
+			],
+            'sat' => [],
+            'sun' => [],
+        ],
+
+        // CAPTCHA Settings
+        'captcha_type'                => 'disabled',
+        'turnstile_site_key'          => '',
+        'turnstile_secret_key'        => '',
     ];
 
     /**
@@ -329,6 +370,20 @@ class Settings_Service {
                     $sanitized[ $key ] = sanitize_text_field( $value );
                     break;
 
+                case 'captcha_type':
+                    $allowed           = [ 'disabled', 'text', 'turnstile' ];
+                    $sanitized[ $key ] = in_array( $value, $allowed, true ) ? $value : 'disabled';
+                    break;
+
+                case 'turnstile_site_key':
+                case 'turnstile_secret_key':
+                    $sanitized[ $key ] = sanitize_text_field( $value );
+                    break;
+
+                case 'business_hours':
+                    $sanitized[ $key ] = is_array( $value ) ? $this->sanitize_business_hours( $value ) : [];
+                    break;
+
                 default:
                     $sanitized[ $key ] = sanitize_text_field( $value );
                     break;
@@ -396,5 +451,41 @@ Best regards,
 This is an automated reminder email. Please do not reply to this message.',
             'nemtly-booking'
         );
+    }
+
+    /**
+     * Sanitize business hours availability structure.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param array $hours Raw business hours data.
+     *
+     * @return array Sanitized business hours.
+     */
+    private function sanitize_business_hours( $hours ) {
+        $days      = [ 'mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun' ];
+        $sanitized = [];
+
+        foreach ( $days as $day ) {
+            $blocks = isset( $hours[ $day ] ) && is_array( $hours[ $day ] ) ? $hours[ $day ] : [];
+
+            $sanitized_blocks = [];
+            foreach ( $blocks as $block ) {
+                if ( is_array( $block ) && isset( $block['start'], $block['end'] ) ) {
+                    $start = sanitize_text_field( $block['start'] );
+                    $end   = sanitize_text_field( $block['end'] );
+                    if ( preg_match( '/^\d{2}:\d{2}$/', $start ) && preg_match( '/^\d{2}:\d{2}$/', $end ) ) {
+                        $sanitized_blocks[] = [
+                            'start' => $start,
+                            'end'   => $end,
+                        ];
+                    }
+                }
+            }
+
+            $sanitized[ $day ] = $sanitized_blocks;
+        }
+
+        return $sanitized;
     }
 }

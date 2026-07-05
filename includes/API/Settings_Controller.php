@@ -482,6 +482,30 @@ class Settings_Controller extends Nemtly_API {
                 'validate_callback' => [ $this, 'validate_page_id' ],
             ],
 
+            'business_hours'              => [
+                'description' => __( 'Global default business hours for new slot-based events', 'nemtly-booking' ),
+                'type'        => 'object',
+                'required'    => false,
+            ],
+
+            'captcha_type'                => [
+                'description' => __( 'CAPTCHA protection type', 'nemtly-booking' ),
+                'type'        => 'string',
+                'required'    => false,
+                'enum'        => [ 'disabled', 'text', 'turnstile' ],
+            ],
+
+            'turnstile_site_key'          => [
+                'description' => __( 'Cloudflare Turnstile site key', 'nemtly-booking' ),
+                'type'        => 'string',
+                'required'    => false,
+            ],
+
+            'turnstile_secret_key'        => [
+                'description' => __( 'Cloudflare Turnstile secret key', 'nemtly-booking' ),
+                'type'        => 'string',
+                'required'    => false,
+            ],
         ];
     }
 

@@ -361,11 +361,16 @@ class Events_Controller extends Nemtly_API {
         } else {
             $statuses = [ sanitize_text_field( $status_param ) ];
         }
-        $status          = in_array( 'any', $statuses, true ) ? 'any' : $statuses;
-        $search          = ! empty( $request->get_param( 'search' ) ) ? sanitize_text_field(
-            $request->get_param( 'search' )
-        ) : '';
-        $include_virtual = $request->get_param( 'include_virtual' ) ?? false;
+		$status          = in_array( 'any', $statuses, true ) ? 'any' : $statuses;
+		$search          = ! empty( $request->get_param( 'search' ) ) ? sanitize_text_field(
+			$request->get_param( 'search' )
+		) : '';
+		$include_virtual = $request->get_param( 'include_virtual' ) ?? false;
+
+		// Sorting. 'date'/'meta_value' sort by the event-date UTC meta; 'title'/'modified' use native columns.
+		$orderby_raw = $request->get_param( 'orderby' ) ? sanitize_text_field( $request->get_param( 'orderby' ) ) : 'meta_value';
+		$order_raw   = $request->get_param( 'order' ) ? strtoupper( sanitize_text_field( $request->get_param( 'order' ) ) ) : 'ASC';
+		$event_type  = $request->get_param( 'event_type' ) ? sanitize_text_field( $request->get_param( 'event_type' ) ) : '';
 
         // Handle date range for virtual instances
         $start_date = $request->get_param( 'start_date' ) ?? gmdate( 'Y-m-d' );
@@ -379,16 +384,37 @@ class Events_Controller extends Nemtly_API {
             $total_items = count( $all_instances );
             $offset      = ( $page - 1 ) * $per_page;
             $events      = array_slice( $all_instances, $offset, $per_page );
-        } else {
-            // Legacy mode: only return master events (no virtual instances)
-            $offset     = ( $page - 1 ) * $per_page;
-            $query_args = [
-                'post_type'      => 'nemtly_event',
-                'posts_per_page' => $per_page,
-                'offset'         => $offset,
-                'orderby'        => 'meta_value',
-                'meta_key'       => Event_Creator::META_EVENT_DATE_UTC,
-            ];
+		} else {
+			// Legacy mode: only return master events (no virtual instances)
+			$offset     = ( $page - 1 ) * $per_page;
+			$query_args = [
+				'post_type'      => 'nemtly_event',
+				'posts_per_page' => $per_page,
+				'offset'         => $offset,
+			];
+
+			// Apply sorting. Event date ('meta_value'|'date') uses the UTC meta key; others are native columns.
+			$valid_orderby = [ 'meta_value', 'date', 'title', 'modified' ];
+			$orderby       = in_array( $orderby_raw, $valid_orderby, true ) ? $orderby_raw : 'meta_value';
+			$order         = in_array( $order_raw, [ 'ASC', 'DESC' ], true ) ? $order_raw : 'ASC';
+			if ( in_array( $orderby, [ 'meta_value', 'date' ], true ) ) {
+				$query_args['orderby']  = 'meta_value';
+				$query_args['meta_key'] = Event_Creator::META_EVENT_DATE_UTC; // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+			} else {
+				$query_args['orderby'] = $orderby;
+			}
+			$query_args['order'] = $order;
+
+			// Filter by event type (one-on-one, group, event).
+			if ( ! empty( $event_type ) ) {
+				$query_args['meta_query'] = [ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+					[
+						'key'     => Event_Creator::META_EVENT_TYPE,
+						'value'   => $event_type,
+						'compare' => '=',
+					],
+				];
+			}
             // Add search if provided
             if ( $search ) {
                 $query_args['s'] = $search;
@@ -2341,6 +2367,14 @@ class Events_Controller extends Nemtly_API {
         $params['tag']      = [
             'description'       => __( 'Limit results to events with specific tag slugs (comma-separated).', 'nemtly-booking' ),
             'type'              => 'string',
+            'sanitize_callback' => 'sanitize_text_field',
+            'validate_callback' => 'rest_validate_request_arg',
+        ];
+        // Event type filter (one-on-one, group, event).
+        $params['event_type'] = [
+            'description'       => __( 'Limit results to events of a specific type.', 'nemtly-booking' ),
+            'type'              => 'string',
+            'enum'              => [ 'one-on-one', 'group', 'event' ],
             'sanitize_callback' => 'sanitize_text_field',
             'validate_callback' => 'rest_validate_request_arg',
         ];

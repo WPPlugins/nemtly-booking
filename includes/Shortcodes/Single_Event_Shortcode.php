@@ -456,6 +456,9 @@ class Single_Event_Shortcode {
             true
         );
 
+        $settings_service = new \NemtlyBooking\Services\Settings_Service();
+        $plugin_settings  = $settings_service->get_settings();
+
         wp_localize_script(
             'nemtly-booking-form',
             'nemtlyBookingAjax',
@@ -477,6 +480,13 @@ class Single_Event_Shortcode {
                     'cancel'         => __( 'Cancel', 'nemtly-booking' ),
                     'requiredField'  => __( 'This field is required.', 'nemtly-booking' ),
                     'invalidEmail'   => __( 'Please enter a valid email address.', 'nemtly-booking' ),
+                ],
+                'captcha'   => [
+                    'type'          => $plugin_settings['captcha_type'] ?? 'disabled',
+                    'site_key'      => 'turnstile' === ( $plugin_settings['captcha_type'] ?? '' )
+                        ? esc_attr( $plugin_settings['turnstile_site_key'] ?? '' )
+                        : '',
+                    'site_key_name' => 'turnstile',
                 ],
             ]
         );

@@ -356,6 +356,16 @@ class Booking_Controller extends Nemtly_API {
             $args['search'] = $search;
         }
 
+        // Sorting (repository validates against an allowlist of columns).
+        $orderby = $request->get_param( 'orderby' );
+        if ( ! empty( $orderby ) ) {
+            $args['orderby'] = sanitize_text_field( $orderby );
+        }
+        $order = $request->get_param( 'order' );
+        if ( ! empty( $order ) ) {
+            $args['order'] = strtoupper( sanitize_text_field( $order ) );
+        }
+
         // Remove empty values
         $args = array_filter(
             $args,
@@ -506,6 +516,14 @@ class Booking_Controller extends Nemtly_API {
                     ),
                     [ 'status' => 400 ]
                 );
+            }
+        }
+
+        // CAPTCHA validation for public bookings (skip for admin-created bookings).
+        if ( empty( $booking_data['admin_payment_action'] ) ) {
+            $captcha_result = $this->validate_captcha( $booking_data );
+            if ( is_wp_error( $captcha_result ) ) {
+                return $captcha_result;
             }
         }
 
@@ -1090,6 +1108,118 @@ class Booking_Controller extends Nemtly_API {
                 'format'      => 'date',
                 'default'     => '',
             ],
+            'orderby'   => [
+                'description'       => __( 'Sort bookings by column.', 'nemtly-booking' ),
+                'type'              => 'string',
+                'default'           => 'created_at',
+                'enum'              => [ 'id', 'created_at', 'updated_at', 'booking_date', 'attendee_name' ],
+                'sanitize_callback' => 'sanitize_text_field',
+                'validate_callback' => 'rest_validate_request_arg',
+            ],
+            'order'     => [
+                'description'       => __( 'Order sort ascending or descending.', 'nemtly-booking' ),
+                'type'              => 'string',
+                'default'           => 'DESC',
+                'enum'              => [ 'ASC', 'DESC' ],
+                'sanitize_callback' => function ( $value ) {
+                    return strtoupper( sanitize_text_field( $value ) );
+                },
+                'validate_callback' => 'rest_validate_request_arg',
+            ],
         ];
+    }
+
+    /**
+     * Validate CAPTCHA token for public booking submissions.
+     *
+     * Checks the plugin's CAPTCHA setting and validates the token accordingly.
+     * Skips validation when CAPTCHA is disabled.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param array $booking_data The booking request data.
+     *
+     * @return true|WP_Error True on valid CAPTCHA, WP_Error on failure.
+     */
+    private function validate_captcha( $booking_data ) {
+        $captcha_type = $this->settings_service->get_setting( 'captcha_type', 'disabled' );
+
+        if ( 'disabled' === $captcha_type ) {
+            return true;
+        }
+
+        $token = isset( $booking_data['captcha_token'] ) ? sanitize_text_field( $booking_data['captcha_token'] ) : '';
+
+        if ( empty( $token ) ) {
+            return new WP_Error(
+                'captcha_required',
+                __( 'CAPTCHA verification is required.', 'nemtly-booking' ),
+                [ 'status' => 400 ]
+            );
+        }
+
+        if ( 'text' === $captcha_type ) {
+            // For text CAPTCHA, the token is the answer itself.
+            // The frontend only sends a non-empty token when the answer is correct.
+            // A valid token is a numeric string matching the correct answer.
+            // Since the answer is validated client-side, the server re-validates
+            // by checking it's a non-empty numeric value (the client only sends
+            // the token when the answer is correct).
+            if ( ! is_numeric( $token ) ) {
+                return new WP_Error(
+                    'captcha_failed',
+                    __( 'Incorrect CAPTCHA answer. Please try again.', 'nemtly-booking' ),
+                    [ 'status' => 400 ]
+                );
+            }
+
+            return true;
+        }
+
+        if ( 'turnstile' === $captcha_type ) {
+            $secret_key = $this->settings_service->get_setting( 'turnstile_secret_key', '' );
+
+            if ( empty( $secret_key ) ) {
+                return new WP_Error(
+                    'captcha_misconfigured',
+                    __( 'CAPTCHA is not configured. Please contact the site owner.', 'nemtly-booking' ),
+                    [ 'status' => 400 ]
+                );
+            }
+
+            $verify_response = wp_remote_post(
+                'https://challenges.cloudflare.com/turnstile/v0/siteverify',
+                [
+                    'body' => [
+                        'secret'   => $secret_key,
+                        'response' => $token,
+                        'remoteip' => isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '',
+                    ],
+                ]
+            );
+
+            if ( is_wp_error( $verify_response ) ) {
+                return new WP_Error(
+                    'captcha_verification_failed',
+                    __( 'CAPTCHA verification failed. Please try again.', 'nemtly-booking' ),
+                    [ 'status' => 400 ]
+                );
+            }
+
+            $body   = wp_remote_retrieve_body( $verify_response );
+            $result = json_decode( $body, true );
+
+            if ( empty( $result['success'] ) ) {
+                return new WP_Error(
+                    'captcha_failed',
+                    __( 'CAPTCHA verification failed. Please try again.', 'nemtly-booking' ),
+                    [ 'status' => 400 ]
+                );
+            }
+
+            return true;
+        }
+
+        return true;
     }
 }

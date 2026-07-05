@@ -361,6 +361,7 @@ class Telemetry_Manager {
             __( 'Site language', 'nemtly-booking' ),
             __( 'Site URL', 'nemtly-booking' ),
             __( 'Plugin name', 'nemtly-booking' ),
+            __( 'Activation milestones (dates of first event, first booking, first payment)', 'nemtly-booking' ),
         ];
         $collected_data_string = implode( ', ', $collected_data );
 

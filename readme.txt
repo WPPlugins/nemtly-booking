@@ -4,7 +4,7 @@ Tags: booking, appointments, event calendar, appointment scheduling, booking cal
 Requires at least: 5.8
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 2.2.0
+Stable tag: 2.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -19,6 +19,7 @@ Book appointments and events 24/7 with Stripe payments, Google Calendar sync, re
 * Real-time availability with automatic conflict prevention
 * Set business hours, buffer times, and capacity limits
 * Slot-based events with recurring availability patterns
+* Global business hours default — set once in Settings, inherited by all new events
 * Customer dashboard with booking history and magic link login
 
 ### Event Management
@@ -32,17 +33,21 @@ Book appointments and events 24/7 with Stripe payments, Google Calendar sync, re
 
 * Booking forms with real-time calendar and time slot selection
 * Automated email confirmations and reminders to reduce no-shows
+* Timezone-aware display — visitors see available times in their local timezone automatically
+* CAPTCHA spam protection — optional text math challenge or Cloudflare Turnstile
 * Magic link login — no passwords for customers
 * Mobile-friendly booking interface
 
-### Gutenberg Blocks and Shortcodes
+### Gutenberg Blocks, Elementor Widget, and Shortcodes
 
-Build your booking pages with native WordPress blocks or classic shortcodes:
+Build your booking pages with native WordPress blocks, an Elementor widget, or classic shortcodes:
 
 * **Nemtly Events** — Query Loop variation for event listings with inner blocks for date, price, location, and booking trigger
 * **Event Calendar** — Interactive calendar with month, week, day, and list views
 * **Booking Calendar** — Inline booking widget with date picker, time slots, and checkout
 * **Shortcodes** — `[nemtly_event_list]`, `[nemtly_calendar]`, `[nemtly_booking_calendar]`, `[nemtly_booking_form]`, and `[nemtly_booking_dashboard]`
+
+**Elementor Widget** — The Event Calendar widget (month/week/day/list views) is available as a native Elementor widget with full style controls. Drag it onto any Elementor-powered page. Requires Elementor (free).
 
 ### For Service Providers
 
@@ -68,6 +73,11 @@ Schedule classes, training sessions, or courses. Set capacity limits, recurring 
 * WordPress security best practices and PCI-compliant Stripe integration
 * Works with any properly coded WordPress theme
 * WCAG accessible for an inclusive user experience
+
+### Learn More
+
+* [Nemtly Booking Plugin Page](https://nemtly.com/nemtly-booking/) — features and updates
+* [Documentation](https://nemtly.com/nemtly-booking/docs/) — setup guides, API reference, and tutorials
 
 == Installation ==
 
@@ -149,7 +159,7 @@ Customers can view their bookings through the customer dashboard. Admins can man
 
 = Does it work with page builders like Elementor? =
 
-The plugin provides Gutenberg blocks and shortcodes. Shortcodes work inside any page builder that supports them, including Elementor, Beaver Builder, and Divi.
+Yes. The Event Calendar is available as a native Elementor widget with live editor preview, multi-view calendar (month/week/day/list), and full style controls — no shortcode needed. Gutenberg blocks and shortcodes also work inside any page builder that supports them, including Elementor, Beaver Builder, and Divi.
 
 = Is the plugin translation-ready? =
 
@@ -164,15 +174,17 @@ Yes. All strings use the `nemtly-booking` text domain and are translation-ready.
 
 == Changelog ==
 
+= 2.3.0 05-07-2026 =
+* New - Elementor Event Calendar widget with multi-view (month/week/day/list), categories, tags, and full styling controls
+* New - Global business hours setting as default for new slot-based events
+* New - Timezone-aware slot picker — visitors see available times in their local timezone
+* New - CAPTCHA support (Text math challenge or Cloudflare Turnstile) with admin toggle
+
 = 2.2.0 20-06-2026 =
-* Security - Remove obfuscated payload injected into tailwind.config.js; revert .gitignore tampering that exposed secret file patterns
-* New - Setup wizard with business-type personas, work hours, notifications, payments, and branding steps
 * New - Per-event styling system with template presets (Mono, Bold, Warm, Ocean, Forest, Festive)
+* New - Setup wizard with business-type personas, work hours, notifications, payments, and branding steps
 * New - Classic theme support via template loader for archive and single event views
 * New - Single event shortcode and extended shortcode library
-* New - Telemetry manager for opt-in usage tracking
-* Improved - Event calendar block UI and edit experience
-* Improved - Events loop query variation for block editor
 * Improved - Booking form wizard with new AvailabilityEditor, StylingStep, ReviewStep, and booking sub-components
 * Fix - Replace deprecated get_page_by_title() with WP_Query
 

@@ -38,6 +38,8 @@ class Booking_Trigger extends Abstract_Block {
             true
         );
 
+        $plugin_settings = get_option( 'nemtly_booking_settings', [] );
+
         // Localize script
         wp_localize_script(
             'nemtly-booking-trigger',
@@ -48,6 +50,13 @@ class Booking_Trigger extends Abstract_Block {
                 'legal'   => [
                     'terms_url'   => esc_url( (string) apply_filters( 'nemtly_booking_terms_url', '' ) ),
                     'privacy_url' => esc_url( (string) apply_filters( 'nemtly_booking_privacy_url', (string) get_privacy_policy_url() ) ),
+                ],
+                'captcha' => [
+                    'type'          => $plugin_settings['captcha_type'] ?? 'disabled',
+                    'site_key'      => 'turnstile' === ( $plugin_settings['captcha_type'] ?? '' )
+                        ? esc_attr( $plugin_settings['turnstile_site_key'] ?? '' )
+                        : '',
+                    'site_key_name' => 'turnstile',
                 ],
             ]
         );

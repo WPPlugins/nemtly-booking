@@ -277,19 +277,56 @@ class Admin {
         );
         // Add RTL support - WordPress will automatically load the -rtl version if needed
         wp_style_add_data( 'nemtly-booking-events-app', 'rtl', 'replace' );
+        $business_hours_default = [
+            'mon' => [
+				[
+					'start' => '09:00',
+					'end'   => '17:00',
+				],
+			],
+            'tue' => [
+				[
+					'start' => '09:00',
+					'end'   => '17:00',
+				],
+			],
+            'wed' => [
+				[
+					'start' => '09:00',
+					'end'   => '17:00',
+				],
+			],
+            'thu' => [
+				[
+					'start' => '09:00',
+					'end'   => '17:00',
+				],
+			],
+            'fri' => [
+				[
+					'start' => '09:00',
+					'end'   => '17:00',
+				],
+			],
+            'sat' => [],
+            'sun' => [],
+        ];
+        $plugin_settings        = get_option( 'nemtly_booking_settings', [] );
+
         // Localize script with REST API data
         wp_localize_script(
             'nemtly-events-app',
             'nemtlyCreateEvent',
             [
-                'version'      => NEMTLY_BOOKING_VERSION,
-                'restUrl'      => rest_url( 'nemtly-booking/v1' ),
-                'nonce'        => wp_create_nonce( 'wp_rest' ),
-                'pluginUrl'    => NEMTLY_BOOKING_URL,
-                'siteTimezone' => wp_timezone_string(),
-                'timezones'    => \DateTimeZone::listIdentifiers( \DateTimeZone::ALL ),
-                'templates'    => \NemtlyBooking\Core\Event_Templates::get_all(),
-                'strings'      => [
+                'version'       => NEMTLY_BOOKING_VERSION,
+                'restUrl'       => rest_url( 'nemtly-booking/v1' ),
+                'nonce'         => wp_create_nonce( 'wp_rest' ),
+                'pluginUrl'     => NEMTLY_BOOKING_URL,
+                'siteTimezone'  => wp_timezone_string(),
+                'timezones'     => \DateTimeZone::listIdentifiers( \DateTimeZone::ALL ),
+                'templates'     => \NemtlyBooking\Core\Event_Templates::get_all(),
+                'businessHours' => $plugin_settings['business_hours'] ?? $business_hours_default,
+                'strings'       => [
                     'confirmDelete' => __( 'Are you sure you want to delete this event?', 'nemtly-booking' ),
                     'deleteError'   => __( 'Failed to delete event', 'nemtly-booking' ),
                     'loadError'     => __( 'Failed to load events', 'nemtly-booking' ),

@@ -9,6 +9,7 @@
 namespace NemtlyBooking\API;
 
 use NemtlyBooking\API\Nemtly_API;
+use NemtlyBooking\Core\Telemetry_Manager;
 use NemtlyBooking\Services\Setup_Service;
 use NemtlyBooking\Services\Settings_Service;
 use WP_REST_Server;
@@ -227,7 +228,7 @@ class Setup_Controller extends Nemtly_API {
     }
 
     /**
-     * Persist Step 4 — notification toggles.
+     * Persist Step 4 — notification toggles and telemetry consent.
      *
      * @since PBOOKING_SINCE
      *
@@ -251,6 +252,14 @@ class Setup_Controller extends Nemtly_API {
 
         update_option( 'nemtly_booking_admin_notify_enabled', $admin_notify );
         update_option( 'nemtly_booking_customer_confirm_enabled', $customer_confirm );
+
+        // Record the telemetry choice. Both paths dismiss the standalone opt-in
+        // admin notice so the user is not asked twice.
+        if ( ! empty( $data['telemetry'] ) ) {
+            Telemetry_Manager::opt_in();
+        } else {
+            Telemetry_Manager::opt_out();
+        }
     }
 
     /**

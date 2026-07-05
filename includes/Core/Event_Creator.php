@@ -153,7 +153,7 @@ class Event_Creator {
             'buffer_before'      => \absint( $event_data['buffer_before'] ?? 0 ),
             'buffer_after'       => \absint( $event_data['buffer_after'] ?? 0 ),
             'event_type'         => \sanitize_text_field( $event_data['event_type'] ?? 'one-on-one' ),
-            'availability'       => $event_data['availability'] ?? [],
+            'availability'       => $this->resolve_availability( $event_data ),
             'styling'            => self::sanitize_styling( $event_data['styling'] ?? [] ),
         ];
     }
@@ -328,6 +328,74 @@ class Event_Creator {
      */
     public static function get_recurrence_patterns() {
         return Event_Validator::get_recurrence_patterns();
+    }
+
+    /**
+     * Resolve availability for a new event.
+     *
+     * If explicit availability is provided, use it. For slot-based events
+     * (one-on-one, group) with no availability, fall back to the global
+     * business hours setting, then to the hardcoded default.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param array $event_data Raw event data.
+     *
+     * @return array Availability array.
+     */
+    private function resolve_availability( $event_data ) {
+        if ( ! empty( $event_data['availability'] ) ) {
+            return $event_data['availability'];
+        }
+
+        $event_type = $event_data['event_type'] ?? 'one-on-one';
+
+        if ( ! in_array( $event_type, [ 'one-on-one', 'group' ], true ) ) {
+            return [];
+        }
+
+        $business_hours = \get_option( 'nemtly_booking_settings', [] );
+        $hours          = $business_hours['business_hours'] ?? [];
+
+        if ( ! empty( $hours ) ) {
+            return $hours;
+        }
+
+        // Hardcoded fallback: Mon-Fri 09:00-17:00.
+        return [
+            'mon' => [
+				[
+					'start' => '09:00',
+					'end'   => '17:00',
+				],
+			],
+            'tue' => [
+				[
+					'start' => '09:00',
+					'end'   => '17:00',
+				],
+			],
+            'wed' => [
+				[
+					'start' => '09:00',
+					'end'   => '17:00',
+				],
+			],
+            'thu' => [
+				[
+					'start' => '09:00',
+					'end'   => '17:00',
+				],
+			],
+            'fri' => [
+				[
+					'start' => '09:00',
+					'end'   => '17:00',
+				],
+			],
+            'sat' => [],
+            'sun' => [],
+        ];
     }
 
     /**

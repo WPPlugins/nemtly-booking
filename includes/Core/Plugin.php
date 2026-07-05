@@ -11,6 +11,7 @@ namespace NemtlyBooking\Core;
 use NemtlyBooking\API\Events_Controller;
 use NemtlyBooking\Core\Module_Manager;
 use NemtlyBooking\Blocks\Block_Registry;
+use NemtlyBooking\Integrations\Elementor\Elementor_Integration;
 
 /**
  * Plugin class
@@ -113,6 +114,10 @@ class Plugin {
         // Initialize Pattern Manager
         $pattern_manager = new Pattern_Manager();
         $pattern_manager->init();
+
+        // Register Elementor widgets (self-guarding — hooks only fire when Elementor is active).
+        $elementor_integration = new Elementor_Integration();
+        $elementor_integration->init();
     }
 
     /**
