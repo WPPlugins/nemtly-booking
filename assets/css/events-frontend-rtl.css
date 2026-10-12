@@ -1616,6 +1616,9 @@ select {
 .nb-mb-8 {
   margin-bottom: 2rem;
 }
+.nb-ml-1 {
+  margin-right: 0.25rem;
+}
 .nb-ml-3 {
   margin-right: 0.75rem;
 }
@@ -1660,9 +1663,6 @@ select {
 }
 .nb-mt-6 {
   margin-top: 1.5rem;
-}
-.nb-mt-8 {
-  margin-top: 2rem;
 }
 .nb-mt-px {
   margin-top: 1px;
@@ -1901,6 +1901,9 @@ select {
 .nb-max-w-2xl {
   max-width: 42rem;
 }
+.nb-max-w-3xl {
+  max-width: 48rem;
+}
 .nb-max-w-4xl {
   max-width: 56rem;
 }
@@ -2047,9 +2050,6 @@ select {
 .nb-gap-2\.5 {
   gap: 0.625rem;
 }
-.nb-gap-20 {
-  gap: 5rem;
-}
 .nb-gap-3 {
   gap: 0.75rem;
 }
@@ -2064,10 +2064,6 @@ select {
 }
 .nb-gap-8 {
   gap: 2rem;
-}
-.nb-gap-x-6 {
-  -moz-column-gap: 1.5rem;
-       column-gap: 1.5rem;
 }
 .nb-space-x-2 > :not([hidden]) ~ :not([hidden]) {
   --tw-space-x-reverse: 0;
@@ -2139,9 +2135,6 @@ select {
 .nb-whitespace-nowrap {
   white-space: nowrap;
 }
-.nb-text-pretty {
-  text-wrap: pretty;
-}
 .nb-break-all {
   word-break: break-all;
 }
@@ -2206,9 +2199,6 @@ select {
 }
 .nb-border-dashed {
   border-style: dashed;
-}
-.nb-border-none {
-  border-style: none;
 }
 .\!nb-border-neutral-300 {
   --tw-border-opacity: 1 !important;
@@ -2596,10 +2586,6 @@ select {
   padding-top: 0.625rem;
   padding-bottom: 0.625rem;
 }
-.nb-py-24 {
-  padding-top: 6rem;
-  padding-bottom: 6rem;
-}
 .nb-py-3 {
   padding-top: 0.75rem;
   padding-bottom: 0.75rem;
@@ -2625,6 +2611,9 @@ select {
 }
 .\!nb-pr-3 {
   padding-left: 0.75rem !important;
+}
+.nb-pb-2 {
+  padding-bottom: 0.5rem;
 }
 .nb-pl-10 {
   padding-right: 2.5rem;
@@ -3409,11 +3398,6 @@ select {
   .sm\:nb-pr-6 {
     padding-left: 1.5rem;
   }
-
-  .sm\:nb-text-5xl {
-    font-size: 3rem;
-    line-height: 1;
-  }
 }
 @media (min-width: 768px) {
 
@@ -3431,11 +3415,6 @@ select {
 
   .md\:nb-grid-cols-3 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .md\:nb-py-32 {
-    padding-top: 8rem;
-    padding-bottom: 8rem;
   }
 }
 @media (min-width: 1024px) {
@@ -3471,25 +3450,8 @@ select {
   .lg\:nb-grid-cols-\[1fr_400px\] {
     grid-template-columns: 1fr 400px;
   }
-
-  .lg\:nb-px-8 {
-    padding-right: 2rem;
-    padding-left: 2rem;
-  }
 }
 @media (min-width: 1280px) {
-
-  .xl\:nb-col-span-2 {
-    grid-column: span 2 / span 2;
-  }
-
-  .xl\:nb-col-span-3 {
-    grid-column: span 3 / span 3;
-  }
-
-  .xl\:nb-grid-cols-5 {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
 
   .xl\:nb-grid-cols-6 {
     grid-template-columns: repeat(6, minmax(0, 1fr));

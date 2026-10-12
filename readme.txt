@@ -1,10 +1,10 @@
-=== Nemtly Booking – Events, Appointments & Booking Calendar ===
+=== Nemtly Booking: Events, Appointments & Booking Calendar ===
 Contributors: sapayth
 Tags: booking, appointments, event calendar, appointment scheduling, booking calendar
 Requires at least: 5.8
-Tested up to: 7.0
+Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 2.3.0
+Stable tag: 2.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -12,46 +12,64 @@ Book appointments and events 24/7 with Stripe payments, Google Calendar sync, re
 
 == Description ==
 
-**Nemtly Booking** lets your customers book appointments and events 24/7 — with real-time availability, Stripe payments, Google Calendar sync, and automated email reminders. Whether you run workshops, manage client consultations, or schedule fitness classes, get a fully functional booking system on your WordPress site in minutes.
+**Nemtly Booking** lets your customers book appointments and events 24/7, with real-time availability, Stripe payments, Google Calendar sync, and automated email reminders. Whether you run workshops, manage client consultations, or schedule fitness classes, get a fully functional booking system on your WordPress site in minutes.
 
 ### Appointment Scheduling
 
 * Real-time availability with automatic conflict prevention
 * Set business hours, buffer times, and capacity limits
 * Slot-based events with recurring availability patterns
-* Global business hours default — set once in Settings, inherited by all new events
+* Global business hours default: set once in Settings, inherited by all new events
 * Customer dashboard with booking history and magic link login
+
+### Multi-Staff Booking
+
+* Let several staff members take bookings for the same service: stylists, doctors, trainers, tutors
+* Each staff member has their own working hours, price, and appointment length
+* Customers pick a specific person or choose "Any available"
+* The calendar only shows days and times the chosen person actually works
+* Staff dashboard: staff sign in and see only their own bookings
 
 ### Event Management
 
 * Create one-time, recurring, and slot-based events
 * Category and tag organization for filtering
-* Set pricing per event — free or paid with Stripe
-* Google Calendar two-way sync — set it up once and forget it
+* Set pricing per event, free or paid with Stripe
+* Google Calendar two-way sync: set it up once and forget it
 
 ### Customer Experience
 
 * Booking forms with real-time calendar and time slot selection
 * Automated email confirmations and reminders to reduce no-shows
-* Timezone-aware display — visitors see available times in their local timezone automatically
-* CAPTCHA spam protection — optional text math challenge or Cloudflare Turnstile
-* Magic link login — no passwords for customers
+* Timezone-aware display: visitors see available times in their local timezone automatically
+* CAPTCHA spam protection: optional text math challenge or Cloudflare Turnstile
+* Magic link login, no passwords for customers
 * Mobile-friendly booking interface
 
 ### Gutenberg Blocks, Elementor Widget, and Shortcodes
 
-Build your booking pages with native WordPress blocks, an Elementor widget, or classic shortcodes:
+Build your booking pages with native WordPress blocks, an Elementor widget, or classic shortcodes.
 
-* **Nemtly Events** — Query Loop variation for event listings with inner blocks for date, price, location, and booking trigger
-* **Event Calendar** — Interactive calendar with month, week, day, and list views
-* **Booking Calendar** — Inline booking widget with date picker, time slots, and checkout
-* **Shortcodes** — `[nemtly_event_list]`, `[nemtly_calendar]`, `[nemtly_booking_calendar]`, `[nemtly_booking_form]`, and `[nemtly_booking_dashboard]`
+**Blocks**
 
-**Elementor Widget** — The Event Calendar widget (month/week/day/list views) is available as a native Elementor widget with full style controls. Drag it onto any Elementor-powered page. Requires Elementor (free).
+* **Nemtly Events**: Query Loop variation for event listings, with inner blocks for Event Date, Event Price, Event Location, and Booking Trigger (Button)
+* **Event Calendar**: Interactive calendar with month, week, day, and list views
+* **Booking Calendar**: Inline booking widget with date picker, time slots, and checkout
+
+**Shortcodes**
+
+* `[nemtly_event_list]`: List of upcoming events
+* `[nemtly_event]`: A single event with its inline booking form
+* `[nemtly_calendar]`: Interactive event calendar
+* `[nemtly_booking_calendar]`: Inline booking calendar for one event
+* `[nemtly_booking_form]`: Booking form
+* `[nemtly_booking_dashboard]`: Customer dashboard
+
+**Elementor Widget**: The Event Calendar widget (month/week/day/list views) is available as a native Elementor widget with full style controls. Drag it onto any Elementor-powered page. Requires Elementor (free).
 
 ### For Service Providers
 
-Stop managing bookings via email or phone. Nemtly gives consultants, therapists, and personal trainers a fully automated booking system. Clients book and pay themselves. You get a dashboard of confirmed appointments.
+Stop managing bookings via email or phone. Nemtly gives consultants, therapists, and personal trainers a fully automated booking system. Clients book and pay themselves. You get a dashboard of confirmed appointments. Running a salon, clinic, or studio with a team? Add your staff and let clients book the person they want.
 
 ### For Event Organizers
 
@@ -76,8 +94,8 @@ Schedule classes, training sessions, or courses. Set capacity limits, recurring 
 
 ### Learn More
 
-* [Nemtly Booking Plugin Page](https://nemtly.com/nemtly-booking/) — features and updates
-* [Documentation](https://nemtly.com/nemtly-booking/docs/) — setup guides, API reference, and tutorials
+* [Nemtly Booking Plugin Page](https://nemtly.com/nemtly-booking/): features and updates
+* [Documentation](https://nemtly.com/nemtly-booking/docs/): setup guides, API reference, and tutorials
 
 == Installation ==
 
@@ -96,12 +114,12 @@ Schedule classes, training sessions, or courses. Set capacity limits, recurring 
 
 ### Getting Started
 
-1. Navigate to **Nemtly Booking** in your admin menu and create your first event — set the date, availability, and pricing
+1. Navigate to **Nemtly Booking** in your admin menu and create your first event. Set the date, availability, and pricing
 2. Go to **Settings > Payments** to connect Stripe (optional)
-3. Add an **Event Calendar** or **Nemtly Events** block to any page — or use the `[nemtly_calendar]` shortcode
+3. Add an **Event Calendar** or **Nemtly Events** block to any page, or use the `[nemtly_calendar]` shortcode
 4. Customers can now browse events, book, and pay on your site
 
-For detailed configuration — including Stripe setup, email reminders, customer dashboard, block options, and shortcode parameters — visit the plugin settings page after activation.
+For detailed configuration, including Stripe setup, email reminders, customer dashboard, block options, and shortcode parameters, visit the plugin settings page after activation.
 
 == Frequently Asked Questions ==
 
@@ -115,7 +133,7 @@ Yes. Nemtly handles one-time appointments, recurring service bookings, and ticke
 
 = What payment methods are supported? =
 
-Stripe via Payment Element for online payments — this includes credit cards, Apple Pay, Google Pay, and other methods enabled in your Stripe account. You can also record manual payments for cash, checks, or bank transfers.
+Stripe via Payment Element for online payments. This includes credit cards, Apple Pay, Google Pay, and other methods enabled in your Stripe account. You can also record manual payments for cash, checks, or bank transfers.
 
 = Can I set up recurring availability for appointment slots? =
 
@@ -123,7 +141,11 @@ Yes. Create a recurring pattern like "Every Tuesday and Thursday, 9 AM to 5 PM, 
 
 = Does it sync with Google Calendar? =
 
-Yes. Two-way sync — your WordPress events push to Google Calendar and vice versa. Set it up once in Settings and it stays in sync automatically via OAuth2.
+Yes. Two-way sync: your WordPress events push to Google Calendar and vice versa. Set it up once in Settings and it stays in sync automatically via OAuth2.
+
+= Can several staff members take bookings for the same service? =
+
+Yes. Mark any WordPress user as available for bookings, set their working hours, and assign them to an event. Each person can have their own price and appointment length. Customers choose a staff member or "Any available", and staff can sign in to see only their own bookings.
 
 = Can I use it for free events? =
 
@@ -135,11 +157,11 @@ Yes. Nemtly Booking follows WordPress coding standards and works with any proper
 
 = Can I display events without the Block Editor? =
 
-Yes. Every block has a shortcode equivalent: `[nemtly_event_list]`, `[nemtly_calendar]`, `[nemtly_booking_calendar]`, `[nemtly_booking_form]`, and `[nemtly_booking_dashboard]`.
+Yes. Shortcodes cover the main views: `[nemtly_event_list]`, `[nemtly_event]`, `[nemtly_calendar]`, `[nemtly_booking_calendar]`, `[nemtly_booking_form]`, and `[nemtly_booking_dashboard]`.
 
 = Is there a customer dashboard? =
 
-Yes. Add the `[nemtly_booking_dashboard]` shortcode to any page. Customers log in with a magic link — no passwords needed — and can view their booking history.
+Yes. Add the `[nemtly_booking_dashboard]` shortcode to any page. Customers log in with a magic link, no passwords needed, and can view their booking history.
 
 = Does it send email reminders? =
 
@@ -155,11 +177,11 @@ There are no limits. Create as many events and accept as many bookings as you ne
 
 = Can customers reschedule or cancel bookings? =
 
-Customers can view their bookings through the customer dashboard. Admins can manage booking statuses — confirm, cancel, or reject — from the admin panel.
+Customers can view their bookings through the customer dashboard. Admins can manage booking statuses (confirm, cancel, or reject) from the admin panel.
 
 = Does it work with page builders like Elementor? =
 
-Yes. The Event Calendar is available as a native Elementor widget with live editor preview, multi-view calendar (month/week/day/list), and full style controls — no shortcode needed. Gutenberg blocks and shortcodes also work inside any page builder that supports them, including Elementor, Beaver Builder, and Divi.
+Yes. The Event Calendar is available as a native Elementor widget with live editor preview, multi-view calendar (month/week/day/list), and full style controls, no shortcode needed. Gutenberg blocks and shortcodes also work inside any page builder that supports them, including Elementor, Beaver Builder, and Divi.
 
 = Is the plugin translation-ready? =
 
@@ -167,17 +189,36 @@ Yes. All strings use the `nemtly-booking` text domain and are translation-ready.
 
 == Screenshots ==
 
-1. Create and manage events with an intuitive admin interface — one-time, recurring, and slot-based scheduling
-2. Admin booking management — filter by status, date, or payment with bulk actions
-3. Interactive event calendar with month, week, day, and list views
-4. Customers select available dates and time slots in real time from the booking calendar
+1. Set up one-on-one appointments, group classes, and date-based events in a guided wizard, on desktop or phone
+2. Multi-staff booking: give each staff member their own price and duration, and let customers choose who they book with
+3. Customers pick a date and time, then get an instant confirmation with a booking ticket
+4. Manage every booking, customer, and status from one admin screen
+5. Interactive event calendar with month, week, day, and list views that adapts to any screen
+6. The booking flow on desktop, from choosing a staff member to confirmation
+7. The same booking flow on a phone
 
 == Changelog ==
+
+= 2.4.0 13-10-2026 =
+* New - Multi-staff booking: assign several staff members to an event, each with their own working hours, price, and duration
+* New - Customers can pick a specific staff member or "Any available" when booking
+* New - Staff dashboard where staff see only their own bookings
+* New - Staff settings on the user profile, saved with the WordPress "Update User" button
+* New - Staff step in the event form
+* Improved - Booking calendar only offers days the selected staff member works
+* Improved - Booking summary shows the selected staff member's price, or a price range for "Any available"
+* Improved - One-on-one events with staff treat each staff member as a separate slot, so one booking no longer blocks the time for everyone
+* Improved - Staff-aware time slots respect buffer times
+* Fix - Logged-out visitors can now book. Previously the booking form failed to load or submit unless you were signed in as an administrator
+* Fix - The Events list now shows each event's confirmed booking count instead of 0
+* Fix - The Bookings list shows the booked time instead of 12:00 AM, and no longer shows the previous day for sites west of UTC
+* Fix - The admin header showed version 2.0.1 since 2.1.0, which also stopped browsers from loading updated plugin CSS and JavaScript after an upgrade
+* Removed - The `[nemtly_events_new]` shortcode, which failed to render. Use `[nemtly_event_list]` instead
 
 = 2.3.0 05-07-2026 =
 * New - Elementor Event Calendar widget with multi-view (month/week/day/list), categories, tags, and full styling controls
 * New - Global business hours setting as default for new slot-based events
-* New - Timezone-aware slot picker — visitors see available times in their local timezone
+* New - Timezone-aware slot picker: visitors see available times in their local timezone
 * New - CAPTCHA support (Text math challenge or Cloudflare Turnstile) with admin toggle
 
 = 2.2.0 20-06-2026 =
@@ -199,33 +240,33 @@ Yes. All strings use the `nemtly-booking` text domain and are translation-ready.
 * Fix - Pin dependencies to maintain PHP 7.4 compatibility
 
 = 2.0.1 23-03-2026 =
-* New: Interactive event calendar with month, week, day, and list views — multi-day event spanning and month navigation
+* New: Interactive event calendar with month, week, day, and list views, with multi-day event spanning and month navigation
 * New: Booking Calendar block and `[nemtly_booking_calendar]` shortcode for inline booking on any page
-* New: Nemtly Events block — a Query Loop variation for displaying events anywhere in the Block Editor
-* New: Availability recurrence patterns for slot-based events — recurring availability windows that generate automatically
+* New: Nemtly Events block, a Query Loop variation for displaying events anywhere in the Block Editor
+* New: Availability recurrence patterns for slot-based events: recurring availability windows that generate automatically
 * New: Google Calendar two-way sync via OAuth2
 * New: Stripe Payment Element with webhook verification
 * New: Manual payment recording for offline payments
 * New: Price field for events
 * New: Timezone dropdown sourced from WordPress site settings
-* Improved: Frontend event filtering — faster and more accurate
+* Improved: Frontend event filtering, faster and more accurate
 * Improved: Stripe webhook handling and payment status tracking
 * Fixed: Slot-based availability calculations returning incorrect results
 * Fixed: Booking time slots not persisting through checkout
 * Fixed: Frontend showing events that should not be visible
 * Fixed: Multi-day events rendering incorrectly across calendar cell boundaries
 
-= 2.0.0 – 2026-03-22 =
-* New: Interactive event calendar with month, week, day, and list views — multi-day event spanning and month navigation
+= 2.0.0 22-03-2026 =
+* New: Interactive event calendar with month, week, day, and list views, with multi-day event spanning and month navigation
 * New: Booking Calendar block and `[nemtly_booking_calendar]` shortcode for inline booking on any page
-* New: Nemtly Events block — a Query Loop variation for displaying events anywhere in the Block Editor
-* New: Availability recurrence patterns for slot-based events — recurring availability windows that generate automatically
+* New: Nemtly Events block, a Query Loop variation for displaying events anywhere in the Block Editor
+* New: Availability recurrence patterns for slot-based events: recurring availability windows that generate automatically
 * New: Google Calendar two-way sync via OAuth2
 * New: Stripe Payment Element with webhook verification
 * New: Manual payment recording for offline payments
 * New: Price field for events
 * New: Timezone dropdown sourced from WordPress site settings
-* Improved: Frontend event filtering — faster and more accurate
+* Improved: Frontend event filtering, faster and more accurate
 * Improved: Stripe webhook handling and payment status tracking
 * Fixed: Slot-based availability calculations returning incorrect results
 * Fixed: Booking time slots not persisting through checkout
@@ -244,4 +285,4 @@ Yes. All strings use the `nemtly-booking` text domain and are translation-ready.
 * Improved: Event creation flow
 
 = 1.0.0 =
-* Initial release — event creation, booking system, and admin interface
+* Initial release: event creation, booking system, and admin interface

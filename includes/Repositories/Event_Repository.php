@@ -51,6 +51,7 @@ class Event_Repository {
                     Event_Creator::META_BUFFER_AFTER       => $event->get_buffer_after(),
                     Event_Creator::META_EVENT_TYPE         => $event->get_event_type(),
                     Event_Creator::META_AVAILABILITY       => wp_json_encode( $event->get_availability() ),
+                    Event_Creator::META_STAFF              => wp_json_encode( $event->get_staff() ),
                     Event_Creator::META_STYLING            => wp_json_encode( $event->get_styling() ),
                 ],
             ]
@@ -104,6 +105,7 @@ class Event_Repository {
                 'buffer_after'       => \get_post_meta( $post->ID, Event_Creator::META_BUFFER_AFTER, true ),
                 'event_type'         => \get_post_meta( $post->ID, Event_Creator::META_EVENT_TYPE, true ),
                 'availability'       => json_decode( \get_post_meta( $post->ID, Event_Creator::META_AVAILABILITY, true ) ? \get_post_meta( $post->ID, Event_Creator::META_AVAILABILITY, true ) : '[]', true ),
+                'staff'              => json_decode( \get_post_meta( $post->ID, Event_Creator::META_STAFF, true ) ? \get_post_meta( $post->ID, Event_Creator::META_STAFF, true ) : '[]', true ),
                 'styling'            => json_decode( \get_post_meta( $post->ID, Event_Creator::META_STYLING, true ) ? \get_post_meta( $post->ID, Event_Creator::META_STYLING, true ) : '[]', true ),
 
                 'status'             => $post->post_status,
@@ -156,6 +158,7 @@ class Event_Repository {
         \update_post_meta( $event->get_id(), Event_Creator::META_BUFFER_AFTER, $event->get_buffer_after() );
         \update_post_meta( $event->get_id(), Event_Creator::META_EVENT_TYPE, $event->get_event_type() );
         \update_post_meta( $event->get_id(), Event_Creator::META_AVAILABILITY, wp_json_encode( $event->get_availability() ) );
+        \update_post_meta( $event->get_id(), Event_Creator::META_STAFF, wp_json_encode( $event->get_staff() ) );
         \update_post_meta( $event->get_id(), Event_Creator::META_STYLING, wp_json_encode( $event->get_styling() ) );
 
         return $this->find( $event->get_id() );
@@ -228,6 +231,7 @@ class Event_Repository {
                     'buffer_after'       => get_post_meta( $post->ID, Event_Creator::META_BUFFER_AFTER, true ),
                     'event_type'         => get_post_meta( $post->ID, Event_Creator::META_EVENT_TYPE, true ),
                     'availability'       => json_decode( get_post_meta( $post->ID, Event_Creator::META_AVAILABILITY, true ) ? get_post_meta( $post->ID, Event_Creator::META_AVAILABILITY, true ) : '[]', true ),
+                    'staff'              => json_decode( get_post_meta( $post->ID, Event_Creator::META_STAFF, true ) ? get_post_meta( $post->ID, Event_Creator::META_STAFF, true ) : '[]', true ),
                     'styling'            => json_decode( get_post_meta( $post->ID, Event_Creator::META_STYLING, true ) ? get_post_meta( $post->ID, Event_Creator::META_STYLING, true ) : '[]', true ),
                     'status'             => $post->post_status,
                 ]

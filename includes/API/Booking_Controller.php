@@ -17,6 +17,7 @@ use WP_REST_Response;
 use WP_REST_Server;
 use WP_Error;
 use NemtlyBooking\Services\Booking_Service;
+use NemtlyBooking\Services\Staff_Service;
 use NemtlyBooking\Repositories\Booking_Repository;
 use NemtlyBooking\Repositories\Event_Repository;
 use NemtlyBooking\Core\Event_Manager;
@@ -148,7 +149,7 @@ class Booking_Controller extends Nemtly_API {
                 [
                     'methods'             => WP_REST_Server::CREATABLE,
                     'callback'            => [ $this, 'create_item' ],
-                    'permission_callback' => [ $this, 'permission_check' ],
+                    'permission_callback' => [ $this, 'create_item_permissions_check' ],
                     'args'                => $this->get_endpoint_args_for_item_schema(),
                 ],
                 'schema' => [ $this, 'get_public_item_schema' ],
@@ -374,6 +375,14 @@ class Booking_Controller extends Nemtly_API {
 			}
         );
 
+        // A staff member only ever sees their own bookings. Forced after
+        // array_filter so it cannot be dropped, and after the request's own
+        // params so it cannot be widened from the outside.
+        $staff_scope = $this->get_forced_staff_scope();
+        if ( $staff_scope > 0 ) {
+            $args['staff_id'] = $staff_scope;
+        }
+
         try {
             $bookings    = $this->booking_service->get_bookings( $args );
             $total_items = $this->booking_repository->count( $args );
@@ -422,6 +431,16 @@ class Booking_Controller extends Nemtly_API {
             $booking = $this->booking_service->get_booking( $booking_id );
 
             if ( ! $booking ) {
+                return new WP_Error(
+                    'booking_not_found',
+                    __( 'Booking not found.', 'nemtly-booking' ),
+                    [ 'status' => 404 ]
+                );
+            }
+
+            // Staff may only read bookings assigned to them.
+            $staff_scope = $this->get_forced_staff_scope();
+            if ( $staff_scope > 0 && (int) $booking->get_staff_id() !== $staff_scope ) {
                 return new WP_Error(
                     'booking_not_found',
                     __( 'Booking not found.', 'nemtly-booking' ),
@@ -484,6 +503,27 @@ class Booking_Controller extends Nemtly_API {
     }
 
     /**
+     * Check if the request may create a booking.
+     *
+     * Admins always can. Everyone else, including logged-out visitors, can
+     * book through the public booking form, subject to the public rate limit.
+     * create_item() strips admin-only fields from those requests.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param WP_REST_Request $request Full data about the request.
+     *
+     * @return bool
+     */
+    public function create_item_permissions_check( $request ) {
+        if ( parent::permission_check() ) {
+            return true;
+        }
+
+        return $this->check_public_permissions();
+    }
+
+    /**
      * Create a new booking
      *
      * @param WP_REST_Request $request Full data about the request.
@@ -493,6 +533,34 @@ class Booking_Controller extends Nemtly_API {
         $booking_data = $request->get_json_params();
         if ( empty( $booking_data ) ) {
             $booking_data = $request->get_body_params();
+        }
+
+        // Public (non-admin) bookings: drop fields only the server or an admin may
+        // set, and only allow booking published events.
+        if ( ! parent::permission_check() ) {
+            unset(
+                $booking_data['admin_payment_action'],
+                $booking_data['booking_status'],
+                $booking_data['user_id'],
+                $booking_data['exclude_booking_id']
+            );
+
+            if ( isset( $booking_data['booking_meta'] ) && is_array( $booking_data['booking_meta'] ) ) {
+                unset(
+                    $booking_data['booking_meta']['payment_amount'],
+                    $booking_data['booking_meta']['currency'],
+                    $booking_data['booking_meta']['staff_name']
+                );
+            }
+
+            $event_post = get_post( (int) ( $booking_data['event_id'] ?? 0 ) );
+            if ( ! $event_post || 'nemtly_event' !== $event_post->post_type || 'publish' !== $event_post->post_status ) {
+                return new WP_Error(
+                    'event_not_found',
+                    __( 'Event not found.', 'nemtly-booking' ),
+                    [ 'status' => 404 ]
+                );
+            }
         }
 
         // Map frontend slot field names to service-expected names.
@@ -552,9 +620,15 @@ class Booking_Controller extends Nemtly_API {
         }
 
         try {
-            // Check if event is paid
+            // Check if event is paid. With staff assigned the price follows the
+            // person who will actually take the booking, resolved server side.
             $event = $this->event_repository->find( $booking_data['event_id'] );
-            $price = (float) $event->get_price();
+            $terms = $this->booking_service->resolve_booking_terms( $event, $booking_data );
+            $price = (float) $terms['price'];
+
+            if ( null !== $terms['staff_id'] ) {
+                $booking_data['staff_id'] = $terms['staff_id'];
+            }
 
             // Add payment info to meta if paid
             if ( $price > 0 ) {
@@ -948,6 +1022,8 @@ class Booking_Controller extends Nemtly_API {
             'uuid'           => $booking->get_booking_uuid(),
             'event_id'       => $booking->get_event_id(),
             'user_id'        => $booking->get_user_id(),
+            'staff_id'       => $booking->get_staff_id(),
+            'staff_name'     => $this->get_staff_name( $booking ),
             'attendee_name'  => $booking->get_attendee_name(),
             'attendee_email' => $booking->get_attendee_email(),
             'attendee_phone' => $booking->get_attendee_phone(),
@@ -967,6 +1043,81 @@ class Booking_Controller extends Nemtly_API {
             ] : null,
             'payment'        => $payment,
         ];
+    }
+
+    /**
+     * Check permissions for booking endpoints.
+     *
+     * Extends the admin-only base check with read access for staff members,
+     * whose results are then scoped to their own bookings. Every write stays
+     * administrator-only.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param \WP_REST_Request|null $request The request being authorised.
+     *
+     * @return bool
+     */
+    public function permission_check( $request = null ) {
+        if ( parent::permission_check() ) {
+            return true;
+        }
+
+        if ( ! $request instanceof WP_REST_Request || 'GET' !== $request->get_method() ) {
+            return false;
+        }
+
+        return is_user_logged_in() && current_user_can( Staff_Service::CAP_VIEW_OWN );
+    }
+
+    /**
+     * Get the staff ID that reads must be restricted to, if any.
+     *
+     * Returns 0 for anyone who may see every booking. Any other value must be
+     * applied as a hard filter, not merged with request parameters.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @return int Staff user ID to scope to, or 0 for unrestricted access.
+     */
+    private function get_forced_staff_scope(): int {
+        if ( current_user_can( 'manage_options' ) ) {
+            return 0;
+        }
+
+        if ( current_user_can( Staff_Service::CAP_VIEW_OWN ) ) {
+            return get_current_user_id();
+        }
+
+        return 0;
+    }
+
+    /**
+     * Get the display name of the staff member assigned to a booking.
+     *
+     * Falls back to the name recorded on the booking so a deleted user does not
+     * leave the booking looking unassigned.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param \NemtlyBooking\Models\Booking $booking The booking.
+     *
+     * @return string Staff display name, empty when the booking has no staff.
+     */
+    private function get_staff_name( $booking ): string {
+        $staff_id = $booking->get_staff_id();
+        if ( empty( $staff_id ) ) {
+            return '';
+        }
+
+        $user = get_userdata( $staff_id );
+        if ( $user ) {
+            return $user->display_name;
+        }
+
+        $meta = $booking->get_booking_meta();
+
+        return isset( $meta['staff_name'] ) ? (string) $meta['staff_name'] : '';
     }
 
     /**

@@ -21,6 +21,7 @@ use NemtlyBooking\Repositories\Booking_Repository;
 use NemtlyBooking\Repositories\Event_Repository;
 use NemtlyBooking\Core\Event_Manager;
 use NemtlyBooking\Core\Container;
+use NemtlyBooking\Core\Status;
 
 /**
  * Events Controller class
@@ -124,7 +125,7 @@ class Events_Controller extends Nemtly_API {
                 [
                     'methods'             => WP_REST_Server::READABLE,
                     'callback'            => [ $this, 'get_item' ],
-                    'permission_callback' => [ $this, 'permission_check' ],
+                    'permission_callback' => [ $this, 'get_item_permissions_check' ],
                     'args'                => [
                         'context' => $this->get_context_param( [ 'default' => 'view' ] ),
                     ],
@@ -224,11 +225,18 @@ class Events_Controller extends Nemtly_API {
                     'callback'            => [ $this, 'get_event_slots' ],
                     'permission_callback' => [ $this, 'check_public_permissions' ],
                     'args'                => [
-                        'date' => [
+                        'date'     => [
                             'required'          => true,
                             'type'              => 'string',
                             'format'            => 'date',
                             'description'       => __( 'Date to fetch slots for (Y-m-d).', 'nemtly-booking' ),
+                            'validate_callback' => 'rest_validate_request_arg',
+                        ],
+                        'staff_id' => [
+                            'required'          => false,
+                            'type'              => 'integer',
+                            'default'           => 0,
+                            'description'       => __( 'Restrict slots to one staff member. 0 means any available.', 'nemtly-booking' ),
                             'validate_callback' => 'rest_validate_request_arg',
                         ],
                     ],
@@ -259,6 +267,13 @@ class Events_Controller extends Nemtly_API {
                             'minimum'           => 1,
                             'maximum'           => 90,
                             'sanitize_callback' => 'absint',
+                            'validate_callback' => 'rest_validate_request_arg',
+                        ],
+                        'staff_id' => [
+                            'required'          => false,
+                            'type'              => 'integer',
+                            'default'           => 0,
+                            'description'       => __( 'Restrict dates to the days one staff member works. 0 means any available.', 'nemtly-booking' ),
                             'validate_callback' => 'rest_validate_request_arg',
                         ],
                     ],
@@ -462,6 +477,20 @@ class Events_Controller extends Nemtly_API {
 
         $total_pages = $per_page > 0 ? (int) ceil( $total_items / $per_page ) : 1;
 
+        // Confirmed booking count per master event, for the admin list's Bookings column.
+        $booking_repository = $this->container->get( 'booking_repository' );
+        foreach ( $events as &$event_row ) {
+            if ( is_array( $event_row ) && isset( $event_row['id'] ) && is_numeric( $event_row['id'] ) ) {
+                $event_row['confirmed_bookings'] = $booking_repository->count(
+                    [
+                        'event_id' => (int) $event_row['id'],
+                        'status'   => Status::BOOKING_CONFIRMED,
+                    ]
+                );
+            }
+        }
+        unset( $event_row );
+
         return rest_ensure_response(
             [
                 'success'    => true,
@@ -474,6 +503,34 @@ class Events_Controller extends Nemtly_API {
                 ],
             ]
         );
+    }
+
+    /**
+     * Check if the request may read a single event.
+     *
+     * Admins can read any event. Everyone else, including logged-out
+     * visitors loading the booking form, can read published events only,
+     * subject to the public rate limit. Virtual instance IDs ("123_2026-10-12")
+     * are checked against their parent event.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param WP_REST_Request $request Full details about the request.
+     *
+     * @return bool
+     */
+    public function get_item_permissions_check( $request ) {
+        if ( $this->permission_check() ) {
+            return true;
+        }
+
+        $post = get_post( (int) $request->get_param( 'id' ) );
+
+        if ( ! $post || 'nemtly_event' !== $post->post_type || 'publish' !== $post->post_status ) {
+            return false;
+        }
+
+        return $this->check_public_permissions();
     }
 
     /**
@@ -1384,6 +1441,51 @@ class Events_Controller extends Nemtly_API {
     }
 
     /**
+     * Sanitize the staff assignment payload.
+     *
+     * Keeps only rows naming a user who is actually bookable, and normalises
+     * blank price and duration overrides to null so they fall back to the
+     * event's own values. Order is preserved, because it decides who "any
+     * available" picks first.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param mixed $staff Raw staff parameter from the request.
+     *
+     * @return array Sanitized staff rows.
+     */
+    private function sanitize_staff_param( $staff ): array {
+        if ( ! is_array( $staff ) ) {
+            return [];
+        }
+
+        $staff_service = $this->container->get( 'staff_service' );
+        $clean         = [];
+        $seen          = [];
+
+        foreach ( $staff as $row ) {
+            $user_id = isset( $row['user_id'] ) ? (int) $row['user_id'] : 0;
+
+            if ( $user_id <= 0 || isset( $seen[ $user_id ] ) || ! $staff_service->is_staff( $user_id ) ) {
+                continue;
+            }
+
+            $seen[ $user_id ] = true;
+
+            $price    = ( isset( $row['price'] ) && '' !== $row['price'] && null !== $row['price'] ) ? (float) $row['price'] : null;
+            $duration = ( isset( $row['duration'] ) && '' !== $row['duration'] && null !== $row['duration'] ) ? (int) $row['duration'] : null;
+
+            $clean[] = [
+                'user_id'  => $user_id,
+                'price'    => ( null !== $price && $price >= 0 ) ? $price : null,
+                'duration' => ( null !== $duration && $duration > 0 ) ? $duration : null,
+            ];
+        }
+
+        return $clean;
+    }
+
+    /**
      * Get available time slots for an event on a specific date.
      *
      * @since PBOOKING_SINCE
@@ -1401,8 +1503,10 @@ class Events_Controller extends Nemtly_API {
             return new \WP_Error( 'not_found', __( 'Event not found.', 'nemtly-booking' ), [ 'status' => 404 ] );
         }
 
+        $staff_id = (int) $request->get_param( 'staff_id' );
+
         $slot_service = $this->container->get( 'slot_service' );
-        $slots        = $slot_service->get_slots_for_date( $event_id, $date );
+        $slots        = $slot_service->get_slots_for_date( $event_id, $date, $staff_id > 0 ? $staff_id : null );
 
         return rest_ensure_response(
             [
@@ -1410,6 +1514,7 @@ class Events_Controller extends Nemtly_API {
                 'result'  => [
                     'event_id' => $event_id,
                     'date'     => $date,
+                    'staff_id' => $staff_id,
                     'slots'    => $slots,
                 ],
             ]
@@ -1434,87 +1539,21 @@ class Events_Controller extends Nemtly_API {
             return new \WP_Error( 'not_found', __( 'Event not found.', 'nemtly-booking' ), [ 'status' => 404 ] );
         }
 
+        $staff_id = (int) $request->get_param( 'staff_id' );
+
         $slot_service = $this->container->get( 'slot_service' );
-        $dates        = $slot_service->get_bookable_dates( $event_id, $limit );
+        $dates        = $slot_service->get_bookable_dates( $event_id, $limit, $staff_id > 0 ? $staff_id : null );
 
         return rest_ensure_response(
             [
                 'success' => true,
                 'result'  => [
                     'event_id' => $event_id,
+                    'staff_id' => $staff_id,
                     'dates'    => $dates,
                 ],
             ]
         );
-    }
-
-    /**
-     * Check permissions for public endpoints with rate limiting
-     *
-     * @since PBOOKING_SINCE
-     *
-     * @return bool
-     */
-    public function check_public_permissions() {
-        // Allow public access but implement rate limiting
-        $ip_address = $this->get_client_ip();
-        $cache_key  = 'nemtly_booking_rate_limit_' . md5( $ip_address );
-
-        // Check rate limiting (max 1000 requests per hour per IP for development)
-        $request_count = get_transient( $cache_key );
-        if ( false === $request_count ) {
-            $request_count = 0;
-        }
-
-        // For localhost development, allow more requests
-        $max_requests = ( '127.0.0.1' === $ip_address || '::1' === $ip_address ) ? 1000 : 100;
-
-        if ( $request_count >= $max_requests ) {
-            return false; // Rate limit exceeded
-        }
-
-        // Increment request count
-        set_transient( $cache_key, $request_count + 1, HOUR_IN_SECONDS );
-
-        // For public endpoints, allow access without requiring nonces
-        // Nonces are optional and won't block requests if invalid/not provided
-        // This ensures the endpoint is truly public while still allowing authenticated requests
-
-        return true;
-    }
-
-    /**
-     * Clear rate limit for development
-     * Call this function to reset rate limiting
-     */
-    public function clear_rate_limit() {
-        $ip_address = $this->get_client_ip();
-        $cache_key  = 'nemtly_booking_rate_limit_' . md5( $ip_address );
-        delete_transient( $cache_key );
-    }
-
-    /**
-     * Get client IP address
-     *
-     * @since PBOOKING_SINCE
-     *
-     * @return string
-     */
-    private function get_client_ip() {
-        $ip_keys = [ 'HTTP_CF_CONNECTING_IP', 'HTTP_CLIENT_IP', 'HTTP_X_FORWARDED_FOR', 'HTTP_X_FORWARDED', 'HTTP_X_CLUSTER_CLIENT_IP', 'HTTP_FORWARDED_FOR', 'HTTP_FORWARDED', 'REMOTE_ADDR' ];
-
-        foreach ( $ip_keys as $key ) {
-            if ( array_key_exists( $key, $_SERVER ) === true ) {
-                foreach ( explode( ',', sanitize_text_field( wp_unslash( $_SERVER[ $key ] ) ) ) as $ip ) {
-                    $ip = trim( $ip );
-                    if ( filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE ) !== false ) {
-                        return $ip;
-                    }
-                }
-            }
-        }
-
-        return sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0' ) );
     }
 
     /**
@@ -1617,6 +1656,7 @@ class Events_Controller extends Nemtly_API {
             'buffer_after'       => $request->get_param( 'buffer_after' ),
             'event_type'         => $request->get_param( 'event_type' ),
             'availability'       => $request->get_param( 'availability' ),
+            'staff'              => $this->sanitize_staff_param( $request->get_param( 'staff' ) ),
             'styling'            => $request->get_param( 'styling' ),
         ];
 
@@ -1771,6 +1811,9 @@ class Events_Controller extends Nemtly_API {
         if ( $request->get_param( 'availability' ) !== null ) {
             $update_data['availability'] = $request->get_param( 'availability' );
         }
+        if ( $request->get_param( 'staff' ) !== null ) {
+            $update_data['staff'] = $this->sanitize_staff_param( $request->get_param( 'staff' ) );
+        }
         if ( $request->get_param( 'styling' ) !== null ) {
             $update_data['styling'] = $request->get_param( 'styling' );
         }
@@ -1840,6 +1883,8 @@ class Events_Controller extends Nemtly_API {
         $event_type         = get_post_meta( $post->ID, Event_Creator::META_EVENT_TYPE, true );
         $availability_json  = get_post_meta( $post->ID, Event_Creator::META_AVAILABILITY, true );
         $availability       = ! empty( $availability_json ) ? json_decode( $availability_json, true ) : [];
+        $staff_json         = get_post_meta( $post->ID, Event_Creator::META_STAFF, true );
+        $staff              = ! empty( $staff_json ) ? json_decode( $staff_json, true ) : [];
         $styling_json       = get_post_meta( $post->ID, Event_Creator::META_STYLING, true );
         $styling            = ! empty( $styling_json ) ? json_decode( $styling_json, true ) : [];
         $featured_image_id  = get_post_thumbnail_id( $post->ID );
@@ -1880,6 +1925,7 @@ class Events_Controller extends Nemtly_API {
             'buffer_after'       => (int) $buffer_after,
             'event_type'         => $event_type ? $event_type : 'one-on-one',
             'availability'       => is_array( $availability ) ? $availability : [],
+            'staff'              => is_array( $staff ) ? $staff : [],
             'styling'            => is_array( $styling ) ? $styling : [],
             'featured_image'     => $featured_image_url,
             'created_at'         => $post->post_date,

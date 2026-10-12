@@ -184,6 +184,16 @@ class Event {
     private $availability;
 
     /**
+     * Assigned staff rows.
+     *
+     * Ordered list of [ 'user_id', 'price', 'duration' ]. An empty list means
+     * the event is not staffed and behaves as a single shared calendar.
+     *
+     * @var array
+     */
+    private $staff;
+
+    /**
      * Buffer time in minutes before the event
      *
      * @var int
@@ -275,6 +285,7 @@ class Event {
         $this->status             = ! empty( $args['status'] ) ? $args['status'] : 'draft';
         $this->event_type         = ! empty( $args['event_type'] ) ? $args['event_type'] : 'one-on-one';
         $this->availability       = ! empty( $args['availability'] ) ? (array) $args['availability'] : [];
+        $this->staff              = ! empty( $args['staff'] ) ? (array) $args['staff'] : [];
         $this->buffer_before      = isset( $args['buffer_before'] ) ? (int) $args['buffer_before'] : 0;
         $this->buffer_after       = isset( $args['buffer_after'] ) ? (int) $args['buffer_after'] : 0;
         $this->price              = ! empty( $args['price'] ) ? (float) $args['price'] : 0;
@@ -744,6 +755,41 @@ class Event {
     }
 
     /**
+     * Get the assigned staff rows.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @return array Ordered list of [ 'user_id', 'price', 'duration' ].
+     */
+    public function get_staff(): array {
+        return $this->staff;
+    }
+
+    /**
+     * Set the assigned staff rows.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param array $staff Ordered list of [ 'user_id', 'price', 'duration' ].
+     *
+     * @return void
+     */
+    public function set_staff( array $staff ): void {
+        $this->staff = $staff;
+    }
+
+    /**
+     * Check whether the event has staff assigned.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @return bool
+     */
+    public function has_staff(): bool {
+        return ! empty( $this->staff );
+    }
+
+    /**
      * Get the buffer time before the event.
      *
      * @return int
@@ -917,6 +963,7 @@ class Event {
             'status'             => $this->status,
             'event_type'         => $this->event_type,
             'availability'       => $this->availability,
+            'staff'              => $this->staff,
             'buffer_before'      => $this->buffer_before,
             'buffer_after'       => $this->buffer_after,
             'price'              => $this->price,

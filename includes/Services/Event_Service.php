@@ -207,6 +207,9 @@ class Event_Service {
         if ( isset( $data['event_type'] ) ) {
             $event->set_event_type( sanitize_text_field( $data['event_type'] ) );
         }
+        if ( isset( $data['staff'] ) ) {
+            $event->set_staff( (array) $data['staff'] );
+        }
         if ( isset( $data['availability'] ) ) {
             $event->set_availability( (array) $data['availability'] );
         }

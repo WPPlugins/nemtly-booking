@@ -19,6 +19,7 @@ use NemtlyBooking\API\Admin_Controller;
 use NemtlyBooking\API\Setup_Controller;
 use NemtlyBooking\API\Payment_Controller;
 use NemtlyBooking\API\Google_Auth_Controller;
+use NemtlyBooking\API\Staff_Controller;
 use NemtlyBooking\Integrations\Google\Google_OAuth_Provider;
 
 /**
@@ -84,6 +85,14 @@ class API_Service_Provider extends Service_Provider {
                     $container->get( 'payment_repository' ),
                     $container->get( 'booking_repository' )
                 );
+            }
+        );
+
+        // Staff Controller
+        $container->register(
+            'staff_controller',
+            function ( $container ) {
+                return new Staff_Controller( $container );
             }
         );
 

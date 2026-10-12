@@ -22,7 +22,6 @@ class Shortcodes {
     public function register_shortcodes() {
         add_shortcode( 'nemtly_booking_form', [ $this, 'booking_form_shortcode' ] );
         add_shortcode( 'nemtly_event_list', [ $this, 'event_list_shortcode' ] );
-        add_shortcode( 'nemtly_events_new', [ $this, 'events_new_layout_shortcode' ] );
         add_shortcode( 'nemtly_calendar', [ $this, 'calendar_shortcode' ] );
         add_shortcode( 'nemtly_booking_calendar', [ $this, 'booking_calendar_shortcode' ] );
     }
@@ -728,80 +727,5 @@ class Shortcodes {
         );
 
         wp_set_script_translations( 'nemtly-event-calendar', 'nemtly-booking' );
-    }
-
-    /**
-     * Events new layout shortcode
-     *
-     * @param array $atts Shortcode attributes.
-     * @return string HTML output.
-     */
-    public function events_new_layout_shortcode( $atts ) {
-        // Parse attributes
-        $atts = shortcode_atts(
-            [
-                'limit'           => 12,
-                'order'           => 'ASC',
-                'orderby'         => 'event_date',
-                'show_filters'    => 'true',
-                'show_pagination' => 'true',
-                'class'           => '',
-            ],
-            $atts,
-            'nemtly_events_new'
-        );
-
-        // Validate and sanitize attributes
-        $limit           = absint( $atts['limit'] );
-        $order           = in_array( strtoupper( $atts['order'] ), [ 'ASC', 'DESC' ], true ) ? strtoupper( $atts['order'] ) : 'ASC';
-        $orderby         = in_array( $atts['orderby'], [ 'event_date', 'title', 'created' ], true ) ? $atts['orderby'] : 'event_date';
-        $show_filters    = 'true' === $atts['show_filters'];
-        $show_pagination = 'true' === $atts['show_pagination'];
-        $css_class       = sanitize_html_class( $atts['class'] );
-
-        // Get events
-        $events = $this->get_upcoming_events( $limit, $order, $orderby );
-
-        // Convert Event objects to arrays for template
-        $events_data = [];
-        foreach ( $events as $event ) {
-            $events_data[] = [
-                'id'             => $event->get_id(),
-                'title'          => $event->get_title(),
-                'description'    => $event->get_description(),
-                'date'           => $event->get_formatted_date(),
-                'time'           => $event->get_time(),
-                'location'       => $event->get_location(),
-                'featured_image' => $event->get_featured_image_src( 'medium' ),
-                'is_bookable'    => $event->is_bookable(),
-            ];
-        }
-
-        // Set up pagination data
-        $pagination = [
-            'current_page' => 1,
-            'total_pages'  => 1,
-            'total_items'  => count( $events_data ),
-        ];
-
-        // Set template variables
-        $template_vars = [
-            'events'          => $events_data,
-            'show_filters'    => $show_filters,
-            'show_pagination' => $show_pagination,
-            'active_filter'   => 'all',
-            'pagination'      => $pagination,
-        ];
-
-        // Enqueue frontend assets
-        $this->enqueue_frontend_events_assets();
-
-        // Start output buffering
-        ob_start();
-
-        // Include template
-        include plugin_dir_path( dirname( __DIR__ ) ) . 'templates/events-display-new.php';
-
-        return ob_get_clean();
     }
 }

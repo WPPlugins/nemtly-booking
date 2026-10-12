@@ -38,16 +38,108 @@ class Booking_Service {
     private $event_manager;
 
     /**
+     * Staff service
+     *
+     * @var Staff_Service
+     */
+    private $staff_service;
+
+    /**
+     * Slot service
+     *
+     * @var Slot_Service
+     */
+    private $slot_service;
+
+    /**
      * Constructor
      *
      * @param Booking_Repository $booking_repository The booking repository instance.
      * @param Event_Repository   $event_repository   The event repository instance.
      * @param Event_Manager      $event_manager      The event manager instance.
+     * @param Staff_Service      $staff_service      The staff service instance.
+     * @param Slot_Service       $slot_service       The slot service instance.
      */
-    public function __construct( Booking_Repository $booking_repository, Event_Repository $event_repository, Event_Manager $event_manager ) {
+    public function __construct( Booking_Repository $booking_repository, Event_Repository $event_repository, Event_Manager $event_manager, Staff_Service $staff_service, Slot_Service $slot_service ) {
         $this->booking_repository = $booking_repository;
         $this->event_repository   = $event_repository;
         $this->event_manager      = $event_manager;
+        $this->staff_service      = $staff_service;
+        $this->slot_service       = $slot_service;
+    }
+
+    /**
+     * Resolve which staff member takes a booking, and on what terms.
+     *
+     * The price and duration returned here are the only ones that may be used;
+     * anything the client sent is ignored. When no staff member is requested the
+     * first free person in the event's own ordering is chosen.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param Event $event The event being booked.
+     * @param array $data  Booking data, optionally carrying staff_id, booking_date and booking_start.
+     *
+     * @return array [ 'staff_id' => int|null, 'staff_name' => string, 'price' => float, 'duration' => int ]
+     * @throws \Exception When a requested staff member cannot take the slot, or nobody is free.
+     */
+    public function resolve_booking_terms( Event $event, array $data ): array {
+        $staff = $this->staff_service->get_event_staff( $event );
+
+        if ( empty( $staff ) ) {
+            return [
+                'staff_id'   => null,
+                'staff_name' => '',
+                'price'      => (float) $event->get_price(),
+                'duration'   => $event->get_duration(),
+            ];
+        }
+
+        $date      = sanitize_text_field( $data['booking_date'] ?? $event->get_date() );
+        $start     = ! empty( $data['booking_start'] ) ? substr( sanitize_text_field( $data['booking_start'] ), 0, 5 ) : '';
+        $requested = isset( $data['staff_id'] ) ? (int) $data['staff_id'] : 0;
+        $exclude   = isset( $data['exclude_booking_id'] ) ? (int) $data['exclude_booking_id'] : 0;
+
+        if ( $requested > 0 ) {
+            $row = $this->staff_service->find_staff_row( $staff, $requested );
+            if ( ! $row ) {
+                throw new \Exception( esc_html__( 'That staff member is not available for this event.', 'nemtly-booking' ) );
+            }
+
+            if ( '' !== $start && ! $this->slot_service->is_staff_free( $event, $requested, $date, $start, $exclude ) ) {
+                throw new \Exception( esc_html__( 'That staff member is no longer free at this time.', 'nemtly-booking' ) );
+            }
+
+            return $this->terms_from_row( $event, $row );
+        }
+
+        // "Any available" — first free person in the order the admin listed them.
+        foreach ( $staff as $row ) {
+            if ( '' === $start || $this->slot_service->is_staff_free( $event, (int) $row['user_id'], $date, $start, $exclude ) ) {
+                return $this->terms_from_row( $event, $row );
+            }
+        }
+
+        throw new \Exception( esc_html__( 'No staff member is available at this time.', 'nemtly-booking' ) );
+    }
+
+    /**
+     * Build the resolved terms array for a staff row.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param Event $event The event.
+     * @param array $row   Staff row from Staff_Service::get_event_staff().
+     *
+     * @return array Resolved terms.
+     */
+    private function terms_from_row( Event $event, array $row ): array {
+        return [
+            'staff_id'   => (int) $row['user_id'],
+            'staff_name' => $row['name'],
+            'price'      => $this->staff_service->resolve_price( $event, $row ),
+            'duration'   => $this->staff_service->resolve_duration( $event, $row ),
+        ];
     }
 
     /**
@@ -78,18 +170,39 @@ class Booking_Service {
             throw new \Exception( esc_html__( 'Booking deadline has passed', 'nemtly-booking' ) );
         }
 
+        // Resolve who takes this booking, and on what terms. Price and duration
+        // come from here, never from the request.
+        $terms = $this->resolve_booking_terms( $event, $data );
+
+        $booking_date  = sanitize_text_field( $data['booking_date'] ?? $event->get_date() );
+        $booking_start = $this->build_datetime( $booking_date, $data['booking_start'] ?? null );
+
+        // With staff assigned the end time follows that person's duration, so a
+        // client-supplied end cannot stretch or shrink the slot they occupy.
+        if ( null !== $terms['staff_id'] && ! empty( $booking_start ) ) {
+            $booking_end = gmdate( 'Y-m-d H:i:s', strtotime( $booking_start ) + ( $terms['duration'] * 60 ) );
+        } else {
+            $booking_end = $this->build_datetime( $booking_date, $data['booking_end'] ?? null );
+        }
+
+        $booking_meta = $this->sanitize_booking_meta( $data['booking_meta'] ?? [], $data );
+        if ( null !== $terms['staff_id'] ) {
+            $booking_meta['staff_name'] = $terms['staff_name'];
+        }
+
         // Create booking object
         $booking = new Booking(
             [
                 'event_id'       => (int) $data['event_id'],
                 'user_id'        => empty( $data['user_id'] ) ? get_current_user_id() : null,
+                'staff_id'       => $terms['staff_id'],
                 'attendee_name'  => sanitize_text_field( $data['attendee_name'] ),
                 'attendee_email' => sanitize_email( $data['attendee_email'] ),
                 'attendee_phone' => ! empty( $data['attendee_phone'] ) ? sanitize_text_field( $data['attendee_phone'] ) : null,
-                'booking_date'   => sanitize_text_field( $data['booking_date'] ?? $event->get_date() ),
-                'booking_start'  => $this->build_datetime( $data['booking_date'] ?? $event->get_date(), $data['booking_start'] ?? null ),
-                'booking_end'    => $this->build_datetime( $data['booking_date'] ?? $event->get_date(), $data['booking_end'] ?? null ),
-                'booking_meta'   => $this->sanitize_booking_meta( $data['booking_meta'] ?? [], $data ),
+                'booking_date'   => $booking_date,
+                'booking_start'  => $booking_start,
+                'booking_end'    => $booking_end,
+                'booking_meta'   => $booking_meta,
                 'booking_status' => Status::BOOKING_PENDING,
             ]
         );
@@ -97,10 +210,35 @@ class Booking_Service {
         // Dispatch before create booking event
         $this->event_manager->dispatch( 'booking.before_create', $booking->to_array() );
 
-        // Save booking
-        $saved_booking = $this->booking_repository->create( $booking );
-        if ( ! $saved_booking ) {
-            throw new \Exception( esc_html__( 'Failed to create booking', 'nemtly-booking' ) );
+        // Save booking. With staff assigned the conflict test runs inside the
+        // INSERT, so two concurrent requests cannot both claim the same person.
+        if ( null !== $terms['staff_id'] && ! empty( $booking_start ) && ! empty( $booking_end ) ) {
+            $saved_booking = $this->booking_repository->create_if_staff_free(
+                $booking,
+                gmdate( 'Y-m-d H:i:s', strtotime( $booking_start ) - ( $event->get_buffer_before() * 60 ) ),
+                gmdate( 'Y-m-d H:i:s', strtotime( $booking_end ) + ( $event->get_buffer_after() * 60 ) )
+            );
+
+            if ( ! $saved_booking ) {
+                throw new \Exception( esc_html__( 'That time was just taken. Please pick another slot.', 'nemtly-booking' ) );
+            }
+        } else {
+            $saved_booking = $this->booking_repository->create( $booking );
+            if ( ! $saved_booking ) {
+                throw new \Exception( esc_html__( 'Failed to create booking', 'nemtly-booking' ) );
+            }
+        }
+
+        if ( null !== $terms['staff_id'] ) {
+            /**
+             * Fires once a staff member has been assigned to a booking.
+             *
+             * @since PBOOKING_SINCE
+             *
+             * @param array $booking  The stored booking, as an array.
+             * @param int   $staff_id Assigned staff user ID.
+             */
+            do_action( 'nemtly_booking_staff_assigned', $saved_booking->to_array(), $terms['staff_id'] );
         }
 
         // Dispatch through internal Event_Manager for subscribers (e.g., Booking_Event_Subscriber).
@@ -464,6 +602,14 @@ class Booking_Service {
         $event = $this->event_repository->find( $event_id );
         if ( ! $event ) {
             return false;
+        }
+
+        // A staffed one-on-one event has no shared capacity: each staff member
+        // takes one booking at a time, enforced per person by resolve_booking_terms()
+        // and the guarded insert. Counting all bookings here would block the
+        // second staff member once the first is booked.
+        if ( Status::EVENT_TYPE_ONE_ON_ONE === $event->get_event_type() && ! empty( $this->staff_service->get_event_staff( $event ) ) ) {
+            return true;
         }
 
         $max_attendees = $event->get_max_attendees();

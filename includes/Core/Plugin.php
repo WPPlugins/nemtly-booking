@@ -140,7 +140,8 @@ class Plugin {
      */
     private function define_constants()
     {
-        $this->define( 'NEMTLY_BOOKING_VERSION', '2.0.1' );
+        // Read from the plugin header so it can't drift from the released version.
+        $this->define( 'NEMTLY_BOOKING_VERSION', get_file_data( NEMTLY_BOOKING_FILE, [ 'Version' => 'Version' ] )['Version'] );
         $this->define( 'NEMTLY_BOOKING_DIR', plugin_dir_path( NEMTLY_BOOKING_FILE ) );
         $this->define( 'NEMTLY_BOOKING_PATH', plugin_dir_path( NEMTLY_BOOKING_FILE ) );
         $this->define( 'NEMTLY_BOOKING_URL', plugin_dir_url( NEMTLY_BOOKING_FILE ) );
@@ -197,6 +198,7 @@ class Plugin {
         // Initialize admin functionality
         if ( is_admin() ) {
             $this->admin = new Admin();
+            new Staff_Admin( $this->container->get( 'staff_service' ) );
         }
     }
 
@@ -304,6 +306,9 @@ class Plugin {
         // Create database tables if needed
         $this->create_tables();
 
+        // Register the staff role and its capability
+        \NemtlyBooking\Services\Staff_Service::register_role();
+
         // Schedule hourly reminder event
         if ( ! wp_next_scheduled( 'nemtly_booking_hourly_reminder' ) ) {
             wp_schedule_event( time(), 'hourly', 'nemtly_booking_hourly_reminder' );
@@ -372,6 +377,7 @@ class Plugin {
             id bigint(20) NOT NULL AUTO_INCREMENT,
             event_id bigint(20) NOT NULL,
             user_id bigint(20) DEFAULT NULL,
+            staff_id bigint(20) DEFAULT NULL,
             booking_uuid varchar(36) NOT NULL,
             booking_status varchar(20) NOT NULL DEFAULT 'pending',
             attendee_name varchar(100) NOT NULL,
@@ -388,7 +394,8 @@ class Plugin {
             KEY event_id (event_id),
             KEY user_id (user_id),
             KEY booking_status (booking_status),
-            KEY booking_date (booking_date)
+            KEY booking_date (booking_date),
+            KEY staff_date (staff_id, booking_date)
         ) $charset_collate;";
 
         $payments_table = nemtly_booking_get_payments_table();

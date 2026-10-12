@@ -127,6 +127,9 @@ class Service_Container {
         // Register Payment Controller routes
         $payment_controller = $this->container->get( 'payment_controller' );
         $payment_controller->register_routes();
+        // Register Staff Controller routes
+        $staff_controller = $this->container->get( 'staff_controller' );
+        $staff_controller->register_routes();
         // Register Google Auth Controller routes
         $google_auth_controller = $this->container->get( 'google_auth_controller' );
         $google_auth_controller->register_routes();

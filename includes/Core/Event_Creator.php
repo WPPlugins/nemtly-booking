@@ -47,6 +47,7 @@ class Event_Creator {
     const META_EVENT_END_TIME_UTC = 'nemtly_event_end_time_utc';
     const META_EVENT_TYPE         = 'nemtly_event_type';
     const META_AVAILABILITY       = '_nemtly_availability';
+    const META_STAFF              = 'nemtly_staff_ids';
     const META_STYLING            = 'nemtly_styling';
 
 
@@ -154,6 +155,8 @@ class Event_Creator {
             'buffer_after'       => \absint( $event_data['buffer_after'] ?? 0 ),
             'event_type'         => \sanitize_text_field( $event_data['event_type'] ?? 'one-on-one' ),
             'availability'       => $this->resolve_availability( $event_data ),
+            // Already validated by Events_Controller::sanitize_staff_param().
+            'staff'              => is_array( $event_data['staff'] ?? null ) ? $event_data['staff'] : [],
             'styling'            => self::sanitize_styling( $event_data['styling'] ?? [] ),
         ];
     }
@@ -261,6 +264,7 @@ class Event_Creator {
             self::META_BUFFER_AFTER       => $event_data['buffer_after'],
             self::META_EVENT_TYPE         => $event_data['event_type'] ?? 'one-on-one',
             self::META_AVAILABILITY       => wp_json_encode( $event_data['availability'] ?? [] ),
+            self::META_STAFF              => wp_json_encode( $event_data['staff'] ?? [] ),
             self::META_STYLING            => wp_json_encode( $event_data['styling'] ?? [] ),
         ];
 

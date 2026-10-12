@@ -34,6 +34,16 @@ class Booking implements Payable {
     private $user_id;
 
     /**
+     * Assigned staff member's WordPress user ID.
+     *
+     * Null when the event has no staff assigned, in which case the booking
+     * belongs to the event as a whole rather than to a person.
+     *
+     * @var int|null
+     */
+    private $staff_id;
+
+    /**
      * Unique booking reference UUID
      *
      * @var string
@@ -119,6 +129,7 @@ class Booking implements Payable {
         $this->id             = ! empty( $args['id'] ) ? (int) $args['id'] : 0;
         $this->event_id       = ! empty( $args['event_id'] ) ? (int) $args['event_id'] : 0;
         $this->user_id        = ! empty( $args['user_id'] ) ? (int) $args['user_id'] : null;
+        $this->staff_id       = ! empty( $args['staff_id'] ) ? (int) $args['staff_id'] : null;
         $this->booking_uuid   = ! empty( $args['booking_uuid'] ) ? $args['booking_uuid'] : $this->generate_uuid();
         $this->booking_status = ! empty( $args['booking_status'] ) ? $args['booking_status'] : Status::BOOKING_PENDING;
         $this->attendee_name  = ! empty( $args['attendee_name'] ) ? $args['attendee_name'] : '';
@@ -194,6 +205,30 @@ class Booking implements Payable {
      */
     public function set_user_id( ?int $user_id ): void {
         $this->user_id = $user_id;
+    }
+
+    /**
+     * Get the assigned staff member's user ID
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @return int|null Staff user ID, or null when the booking has no assigned staff.
+     */
+    public function get_staff_id(): ?int {
+        return $this->staff_id;
+    }
+
+    /**
+     * Set the assigned staff member's user ID
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param int|null $staff_id Staff user ID, or null to unassign.
+     *
+     * @return void
+     */
+    public function set_staff_id( ?int $staff_id ): void {
+        $this->staff_id = $staff_id;
     }
 
     /**
@@ -387,6 +422,7 @@ class Booking implements Payable {
             'id'             => $this->id,
             'event_id'       => $this->event_id,
             'user_id'        => $this->user_id,
+            'staff_id'       => $this->staff_id,
             'booking_uuid'   => $this->booking_uuid,
             'booking_status' => $this->booking_status,
             'attendee_name'  => $this->attendee_name,

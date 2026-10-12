@@ -40,6 +40,7 @@ class Booking_Repository {
             [
                 'event_id'       => $booking->get_event_id(),
                 'user_id'        => $booking->get_user_id(),
+                'staff_id'       => $booking->get_staff_id(),
                 'booking_uuid'   => $booking->get_booking_uuid(),
                 'booking_status' => $booking->get_booking_status(),
                 'attendee_name'  => $booking->get_attendee_name(),
@@ -55,6 +56,7 @@ class Booking_Repository {
             [
                 '%d', // event_id
                 '%d', // user_id
+                '%d', // staff_id
                 '%s', // booking_uuid
                 '%s', // booking_status
                 '%s', // attendee_name
@@ -135,6 +137,7 @@ class Booking_Repository {
             [
                 'event_id'       => $booking->get_event_id(),
                 'user_id'        => $booking->get_user_id(),
+                'staff_id'       => $booking->get_staff_id(),
                 'booking_status' => $booking->get_booking_status(),
                 'attendee_name'  => $booking->get_attendee_name(),
                 'attendee_email' => $booking->get_attendee_email(),
@@ -151,6 +154,7 @@ class Booking_Repository {
             [
                 '%d', // event_id
                 '%d', // user_id
+                '%d', // staff_id
                 '%s', // booking_status
                 '%s', // attendee_name
                 '%s', // attendee_email
@@ -203,6 +207,7 @@ class Booking_Repository {
             'status'         => '',
             'event_id'       => 0,
             'user_id'        => 0,
+            'staff_id'       => 0,
             'search'         => '',
             'attendee_email' => '',
             'date_from'      => '',
@@ -223,6 +228,10 @@ class Booking_Repository {
         if ( ! empty( $args['user_id'] ) ) {
             $where_conditions[] = 'user_id = %d';
             $where_values[]     = (int) $args['user_id'];
+        }
+        if ( ! empty( $args['staff_id'] ) ) {
+            $where_conditions[] = 'staff_id = %d';
+            $where_values[]     = (int) $args['staff_id'];
         }
         // Search functionality
         if ( ! empty( $args['search'] ) ) {
@@ -259,7 +268,7 @@ class Booking_Repository {
             $results = $wpdb->get_results(
                 $wpdb->prepare(
                     // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name and column names are controlled by plugin
-                    "SELECT id, event_id, user_id, booking_uuid, booking_status, attendee_name, attendee_email,
+                    "SELECT id, event_id, user_id, staff_id, booking_uuid, booking_status, attendee_name, attendee_email,
                             attendee_phone, booking_date, booking_start, booking_end, booking_meta, created_at, updated_at
                             FROM {$this->table_name} {$where_clause} " // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
                     . "ORDER BY {$orderby} {$order} " // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
@@ -271,7 +280,7 @@ class Booking_Repository {
         } else {
             $results = $wpdb->get_results(
                 $wpdb->prepare(
-                    "SELECT id, event_id, user_id, booking_uuid, booking_status, attendee_name, attendee_email,
+                    "SELECT id, event_id, user_id, staff_id, booking_uuid, booking_status, attendee_name, attendee_email,
                             attendee_phone, booking_date, booking_start, booking_end, booking_meta, created_at, updated_at
                             FROM {$this->table_name} {$where_clause} " // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
                     . "ORDER BY {$orderby} {$order} " // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
@@ -452,6 +461,145 @@ class Booking_Repository {
     }
 
     /**
+     * Find busy intervals for a set of staff members on a date.
+     *
+     * Scoped by staff rather than by event: a staff member booked on one event
+     * must not be offered on another at the same time, so this deliberately
+     * queries across every event.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param int[]  $staff_ids          Staff user IDs to look up.
+     * @param string $booking_date       Booking date (Y-m-d).
+     * @param int    $exclude_booking_id Booking ID to ignore, used when rescheduling.
+     *
+     * @return array Map of staff_id => list of [ 'start' => datetime, 'end' => datetime ].
+     */
+    public function find_busy_intervals_for_staff( array $staff_ids, string $booking_date, int $exclude_booking_id = 0 ): array {
+        global $wpdb;
+
+        $staff_ids = array_values( array_unique( array_filter( array_map( 'absint', $staff_ids ) ) ) );
+        if ( empty( $staff_ids ) ) {
+            return [];
+        }
+
+        $placeholders = implode( ', ', array_fill( 0, count( $staff_ids ), '%d' ) );
+        $values       = $staff_ids;
+        $values[]     = $booking_date;
+
+        $exclude_sql = '';
+        if ( $exclude_booking_id > 0 ) {
+            $exclude_sql = ' AND id != %d';
+            $values[]    = $exclude_booking_id;
+        }
+
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name is controlled by the plugin; the IN() placeholders are generated from a count, never from input.
+        $results = $wpdb->get_results(
+            $wpdb->prepare(
+                "SELECT staff_id, booking_start, booking_end FROM {$this->table_name}
+                 WHERE staff_id IN ( {$placeholders} )
+                   AND booking_date = %s
+                   AND booking_status IN ( 'pending', 'confirmed' )
+                   AND booking_start IS NOT NULL
+                   AND booking_end IS NOT NULL{$exclude_sql}",
+                $values
+            ),
+            ARRAY_A
+        );
+        // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+
+        $intervals = [];
+        foreach ( $results as $row ) {
+            $staff_id = (int) $row['staff_id'];
+            if ( ! isset( $intervals[ $staff_id ] ) ) {
+                $intervals[ $staff_id ] = [];
+            }
+            $intervals[ $staff_id ][] = [
+                'start' => $row['booking_start'],
+                'end'   => $row['booking_end'],
+            ];
+        }
+
+        return $intervals;
+    }
+
+    /**
+     * Insert a booking only if the assigned staff member is still free.
+     *
+     * The conflict test runs inside the INSERT so two concurrent requests
+     * cannot both be told the same staff member is available. Callers must
+     * treat a false return as "someone else took this slot", not as an error.
+     *
+     * Group-event capacity is not covered here; that remains a plain count.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param Booking $booking      Booking to insert. Must have staff_id, booking_start and booking_end set.
+     * @param string  $window_start Conflict window start (Y-m-d H:i:s), including buffer before.
+     * @param string  $window_end   Conflict window end (Y-m-d H:i:s), including buffer after.
+     *
+     * @return Booking|false The stored booking, or false when the staff member was taken.
+     */
+    public function create_if_staff_free( Booking $booking, string $window_start, string $window_end ) {
+        global $wpdb;
+
+        $staff_id = $booking->get_staff_id();
+        if ( empty( $staff_id ) || empty( $booking->get_booking_start() ) || empty( $booking->get_booking_end() ) ) {
+            return false;
+        }
+
+        // ponytail: MySQL allows INSERT ... SELECT referencing the target table.
+        // If this ever needs to cover group capacity too, move to SELECT ... FOR UPDATE
+        // inside an explicit transaction.
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name is controlled by the plugin; every value is a placeholder.
+        $result = $wpdb->query(
+            $wpdb->prepare(
+                "INSERT INTO {$this->table_name}
+                    ( event_id, user_id, staff_id, booking_uuid, booking_status, attendee_name, attendee_email,
+                      attendee_phone, booking_date, booking_start, booking_end, booking_meta, created_at, updated_at )
+                 SELECT %d, %d, %d, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s FROM DUAL
+                 WHERE NOT EXISTS (
+                     SELECT 1 FROM {$this->table_name} conflicting
+                     WHERE conflicting.staff_id = %d
+                       AND conflicting.booking_date = %s
+                       AND conflicting.booking_status IN ( 'pending', 'confirmed' )
+                       AND conflicting.booking_start IS NOT NULL
+                       AND conflicting.booking_end IS NOT NULL
+                       AND conflicting.booking_start < %s
+                       AND conflicting.booking_end > %s
+                 )",
+                [
+                    $booking->get_event_id(),
+                    $booking->get_user_id(),
+                    $staff_id,
+                    $booking->get_booking_uuid(),
+                    $booking->get_booking_status(),
+                    $booking->get_attendee_name(),
+                    $booking->get_attendee_email(),
+                    $booking->get_attendee_phone(),
+                    $booking->get_booking_date(),
+                    $booking->get_booking_start(),
+                    $booking->get_booking_end(),
+                    wp_json_encode( $booking->get_booking_meta() ),
+                    $booking->get_created_at(),
+                    $booking->get_updated_at(),
+                    $staff_id,
+                    $booking->get_booking_date(),
+                    $window_end,
+                    $window_start,
+                ]
+            )
+        );
+        // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+
+        if ( ! $result ) {
+            return false;
+        }
+
+        return $this->find( $wpdb->insert_id );
+    }
+
+    /**
      * Count total bookings
      *
      * @param array $args Query arguments for filtering.
@@ -527,6 +675,7 @@ class Booking_Repository {
                 'id'             => (int) $result['id'],
                 'event_id'       => (int) $result['event_id'],
                 'user_id'        => $result['user_id'] ? (int) $result['user_id'] : null,
+                'staff_id'       => empty( $result['staff_id'] ) ? null : (int) $result['staff_id'],
                 'booking_uuid'   => $result['booking_uuid'],
                 'booking_status' => $result['booking_status'],
                 'attendee_name'  => $result['attendee_name'],
@@ -554,6 +703,7 @@ class Booking_Repository {
             id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
             event_id BIGINT(20) UNSIGNED NOT NULL,
             user_id BIGINT(20) UNSIGNED NULL,
+            staff_id BIGINT(20) UNSIGNED NULL,
             booking_uuid CHAR(36) NOT NULL,
             booking_status VARCHAR(20) NOT NULL DEFAULT 'pending',
             attendee_name VARCHAR(255) NULL,
@@ -570,7 +720,8 @@ class Booking_Repository {
             KEY event_id (event_id),
             KEY user_id (user_id),
             KEY booking_status (booking_status),
-            KEY booking_date (booking_date)
+            KEY booking_date (booking_date),
+            KEY staff_date (staff_id, booking_date)
         ) {$charset_collate};";
         require_once ABSPATH . 'wp-admin/includes/upgrade.php';
         dbDelta( $sql );
