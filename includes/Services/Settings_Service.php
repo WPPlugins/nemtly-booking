@@ -172,6 +172,12 @@ class Settings_Service {
         // Save settings
         $saved = update_option( $this->option_name, $sanitized_settings );
 
+        // update_option() also returns false when the value is unchanged; only
+        // a value that still differs after the call is a real failure.
+        if ( ! $saved && maybe_serialize( get_option( $this->option_name ) ) === maybe_serialize( $sanitized_settings ) ) {
+            return true;
+        }
+
         if ( ! $saved ) {
             return new \WP_Error(
                 'settings_save_failed',

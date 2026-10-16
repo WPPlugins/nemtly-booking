@@ -4,7 +4,7 @@ Tags: booking, appointments, event calendar, appointment scheduling, booking cal
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 2.4.0
+Stable tag: 2.4.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -198,6 +198,13 @@ Yes. All strings use the `nemtly-booking` text domain and are translation-ready.
 7. The same booking flow on a phone
 
 == Changelog ==
+
+= 2.4.1 13-10-2026 =
+* Fix - Saving settings without changing anything no longer shows "Failed to save settings"
+* Fix - Bookings awaiting payment are now titled "Booking received" instead of "Booking confirmed"
+* Fix - The staff picker on the booking form now has a label for screen readers
+* Fix - Event wizard steps keep their names for screen readers on phones
+* Improved - Staff price and duration fields show the event's value as a hint instead of cut-off text
 
 = 2.4.0 13-10-2026 =
 * New - Multi-staff booking: assign several staff members to an event, each with their own working hours, price, and duration

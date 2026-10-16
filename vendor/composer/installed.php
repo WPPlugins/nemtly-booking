@@ -1,9 +1,9 @@
 <?php return array(
     'root' => array(
         'name' => 'nemtly-booking/nemtly-booking',
-        'pretty_version' => '2.4.0',
-        'version' => '2.4.0.0',
-        'reference' => '1837031df006304d313be87d225c93c23373c7a3',
+        'pretty_version' => '2.4.1',
+        'version' => '2.4.1.0',
+        'reference' => 'cb4057c3b673b4f7b816499435422ec2c2a0392a',
         'type' => 'wordpress-plugin',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -92,9 +92,9 @@
             'dev_requirement' => false,
         ),
         'nemtly-booking/nemtly-booking' => array(
-            'pretty_version' => '2.4.0',
-            'version' => '2.4.0.0',
-            'reference' => '1837031df006304d313be87d225c93c23373c7a3',
+            'pretty_version' => '2.4.1',
+            'version' => '2.4.1.0',
+            'reference' => 'cb4057c3b673b4f7b816499435422ec2c2a0392a',
             'type' => 'wordpress-plugin',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),
