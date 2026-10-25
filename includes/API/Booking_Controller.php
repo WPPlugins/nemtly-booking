@@ -20,8 +20,8 @@ use NemtlyBooking\Services\Booking_Service;
 use NemtlyBooking\Services\Staff_Service;
 use NemtlyBooking\Repositories\Booking_Repository;
 use NemtlyBooking\Repositories\Event_Repository;
-use NemtlyBooking\Core\Event_Manager;
 use NemtlyBooking\Core\Container;
+use NemtlyBooking\Core\Status;
 
 /**
  * Bookings Controller class
@@ -31,6 +31,13 @@ use NemtlyBooking\Core\Container;
  * @since PBOOKING_SINCE
  */
 class Booking_Controller extends Nemtly_API {
+
+    /**
+     * Transient prefix for issued text CAPTCHA answers, keyed by challenge id.
+     *
+     * @var string
+     */
+    private const CAPTCHA_TRANSIENT_PREFIX = 'nemtly_booking_captcha_';
 
     /**
      * Rest base for the current object
@@ -61,6 +68,20 @@ class Booking_Controller extends Nemtly_API {
     private $settings_service;
 
     /**
+     * Booking form service
+     *
+     * @var \NemtlyBooking\Services\Booking_Form_Service
+     */
+    private $booking_form_service;
+
+    /**
+     * Calendar file (.ics) service
+     *
+     * @var \NemtlyBooking\Services\Ics_Service
+     */
+    private $ics_service;
+
+    /**
      * Booking repository
      *
      * @var Booking_Repository
@@ -73,13 +94,6 @@ class Booking_Controller extends Nemtly_API {
      * @var Event_Repository
      */
     private $event_repository;
-
-    /**
-     * Event manager
-     *
-     * @var Event_Manager
-     */
-    private $event_manager;
 
     /**
      * Payment repository
@@ -109,11 +123,15 @@ class Booking_Controller extends Nemtly_API {
         // Get services from container
         $this->booking_repository = $container->get( 'booking_repository' );
         $this->event_repository   = $container->get( 'event_repository' );
-        $this->event_manager      = $container->get( 'event_manager' );
         $this->booking_service    = $container->get( 'booking_service' );
         $this->payment_service    = $container->get( 'payment_service' );
         $this->payment_repository = $container->get( 'payment_repository' );
         $this->settings_service   = $container->get( 'settings_service' );
+
+        $this->booking_form_service = $container->get( 'booking_form_service' );
+        $this->ics_service          = $container->get( 'ics_service' );
+
+        add_filter( 'rest_pre_serve_request', [ $this, 'serve_ics' ], 10, 3 );
     }
 
     /**
@@ -131,6 +149,19 @@ class Booking_Controller extends Nemtly_API {
                     'methods'             => WP_REST_Server::READABLE,
                     'callback'            => [ $this, 'get_payment_methods' ],
                     'permission_callback' => '__return_true',
+                ],
+            ]
+        );
+
+        // Public endpoint that issues a text CAPTCHA question; the answer stays here.
+        register_rest_route(
+            $this->namespace,
+            '/captcha',
+            [
+                [
+                    'methods'             => WP_REST_Server::READABLE,
+                    'callback'            => [ $this, 'get_captcha_challenge' ],
+                    'permission_callback' => [ $this, 'create_item_permissions_check' ],
                 ],
             ]
         );
@@ -206,6 +237,88 @@ class Booking_Controller extends Nemtly_API {
             ]
         );
 
+        // Public calendar file download. The HMAC in `sig` is the authorisation:
+        // the file carries the customer's name and email.
+        register_rest_route(
+            $this->namespace,
+            '/' . $this->rest_base . '/uuid/(?P<uuid>[a-zA-Z0-9\-]+)/ics',
+            [
+                'args' => [
+                    'uuid' => [
+                        'description' => __( 'Unique identifier for the booking.', 'nemtly-booking' ),
+                        'type'        => 'string',
+                    ],
+                    'sig'  => [
+                        'description' => __( 'Download signature from the booking email or confirmation screen.', 'nemtly-booking' ),
+                        'type'        => 'string',
+                        'required'    => true,
+                    ],
+                ],
+                [
+                    'methods'             => WP_REST_Server::READABLE,
+                    'callback'            => [ $this, 'get_item_ics' ],
+                    'permission_callback' => '__return_true',
+                ],
+            ]
+        );
+
+        // Attendee self-service cancellation, authorized by the magic-link session cookie.
+        register_rest_route(
+            $this->namespace,
+            '/' . $this->rest_base . '/(?P<id>[\d]+)/cancel',
+            [
+                'args' => [
+                    'id'    => [
+                        'description' => __( 'Unique identifier for the booking.', 'nemtly-booking' ),
+                        'type'        => 'integer',
+                    ],
+                    'nonce' => [
+                        'description' => __( 'Cancellation nonce issued with the dashboard.', 'nemtly-booking' ),
+                        'type'        => 'string',
+                        'required'    => true,
+                    ],
+                ],
+                [
+                    'methods'             => WP_REST_Server::CREATABLE,
+                    'callback'            => [ $this, 'cancel_own_booking' ],
+                    'permission_callback' => [ $this, 'cancel_own_booking_permissions_check' ],
+                ],
+            ]
+        );
+
+        // Attendee self-service rescheduling, authorized like cancellation.
+        register_rest_route(
+            $this->namespace,
+            '/' . $this->rest_base . '/(?P<id>[\d]+)/reschedule',
+            [
+                'args' => [
+                    'id'            => [
+                        'description' => __( 'Unique identifier for the booking.', 'nemtly-booking' ),
+                        'type'        => 'integer',
+                    ],
+                    'nonce'         => [
+                        'description' => __( 'Reschedule nonce issued with the dashboard.', 'nemtly-booking' ),
+                        'type'        => 'string',
+                        'required'    => true,
+                    ],
+                    'booking_date'  => [
+                        'description' => __( 'New booking date (Y-m-d).', 'nemtly-booking' ),
+                        'type'        => 'string',
+                        'required'    => true,
+                    ],
+                    'booking_start' => [
+                        'description' => __( 'New slot start (H:i) for slot-based events.', 'nemtly-booking' ),
+                        'type'        => 'string',
+                    ],
+                ],
+                [
+                    'methods'             => WP_REST_Server::CREATABLE,
+                    'callback'            => [ $this, 'reschedule_own_booking' ],
+                    'permission_callback' => [ $this, 'reschedule_own_booking_permissions_check' ],
+                ],
+            ]
+        );
+
         // Register booking status update endpoint
         register_rest_route(
             $this->namespace,
@@ -222,16 +335,16 @@ class Booking_Controller extends Nemtly_API {
                     'callback'            => [ $this, 'update_booking_status' ],
                     'permission_callback' => [ $this, 'permission_check' ],
                     'args'                => [
-                        'status'            => [
+                        'status' => [
                             'description' => __( 'New booking status.', 'nemtly-booking' ),
                             'type'        => 'string',
-                            'enum'        => [ 'pending', 'confirmed', 'cancelled', 'waitlisted' ],
+                            'enum'        => [ 'pending', 'confirmed', 'cancelled', 'rejected', 'waitlisted' ],
                             'required'    => true,
                         ],
-                        'send_notification' => [
-                            'description' => __( 'Whether to send notification email.', 'nemtly-booking' ),
-                            'type'        => 'boolean',
-                            'default'     => false,
+                        'reason' => [
+                            'description' => __( 'Why the status changed. A rejection reason is emailed to the customer.', 'nemtly-booking' ),
+                            'type'        => 'string',
+                            'default'     => '',
                         ],
                     ],
                 ],
@@ -272,7 +385,7 @@ class Booking_Controller extends Nemtly_API {
                         'action'      => [
                             'description' => __( 'Action to perform on bookings.', 'nemtly-booking' ),
                             'type'        => 'string',
-                            'enum'        => [ 'update_status', 'delete', 'send_notification' ],
+                            'enum'        => [ 'update_status', 'delete' ],
                             'required'    => true,
                         ],
                         'data'        => [
@@ -439,13 +552,8 @@ class Booking_Controller extends Nemtly_API {
             }
 
             // Staff may only read bookings assigned to them.
-            $staff_scope = $this->get_forced_staff_scope();
-            if ( $staff_scope > 0 && (int) $booking->get_staff_id() !== $staff_scope ) {
-                return new WP_Error(
-                    'booking_not_found',
-                    __( 'Booking not found.', 'nemtly-booking' ),
-                    [ 'status' => 404 ]
-                );
+            if ( $this->is_outside_staff_scope( $booking ) ) {
+                return $this->booking_not_found_error();
             }
 
             $response_data = $this->prepare_item_for_response( $booking, $request );
@@ -478,12 +586,8 @@ class Booking_Controller extends Nemtly_API {
         try {
             $booking = $this->booking_service->get_booking_by_uuid( $uuid );
 
-            if ( ! $booking ) {
-                return new WP_Error(
-                    'booking_not_found',
-                    __( 'Booking not found.', 'nemtly-booking' ),
-                    [ 'status' => 404 ]
-                );
+            if ( ! $booking || $this->is_outside_staff_scope( $booking ) ) {
+                return $this->booking_not_found_error();
             }
 
             return new WP_REST_Response(
@@ -549,7 +653,10 @@ class Booking_Controller extends Nemtly_API {
                 unset(
                     $booking_data['booking_meta']['payment_amount'],
                     $booking_data['booking_meta']['currency'],
-                    $booking_data['booking_meta']['staff_name']
+                    $booking_data['booking_meta']['staff_name'],
+                    $booking_data['booking_meta']['approval_kind'],
+                    $booking_data['booking_meta']['awaiting_approval'],
+                    $booking_data['booking_meta']['rejection_reason']
                 );
             }
 
@@ -588,11 +695,29 @@ class Booking_Controller extends Nemtly_API {
         }
 
         // CAPTCHA validation for public bookings (skip for admin-created bookings).
-        if ( empty( $booking_data['admin_payment_action'] ) ) {
+        if ( ! parent::permission_check() ) {
             $captcha_result = $this->validate_captcha( $booking_data );
             if ( is_wp_error( $captcha_result ) ) {
                 return $captcha_result;
             }
+        }
+
+        // Check answers to the booking form questions. Required questions are
+        // only enforced on public bookings: an admin creating a booking by hand
+        // doesn't fill in the customer's questions. Nor does a waitlist entry,
+        // which only asks for a name and email.
+        $answers = $this->booking_form_service->resolve_answers(
+            $this->booking_form_service->get_event_fields( (int) $booking_data['event_id'] ),
+            $booking_data['booking_meta']['custom_fields'] ?? [],
+            ! parent::permission_check() && empty( $booking_data['waitlist'] )
+        );
+        if ( is_wp_error( $answers ) ) {
+            return $answers;
+        }
+        if ( ! empty( $answers ) ) {
+            $booking_data['booking_meta']['custom_fields'] = $answers;
+        } else {
+            unset( $booking_data['booking_meta']['custom_fields'] );
         }
 
         // Waitlist entries take a dedicated path: no availability check, no payment.
@@ -635,10 +760,38 @@ class Booking_Controller extends Nemtly_API {
                 $currency                                       = $this->settings_service->get_setting( 'currency', 'USD' );
                 $booking_data['booking_meta']['payment_amount'] = $price;
                 $booking_data['booking_meta']['currency']       = $currency;
+            }
 
-                // If paid, default status is pending
-                if ( empty( $booking_data['booking_status'] ) ) {
-                    $booking_data['booking_status'] = 'pending';
+            // How a paid booking will be paid decides its approval kind (spec 10).
+            $payment_method = isset( $booking_data['payment_method'] ) ? sanitize_text_field( $booking_data['payment_method'] ) : 'stripe';
+            $accept_stripe  = (bool) $this->settings_service->get_setting( 'accept_stripe', true );
+            $accept_manual  = (bool) $this->settings_service->get_setting( 'accept_manual_payment', false );
+            $use_manual     = ( 'manual' === $payment_method && $accept_manual ) || ( ! $accept_stripe && $accept_manual );
+
+            $approval_kind = 'free';
+            if ( $price > 0 ) {
+                $approval_kind = $use_manual ? 'offline' : 'card';
+            }
+
+            // Held for approval when the event (or the site default) lists this
+            // kind of booking. An admin's own booking is never held.
+            $needs_approval = ! parent::permission_check() && $this->settings_service->booking_needs_approval( $event, $approval_kind );
+
+            // Starting status: paid bookings wait for payment, held ones wait for
+            // approval, the rest confirm. Public requests never get here with a
+            // status, it is stripped above.
+            if ( empty( $booking_data['booking_status'] ) ) {
+                $booking_data['booking_status'] = $price > 0 || $needs_approval
+                    ? Status::BOOKING_PENDING
+                    : Status::BOOKING_CONFIRMED;
+            }
+
+            // A held card booking only starts awaiting approval once it is paid
+            // (Payment_Service); free and offline ones await it straight away.
+            if ( $needs_approval ) {
+                $booking_data['booking_meta']['approval_kind'] = $approval_kind;
+                if ( 'card' !== $approval_kind ) {
+                    $booking_data['booking_meta']['awaiting_approval'] = true;
                 }
             }
 
@@ -647,11 +800,12 @@ class Booking_Controller extends Nemtly_API {
 
             if ( $price > 0 && ! empty( $admin_payment_action ) ) {
                 // Admin-created bookings with payment action are auto-confirmed
-                $booking_data['booking_status'] = 'confirmed';
+                $booking_data['booking_status'] = Status::BOOKING_CONFIRMED;
             }
 
-            $booking       = $this->booking_service->create_booking( $booking_data );
-            $response_data = $this->prepare_item_for_response( $booking, $request );
+            $booking                            = $this->booking_service->create_booking( $booking_data, [ 'actor' => $this->get_actor() ] );
+            $response_data                      = $this->prepare_item_for_response( $booking, $request );
+            $response_data['awaiting_approval'] = $needs_approval;
 
             // Handle payment based on admin action or standard flow
             if ( $price > 0 && ! empty( $admin_payment_action ) ) {
@@ -666,12 +820,8 @@ class Booking_Controller extends Nemtly_API {
                 // 'waive' — no payment record created, booking is confirmed
             } elseif ( $price > 0 ) {
                 // Standard (frontend) payment flow
-                $payment_method = isset( $booking_data['payment_method'] ) ? sanitize_text_field( $booking_data['payment_method'] ) : 'stripe';
-                $accept_stripe  = (bool) $this->settings_service->get_setting( 'accept_stripe', true );
-                $accept_manual  = (bool) $this->settings_service->get_setting( 'accept_manual_payment', false );
-                $currency       = $this->settings_service->get_setting( 'currency', 'USD' );
+                $currency = $this->settings_service->get_setting( 'currency', 'USD' );
 
-                $use_manual = ( 'manual' === $payment_method && $accept_manual ) || ( ! $accept_stripe && $accept_manual );
                 if ( $use_manual ) {
                     $this->create_pending_manual_payment( $booking, $price, $currency );
                     $response_data['requires_payment']    = false;
@@ -793,17 +943,77 @@ class Booking_Controller extends Nemtly_API {
     }
 
     /**
+     * Download a booking's calendar file (.ics).
+     *
+     * A wrong or missing signature answers like a missing booking.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param WP_REST_Request $request Full data about the request.
+     *
+     * @return WP_REST_Response|WP_Error The .ics text, sent raw by serve_ics().
+     */
+    public function get_item_ics( $request ) {
+        $uuid    = (string) $request->get_param( 'uuid' );
+        $booking = $this->booking_service->get_booking_by_uuid( $uuid );
+
+        if ( ! $booking || ! hash_equals( \NemtlyBooking\Services\Ics_Service::sign( $uuid ), (string) $request->get_param( 'sig' ) ) ) {
+            return $this->booking_not_found_error();
+        }
+
+        $event = $this->event_repository->find( $booking->get_event_id() );
+        if ( ! $event ) {
+            return $this->booking_not_found_error();
+        }
+
+        $method   = Status::BOOKING_CANCELLED === $booking->get_booking_status() ? 'CANCEL' : 'REQUEST';
+        $response = new WP_REST_Response( $this->ics_service->build( $this->ics_service->get_event_props( $booking, $event ), $method ) );
+        $response->header( 'Content-Type', 'text/calendar; charset=utf-8' );
+        $response->header( 'Content-Disposition', 'attachment; filename="booking.ics"' );
+
+        return $response;
+    }
+
+    /**
+     * Send the .ics download as raw text instead of JSON.
+     *
+     * Headers from the response (text/calendar, attachment) are already sent
+     * by the REST server when this filter runs.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param bool             $served  Whether the request has already been served.
+     * @param WP_HTTP_Response $result  Result to send.
+     * @param WP_REST_Request  $request The request.
+     *
+     * @return bool True when this filter sent the body.
+     */
+    public function serve_ics( $served, $result, $request ) {
+        if ( $served || ! preg_match( '#^/' . preg_quote( $this->namespace, '#' ) . '/bookings/uuid/[^/]+/ics$#', $request->get_route() ) ) {
+            return $served;
+        }
+
+        if ( 200 !== $result->get_status() || ! is_string( $result->get_data() ) ) {
+            return $served;
+        }
+
+        echo $result->get_data(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- A text/calendar file, escaped per RFC 5545 by Ics_Service::build().
+
+        return true;
+    }
+
+    /**
      * Update a booking
      *
      * @param WP_REST_Request $request Full data about the request.
      * @return WP_REST_Response|WP_Error
      */
     public function update_item( $request ) {
-        $booking_id   = $request->get_param( 'id' );
+        $booking_id   = (int) $request->get_param( 'id' );
         $booking_data = $request->get_json_params();
 
         try {
-            $booking = $this->booking_service->update_booking( $booking_id, $booking_data );
+            $booking = $this->booking_service->update_booking( $booking_id, $booking_data, [ 'actor' => $this->get_actor() ] );
 
             return new WP_REST_Response(
                 [
@@ -829,25 +1039,21 @@ class Booking_Controller extends Nemtly_API {
      * @return WP_REST_Response|WP_Error
      */
     public function update_booking_status( $request ) {
-        $booking_id        = $request->get_param( 'id' );
-        $status            = $request->get_param( 'status' );
-        $send_notification = $request->get_param( 'send_notification' );
+        $booking_id = (int) $request->get_param( 'id' );
+        $status     = $request->get_param( 'status' );
 
         try {
-            $booking_data = [ 'booking_status' => $status ];
-            $booking      = $this->booking_service->update_booking( $booking_id, $booking_data );
-
-            // Send notification if requested
-            if ( $send_notification ) {
-                $this->event_manager->dispatch(
-                    'booking.status_changed',
-                    [
-						'booking'    => $booking,
-						'old_status' => $booking->get_booking_status(),
-						'new_status' => $status,
-					]
-                );
-            }
+            // Emails and calendar sync follow from the lifecycle hooks this fires.
+            $booking = $this->booking_service->transition_status(
+                $booking_id,
+                $status,
+                [
+                    'actor'  => $this->get_actor(),
+                    'reason' => sanitize_textarea_field( (string) $request->get_param( 'reason' ) ),
+                ]
+            );
+            // Listeners may have changed it (a rejected card booking records its refund).
+            $booking = $this->booking_service->get_booking( $booking_id ) ?? $booking;
 
             return new WP_REST_Response(
                 [
@@ -873,7 +1079,7 @@ class Booking_Controller extends Nemtly_API {
      * @return WP_REST_Response|WP_Error
      */
     public function delete_item( $request ) {
-        $booking_id = $request->get_param( 'id' );
+        $booking_id = (int) $request->get_param( 'id' );
 
         try {
             $this->booking_service->delete_booking( $booking_id );
@@ -942,7 +1148,7 @@ class Booking_Controller extends Nemtly_API {
                 try {
                     switch ( $action ) {
                         case 'update_status':
-                            $this->booking_service->update_booking( $booking_id, $data );
+                            $this->booking_service->update_booking( $booking_id, (array) $data, [ 'actor' => $this->get_actor() ] );
                             ++$success_count;
                             break;
                         case 'delete':
@@ -1042,6 +1248,8 @@ class Booking_Controller extends Nemtly_API {
                 'location' => method_exists( $event, 'get_location' ) ? $event->get_location() : '',
             ] : null,
             'payment'        => $payment,
+            // Only confirmed bookings are worth adding to a calendar.
+            'calendar_links' => $event && $booking->is_confirmed() ? $this->ics_service->get_calendar_links( $booking, $event ) : null,
         ];
     }
 
@@ -1068,6 +1276,56 @@ class Booking_Controller extends Nemtly_API {
         }
 
         return is_user_logged_in() && current_user_can( Staff_Service::CAP_VIEW_OWN );
+    }
+
+    /**
+     * Name who is making this request, for the lifecycle hooks' context.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @return string `admin`, `staff` or `customer`.
+     */
+    private function get_actor(): string {
+        if ( parent::permission_check() ) {
+            return 'admin';
+        }
+
+        return $this->get_forced_staff_scope() > 0 ? 'staff' : 'customer';
+    }
+
+    /**
+     * Whether the current user is a staff member and this booking isn't theirs.
+     *
+     * Staff reach only the read routes (permission_check() keeps writes
+     * admin-only), and every single-booking read checks this. A missing booking
+     * counts as outside the scope.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param Booking|null $booking The booking being accessed.
+     *
+     * @return bool True when access must be refused.
+     */
+    private function is_outside_staff_scope( ?Booking $booking ): bool {
+        $staff_scope = $this->get_forced_staff_scope();
+
+        return $staff_scope > 0 && ( ! $booking || (int) $booking->get_staff_id() !== $staff_scope );
+    }
+
+    /**
+     * The 404 returned for a booking that doesn't exist, or that the current
+     * staff member may not see, so the response never reveals which.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @return WP_Error
+     */
+    private function booking_not_found_error(): WP_Error {
+        return new WP_Error(
+            'booking_not_found',
+            __( 'Booking not found.', 'nemtly-booking' ),
+            [ 'status' => 404 ]
+        );
     }
 
     /**
@@ -1281,6 +1539,44 @@ class Booking_Controller extends Nemtly_API {
     }
 
     /**
+     * Issue a text CAPTCHA question.
+     *
+     * The answer is kept server-side in a transient, valid for ten minutes and
+     * for one booking request; the client only ever receives the question.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @return WP_REST_Response|WP_Error The challenge id and question.
+     */
+    public function get_captcha_challenge() {
+        if ( 'text' !== $this->settings_service->get_setting( 'captcha_type', 'disabled' ) ) {
+            return new WP_Error(
+                'captcha_not_text',
+                __( 'The text CAPTCHA is not enabled.', 'nemtly-booking' ),
+                [ 'status' => 404 ]
+            );
+        }
+
+        $a  = wp_rand( 2, 9 );
+        $b  = wp_rand( 2, 9 );
+        $id = wp_generate_uuid4();
+
+        set_transient( self::CAPTCHA_TRANSIENT_PREFIX . $id, $a + $b, 10 * MINUTE_IN_SECONDS );
+
+        return rest_ensure_response(
+            [
+                'id'       => $id,
+                'question' => sprintf(
+                    /* translators: 1, 2: numbers between 2 and 9 */
+                    __( 'What is %1$d + %2$d?', 'nemtly-booking' ),
+                    $a,
+                    $b
+                ),
+            ]
+        );
+    }
+
+    /**
      * Validate CAPTCHA token for public booking submissions.
      *
      * Checks the plugin's CAPTCHA setting and validates the token accordingly.
@@ -1310,13 +1606,15 @@ class Booking_Controller extends Nemtly_API {
         }
 
         if ( 'text' === $captcha_type ) {
-            // For text CAPTCHA, the token is the answer itself.
-            // The frontend only sends a non-empty token when the answer is correct.
-            // A valid token is a numeric string matching the correct answer.
-            // Since the answer is validated client-side, the server re-validates
-            // by checking it's a non-empty numeric value (the client only sends
-            // the token when the answer is correct).
-            if ( ! is_numeric( $token ) ) {
+            // The token is "<challenge id>:<answer>" for a question issued by
+            // get_captcha_challenge(). Each challenge is spent on its first use,
+            // right or wrong, so answers can't be guessed or replayed.
+            $parts    = explode( ':', $token, 2 );
+            $key      = self::CAPTCHA_TRANSIENT_PREFIX . sanitize_key( $parts[0] );
+            $expected = get_transient( $key );
+            delete_transient( $key );
+
+            if ( false === $expected || ! isset( $parts[1] ) || ! is_numeric( $parts[1] ) || (int) $parts[1] !== (int) $expected ) {
                 return new WP_Error(
                     'captcha_failed',
                     __( 'Incorrect CAPTCHA answer. Please try again.', 'nemtly-booking' ),
@@ -1372,5 +1670,112 @@ class Booking_Controller extends Nemtly_API {
         }
 
         return true;
+    }
+
+    /**
+     * Check that the caller holds a valid attendee session and cancellation nonce.
+     *
+     * Ownership of the specific booking is enforced by the cancellation service.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param WP_REST_Request $request Full request data.
+     *
+     * @return true|WP_Error
+     */
+    public function cancel_own_booking_permissions_check( $request ) {
+        $session = $this->container->get( 'attendee_session_service' );
+        if ( ! $session->get_current_email() ) {
+            return new WP_Error( 'rest_forbidden', __( 'Please log in to manage your booking.', 'nemtly-booking' ), [ 'status' => 403 ] );
+        }
+        if ( ! wp_verify_nonce( (string) $request['nonce'], 'nemtly_cancel_booking_' . (int) $request['id'] ) ) {
+            return new WP_Error( 'rest_forbidden', __( 'Security check failed.', 'nemtly-booking' ), [ 'status' => 403 ] );
+        }
+        return true;
+    }
+
+    /**
+     * Cancel a booking on behalf of the attendee who owns it.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param WP_REST_Request $request Full request data.
+     *
+     * @return WP_REST_Response|WP_Error
+     */
+    public function cancel_own_booking( $request ) {
+        $session      = $this->container->get( 'attendee_session_service' );
+        $cancellation = $this->container->get( 'attendee_cancellation_service' );
+        try {
+            $booking = $cancellation->cancel( (int) $request['id'], (string) $session->get_current_email() );
+        } catch ( \NemtlyBooking\Exceptions\Nemtly_Booking_Exception $e ) {
+            return new WP_Error( 'nemtly_' . $e->get_error_code(), $e->getMessage(), [ 'status' => $e->get_http_status() ] );
+        } catch ( \Exception $e ) {
+            return new WP_Error( 'nemtly_cancel_failed', $e->getMessage(), [ 'status' => 500 ] );
+        }
+
+        return rest_ensure_response(
+            [
+                'id'             => $booking->get_id(),
+                'booking_status' => $booking->get_booking_status(),
+            ]
+        );
+    }
+
+    /**
+     * Check that the caller holds a valid attendee session and reschedule nonce.
+     *
+     * Ownership of the specific booking is enforced by the reschedule service.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param WP_REST_Request $request Full request data.
+     *
+     * @return true|WP_Error
+     */
+    public function reschedule_own_booking_permissions_check( $request ) {
+        $session = $this->container->get( 'attendee_session_service' );
+        if ( ! $session->get_current_email() ) {
+            return new WP_Error( 'rest_forbidden', __( 'Please log in to manage your booking.', 'nemtly-booking' ), [ 'status' => 403 ] );
+        }
+        if ( ! wp_verify_nonce( (string) $request['nonce'], 'nemtly_reschedule_booking_' . (int) $request['id'] ) ) {
+            return new WP_Error( 'rest_forbidden', __( 'Security check failed.', 'nemtly-booking' ), [ 'status' => 403 ] );
+        }
+        return true;
+    }
+
+    /**
+     * Move a booking to a new date/time on behalf of the attendee who owns it.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param WP_REST_Request $request Full request data.
+     *
+     * @return WP_REST_Response|WP_Error
+     */
+    public function reschedule_own_booking( $request ) {
+        $session    = $this->container->get( 'attendee_session_service' );
+        $reschedule = $this->container->get( 'attendee_reschedule_service' );
+        $start      = $request['booking_start'];
+        try {
+            $booking = $reschedule->reschedule(
+                (int) $request['id'],
+                (string) $session->get_current_email(),
+                sanitize_text_field( (string) $request['booking_date'] ),
+                ! empty( $start ) ? sanitize_text_field( (string) $start ) : null
+            );
+        } catch ( \NemtlyBooking\Exceptions\Nemtly_Booking_Exception $e ) {
+            return new WP_Error( 'nemtly_' . $e->get_error_code(), $e->getMessage(), [ 'status' => $e->get_http_status() ] );
+        } catch ( \Exception $e ) {
+            return new WP_Error( 'nemtly_reschedule_failed', $e->getMessage(), [ 'status' => 500 ] );
+        }
+
+        return rest_ensure_response(
+            [
+                'id'            => $booking->get_id(),
+                'booking_date'  => $booking->get_booking_date(),
+                'booking_start' => $booking->get_booking_start(),
+            ]
+        );
     }
 }

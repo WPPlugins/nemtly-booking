@@ -414,7 +414,7 @@ class Seeder {
 							'id'       => $transaction_id,
 							'object'   => 'payment_intent',
 							'status'   => $payment_status,
-							'amount'   => (int) ( $event_price * 100 ),
+							'amount'   => \NemtlyBooking\Gateways\Stripe_Gateway::to_minor_units( $event_price, $currency ),
 							'currency' => strtolower( $currency ),
 						]
                     ),

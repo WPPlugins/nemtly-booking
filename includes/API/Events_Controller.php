@@ -261,7 +261,7 @@ class Events_Controller extends Nemtly_API {
                     'callback'            => [ $this, 'get_bookable_dates' ],
                     'permission_callback' => [ $this, 'check_public_permissions' ],
                     'args'                => [
-                        'limit' => [
+                        'limit'    => [
                             'type'              => 'integer',
                             'default'           => 30,
                             'minimum'           => 1,
@@ -277,6 +277,26 @@ class Events_Controller extends Nemtly_API {
                             'validate_callback' => 'rest_validate_request_arg',
                         ],
                     ],
+                ],
+            ]
+        );
+
+        // Booking form endpoint — the questions and built-in field settings the booking form shows
+        register_rest_route(
+            $this->namespace,
+            '/' . $this->rest_base . '/(?P<id>[\d]+)/booking-form',
+            [
+                'args' => [
+                    'id' => [
+                        'description'       => __( 'Unique identifier for the event.', 'nemtly-booking' ),
+                        'type'              => 'integer',
+                        'validate_callback' => 'rest_validate_request_arg',
+                    ],
+                ],
+                [
+                    'methods'             => WP_REST_Server::READABLE,
+                    'callback'            => [ $this, 'get_booking_form' ],
+                    'permission_callback' => [ $this, 'check_public_permissions' ],
                 ],
             ]
         );
@@ -421,14 +441,21 @@ class Events_Controller extends Nemtly_API {
 			$query_args['order'] = $order;
 
 			// Filter by event type (one-on-one, group, event).
+			$meta_query = [];
 			if ( ! empty( $event_type ) ) {
-				$query_args['meta_query'] = [ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
-					[
-						'key'     => Event_Creator::META_EVENT_TYPE,
-						'value'   => $event_type,
-						'compare' => '=',
-					],
+				$meta_query[] = [
+					'key'     => Event_Creator::META_EVENT_TYPE,
+					'value'   => $event_type,
+					'compare' => '=',
 				];
+			}
+			$filter_meta_query = $meta_query;
+			$period = $request->get_param( 'period' ) ? sanitize_text_field( $request->get_param( 'period' ) ) : '';
+			if ( in_array( $period, [ 'upcoming', 'past' ], true ) ) {
+				$meta_query[] = $this->get_period_meta_query( $period );
+			}
+			if ( ! empty( $meta_query ) ) {
+				$query_args['meta_query'] = $meta_query; // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
 			}
             // Add search if provided
             if ( $search ) {
@@ -461,6 +488,7 @@ class Events_Controller extends Nemtly_API {
                 $tax_query['relation']   = 'AND';
                 $query_args['tax_query'] = $tax_query; // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
             }
+            $counts = $this->get_status_tab_counts( $query_args, $filter_meta_query );
             $query  = new WP_Query( $query_args );
             $events = [];
             if ( $query->have_posts() ) {
@@ -476,8 +504,9 @@ class Events_Controller extends Nemtly_API {
         }
 
         $total_pages = $per_page > 0 ? (int) ceil( $total_items / $per_page ) : 1;
+        $counts      = $counts ?? null;
 
-        // Confirmed booking count per master event, for the admin list's Bookings column.
+        // Confirmed booking count and capacity per master event, for the admin list's Bookings and Capacity columns.
         $booking_repository = $this->container->get( 'booking_repository' );
         foreach ( $events as &$event_row ) {
             if ( is_array( $event_row ) && isset( $event_row['id'] ) && is_numeric( $event_row['id'] ) ) {
@@ -487,6 +516,17 @@ class Events_Controller extends Nemtly_API {
                         'status'   => Status::BOOKING_CONFIRMED,
                     ]
                 );
+
+                // Slot-based (one-on-one, group) and recurring events have per-slot or
+                // per-occurrence capacity (see Booking_Service::check_availability()), so no per-event total.
+                $event_row['capacity'] = null;
+                $per_slot_types        = [ Status::EVENT_TYPE_ONE_ON_ONE, Status::EVENT_TYPE_GROUP ];
+                if ( ! in_array( $event_row['event_type'] ?? '', $per_slot_types, true ) && empty( $event_row['is_recurring'] ) ) {
+                    $event_row['capacity'] = Event_Service::calculate_capacity(
+                        (int) ( $event_row['max_attendees'] ?? 0 ),
+                        $booking_repository->count_bookings_for_event( (int) $event_row['id'] )
+                    );
+                }
             }
         }
         unset( $event_row );
@@ -501,8 +541,160 @@ class Events_Controller extends Nemtly_API {
                     'per_page'     => $per_page,
                     'current_page' => $page,
                 ],
+                'counts'     => $counts,
             ]
         );
+    }
+
+    /**
+     * Meta query clause that splits published events into upcoming and past.
+     *
+     * Only dated `event`-type events can be past: recurring events, the
+     * slot-based one-on-one/group types (an unset type counts as one-on-one)
+     * and events with no date stay upcoming. A multi-day event stays upcoming
+     * until its end date passes.
+     * Dates are compared as UTC Y-m-d, like the frontend events query.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param string $period 'upcoming' or 'past'.
+     *
+     * @return array Meta query clause.
+     */
+    private function get_period_meta_query( $period ) {
+        $today = gmdate( 'Y-m-d' );
+
+        if ( 'past' === $period ) {
+            return [
+                'relation' => 'AND',
+                [
+                    'key'     => Event_Creator::META_EVENT_TYPE,
+                    'value'   => Status::EVENT_TYPE_EVENT,
+                    'compare' => '=',
+                ],
+                [
+                    'relation' => 'OR',
+                    [
+                        'key'     => Event_Creator::META_IS_RECURRING,
+                        'compare' => 'NOT EXISTS',
+                    ],
+                    [
+                        'key'     => Event_Creator::META_IS_RECURRING,
+                        'value'   => '1',
+                        'compare' => '!=',
+                    ],
+                ],
+                [
+                    'key'     => Event_Creator::META_EVENT_DATE_UTC,
+                    'value'   => $today,
+                    'compare' => '<',
+                    'type'    => 'DATE',
+                ],
+                [
+                    'relation' => 'OR',
+                    [
+                        'key'     => Event_Creator::META_EVENT_END_DATE_UTC,
+                        'compare' => 'NOT EXISTS',
+                    ],
+                    [
+                        'key'     => Event_Creator::META_EVENT_END_DATE_UTC,
+                        'value'   => '',
+                        'compare' => '=',
+                    ],
+                    [
+                        'key'     => Event_Creator::META_EVENT_END_DATE_UTC,
+                        'value'   => $today,
+                        'compare' => '<',
+                        'type'    => 'DATE',
+                    ],
+                ],
+            ];
+        }
+
+        return [
+            'relation' => 'OR',
+            [
+                'key'     => Event_Creator::META_EVENT_TYPE,
+                'compare' => 'NOT EXISTS',
+            ],
+            [
+                'key'     => Event_Creator::META_EVENT_TYPE,
+                'value'   => Status::EVENT_TYPE_EVENT,
+                'compare' => '!=',
+            ],
+            [
+                'key'     => Event_Creator::META_IS_RECURRING,
+                'value'   => '1',
+                'compare' => '=',
+            ],
+            [
+                'key'     => Event_Creator::META_EVENT_DATE_UTC,
+                'compare' => 'NOT EXISTS',
+            ],
+            [
+                'key'     => Event_Creator::META_EVENT_DATE_UTC,
+                'value'   => '',
+                'compare' => '=',
+            ],
+            [
+                'key'     => Event_Creator::META_EVENT_DATE_UTC,
+                'value'   => $today,
+                'compare' => '>=',
+                'type'    => 'DATE',
+            ],
+            [
+                'key'     => Event_Creator::META_EVENT_END_DATE_UTC,
+                'value'   => $today,
+                'compare' => '>=',
+                'type'    => 'DATE',
+            ],
+        ];
+    }
+
+    /**
+     * Count events per admin status tab, honouring the list's other filters.
+     *
+     * Active is published or scheduled and upcoming, Draft is every draft,
+     * Past is published and past (see get_period_meta_query()), Trash is
+     * every trashed event.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param array $query_args WP_Query args of the list request (search and taxonomy filters).
+     * @param array $meta_query Meta query clauses of the list's own filters, without the period clause.
+     *
+     * @return array{active:int,draft:int,past:int,trash:int} Event counts.
+     */
+    private function get_status_tab_counts( array $query_args, array $meta_query ) {
+        $base = $query_args;
+        unset( $base['offset'], $base['post_status'], $base['meta_key'], $base['orderby'], $base['order'], $base['meta_query'] );
+        if ( ! empty( $meta_query ) ) {
+            $base['meta_query'] = $meta_query; // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+        }
+        $base['posts_per_page']         = 1;
+        $base['fields']                 = 'ids';
+        $base['no_found_rows']          = false;
+        $base['update_post_meta_cache'] = false;
+        $base['update_post_term_cache'] = false;
+
+        $tabs   = [
+            'active' => [ [ 'publish', 'future' ], 'upcoming' ],
+            'draft'  => [ 'draft', '' ],
+            'past'   => [ 'publish', 'past' ],
+            'trash'  => [ 'trash', '' ],
+        ];
+        $counts = [];
+        foreach ( $tabs as $tab => list( $post_status, $period ) ) {
+            $args                = $base;
+            $args['post_status'] = $post_status;
+            if ( '' !== $period ) {
+                $args['meta_query']   = $args['meta_query'] ?? []; // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+                $args['meta_query'][] = $this->get_period_meta_query( $period );
+            }
+            $counts[ $tab ] = ( new WP_Query( $args ) )->found_posts;
+        }
+
+        return $counts;
     }
 
     /**
@@ -769,13 +961,21 @@ class Events_Controller extends Nemtly_API {
         // Also get recurring master events whose window may overlap the requested range,
         // then expand virtual instances.
         $calculator        = new Recurrence_Calculator();
-        $all_instances     = $calculator->get_instances_for_range( $date_from, $date_to );
+        $all_instances     = $calculator->get_instances_for_range(
+            $date_from,
+            $date_to,
+            empty( $tax_query ) ? [] : [ 'tax_query' => $tax_query ] // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
+        );
         $virtual_instances = [];
 
         foreach ( $all_instances as $instance ) {
             // get_instances_for_range returns arrays; skip master-event entries that
             // are already covered by $regular_events.
             if ( ! isset( $instance['is_virtual'] ) || ! $instance['is_virtual'] ) {
+                continue;
+            }
+            // Recurring instances share their master's event type.
+            if ( ! empty( $event_type ) && get_post_meta( $instance['master_event_id'], Event_Creator::META_EVENT_TYPE, true ) !== $event_type ) {
                 continue;
             }
             $virtual_instances[] = $instance;
@@ -799,6 +999,10 @@ class Events_Controller extends Nemtly_API {
 
         // Append virtual recurring instances, formatted to match the calendar response shape.
         foreach ( $virtual_instances as $instance ) {
+            // Instances inherit their event type from the master event.
+            if ( ! empty( $event_type ) && get_post_meta( (int) ( $instance['master_event_id'] ?? 0 ), 'nemtly_event_type', true ) !== $event_type ) {
+                continue;
+            }
             $formatted[] = $this->format_virtual_instance_for_calendar( $instance );
         }
 
@@ -1486,6 +1690,66 @@ class Events_Controller extends Nemtly_API {
     }
 
     /**
+     * Get the booking form configuration for an event: its questions (own or
+     * site-wide) and the hide/relabel settings for the built-in fields.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param \WP_REST_Request $request Full details about the request.
+     *
+     * @return \WP_REST_Response|\WP_Error
+     */
+    public function get_booking_form( $request ) {
+        $event_id = (int) $request->get_param( 'id' );
+        $post     = get_post( $event_id );
+
+        if ( ! $post || 'nemtly_event' !== $post->post_type ) {
+            return new WP_Error(
+                'nemtly_booking_event_not_found',
+                __( 'Event not found.', 'nemtly-booking' ),
+                [ 'status' => 404 ]
+            );
+        }
+
+        $form_service = $this->container->get( 'booking_form_service' );
+        $builtin      = $this->container->get( 'settings_service' )->get_setting( 'booking_form_builtin', [] );
+
+        return rest_ensure_response(
+            [
+                'success' => true,
+                'result'  => [
+                    'fields'  => $form_service->get_event_fields( $event_id ),
+                    'builtin' => $form_service->sanitize_builtin( is_array( $builtin ) ? $builtin : [] ),
+                ],
+            ]
+        );
+    }
+
+    /**
+     * Save the event's own question list when the request carries one.
+     * `booking_fields: null` switches the event back to the site-wide list.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param int              $event_id Event post ID.
+     * @param \WP_REST_Request $request  Request object.
+     *
+     * @return void
+     */
+    private function save_booking_fields( int $event_id, $request ): void {
+        if ( ! $request->has_param( 'booking_fields' ) ) {
+            return;
+        }
+
+        $fields = $request->get_param( 'booking_fields' );
+
+        $this->container->get( 'booking_form_service' )->save_event_override(
+            $event_id,
+            is_array( $fields ) ? $fields : null
+        );
+    }
+
+    /**
      * Get available time slots for an event on a specific date.
      *
      * @since PBOOKING_SINCE
@@ -1633,31 +1897,33 @@ class Events_Controller extends Nemtly_API {
     public function create_item( $request ) {
         // Prepare event data for Event_Creator
         $event_data = [
-            'title'              => $request->get_param( 'title' ),
-            'description'        => $request->get_param( 'content' ),
-            'event_date'         => $request->get_param( 'event_date' ),
-            'event_time'         => $request->get_param( 'event_time' ),
-            'event_end_date'     => $request->get_param( 'event_end_date' ),
-            'event_end_time'     => $request->get_param( 'event_end_time' ),
-            'timezone'           => $request->get_param( 'timezone' ),
-            'event_duration'     => $request->get_param( 'event_duration' ),
-            'location'           => $request->get_param( 'location' ),
-            'max_attendees'      => $request->get_param( 'max_attendees' ),
-            'booking_cutoff'     => $request->get_param( 'booking_cutoff' ),
-            'allow_waitlist'     => $request->get_param( 'allow_waitlist' ),
-            'recurrence_pattern' => $request->get_param( 'recurrence_pattern' ),
-            'recurrence_count'   => $request->get_param( 'recurrence_count' ),
-            'recurrence_end'     => $request->get_param( 'recurrence_end' ),
-            'is_recurring'       => $request->get_param( 'is_recurring' ),
-            'post_status'        => $request->get_param( 'status' ) ?? 'draft',
-            'featured_image'     => $request->get_param( 'featured_image' ),
-            'price'              => $request->get_param( 'price' ),
-            'buffer_before'      => $request->get_param( 'buffer_before' ),
-            'buffer_after'       => $request->get_param( 'buffer_after' ),
-            'event_type'         => $request->get_param( 'event_type' ),
-            'availability'       => $request->get_param( 'availability' ),
-            'staff'              => $this->sanitize_staff_param( $request->get_param( 'staff' ) ),
-            'styling'            => $request->get_param( 'styling' ),
+            'title'                 => $request->get_param( 'title' ),
+            'description'           => $request->get_param( 'content' ),
+            'event_date'            => $request->get_param( 'event_date' ),
+            'event_time'            => $request->get_param( 'event_time' ),
+            'event_end_date'        => $request->get_param( 'event_end_date' ),
+            'event_end_time'        => $request->get_param( 'event_end_time' ),
+            'timezone'              => $request->get_param( 'timezone' ),
+            'event_duration'        => $request->get_param( 'event_duration' ),
+            'location'              => $request->get_param( 'location' ),
+            'virtual_url'           => $request->get_param( 'virtual_url' ),
+            'approval_required_for' => $request->get_param( 'approval_required_for' ),
+            'max_attendees'         => $request->get_param( 'max_attendees' ),
+            'booking_cutoff'        => $request->get_param( 'booking_cutoff' ),
+            'allow_waitlist'        => $request->get_param( 'allow_waitlist' ),
+            'recurrence_pattern'    => $request->get_param( 'recurrence_pattern' ),
+            'recurrence_count'      => $request->get_param( 'recurrence_count' ),
+            'recurrence_end'        => $request->get_param( 'recurrence_end' ),
+            'is_recurring'          => $request->get_param( 'is_recurring' ),
+            'post_status'           => $request->get_param( 'status' ) ?? 'draft',
+            'featured_image'        => $request->get_param( 'featured_image' ),
+            'price'                 => $request->get_param( 'price' ),
+            'buffer_before'         => $request->get_param( 'buffer_before' ),
+            'buffer_after'          => $request->get_param( 'buffer_after' ),
+            'event_type'            => $request->get_param( 'event_type' ),
+            'availability'          => $request->get_param( 'availability' ),
+            'staff'                 => $this->sanitize_staff_param( $request->get_param( 'staff' ) ),
+            'styling'               => $request->get_param( 'styling' ),
         ];
 
         // Create event using Event_Creator
@@ -1680,6 +1946,8 @@ class Events_Controller extends Nemtly_API {
         if ( ! empty( $tags ) ) {
             wp_set_post_terms( $result, array_map( 'intval', (array) $tags ), 'nemtly_event_tag' );
         }
+
+        $this->save_booking_fields( (int) $result, $request );
 
         $post = get_post( $result );
         $data = $this->prepare_item_for_response( $post, $request );
@@ -1763,8 +2031,16 @@ class Events_Controller extends Nemtly_API {
         if ( $request->get_param( 'event_duration' ) ) {
             $update_data['duration'] = $request->get_param( 'event_duration' );
         }
-        if ( $request->get_param( 'location' ) ) {
+        // Null checks — an empty string is how the editor clears the venue or the meeting link.
+        if ( $request->get_param( 'location' ) !== null ) {
             $update_data['location'] = $request->get_param( 'location' );
+        }
+        if ( $request->get_param( 'virtual_url' ) !== null ) {
+            $update_data['virtual_url'] = $request->get_param( 'virtual_url' );
+        }
+        // has_param, not a null check: null means "use the site default".
+        if ( $request->has_param( 'approval_required_for' ) ) {
+            $update_data['approval_required_for'] = $request->get_param( 'approval_required_for' );
         }
         // Use a null check (not truthy) — max_attendees = 0 means "unlimited" and is a valid value.
         if ( $request->get_param( 'max_attendees' ) !== null ) {
@@ -1832,6 +2108,8 @@ class Events_Controller extends Nemtly_API {
                 wp_set_post_terms( $event_id, array_map( 'intval', (array) $tags ), 'nemtly_event_tag' );
             }
 
+            $this->save_booking_fields( (int) $event_id, $request );
+
             // Get the updated post for response preparation
             $updated_post = get_post( $updated_event->get_id() );
             $data         = $this->prepare_item_for_response( $updated_post, $request );
@@ -1869,6 +2147,8 @@ class Events_Controller extends Nemtly_API {
         $event_end_time_utc = get_post_meta( $post->ID, Event_Creator::META_EVENT_END_TIME_UTC, true );
         $event_duration     = get_post_meta( $post->ID, Event_Creator::META_EVENT_DURATION, true );
         $location           = get_post_meta( $post->ID, Event_Creator::META_LOCATION, true );
+        $virtual_url        = get_post_meta( $post->ID, Event_Creator::META_VIRTUAL_URL, true );
+        $approval_kinds     = \NemtlyBooking\Models\Event::sanitize_approval_kinds( get_post_meta( $post->ID, Event_Creator::META_APPROVAL_REQUIRED_FOR, true ) );
         $max_attendees      = get_post_meta( $post->ID, Event_Creator::META_MAX_ATTENDEES, true );
         $booking_cutoff     = get_post_meta( $post->ID, Event_Creator::META_BOOKING_CUTOFF, true );
         $allow_waitlist     = get_post_meta( $post->ID, Event_Creator::META_ALLOW_WAITLIST, true );
@@ -1890,46 +2170,49 @@ class Events_Controller extends Nemtly_API {
         $featured_image_id  = get_post_thumbnail_id( $post->ID );
         $featured_image_url = $featured_image_id ? wp_get_attachment_url( $featured_image_id ) : '';
         $data               = [
-            'id'                 => $post->ID,
-            'title'              => [
+            'id'                    => $post->ID,
+            'title'                 => [
                 'rendered' => $post->post_title,
             ],
-            'content'            => [
+            'content'               => [
                 'raw'      => $post->post_content,
                 'rendered' => wp_kses_post( wpautop( $post->post_content ) ),
             ],
-            'status'             => $post->post_status,
-            'event_date'         => $event_date,
-            'event_time'         => $event_time,
-            'event_date_utc'     => $event_date_utc,
-            'event_time_utc'     => $event_time_utc,
-            'timezone'           => $event_timezone ? $event_timezone : wp_timezone_string(),
-            'event_end_date'     => $event_end_date ? $event_end_date : '',
-            'event_end_time'     => $event_end_time ? $event_end_time : '',
-            'event_end_date_utc' => $event_end_date_utc ? $event_end_date_utc : '',
-            'event_end_time_utc' => $event_end_time_utc ? $event_end_time_utc : '',
-            'event_duration'     => $event_duration,
-            'location'           => $location,
-            'max_attendees'      => $max_attendees,
-            'booking_cutoff'     => $booking_cutoff,
-            'allow_waitlist'     => (bool) $allow_waitlist,
-            'recurrence_pattern' => $recurrence_pattern,
-            'recurrence_count'   => $recurrence_count,
-            'recurrence_end'     => $recurrence_end,
-            'parent_event_id'    => $parent_event_id,
-            'is_recurring'       => (bool) $is_recurring,
-            'price'              => (float) $price,
-            'currency'           => $this->container->get( 'settings_service' )->get_setting( 'currency', 'USD' ),
-            'currency_symbol'    => get_option( 'nemtly_currency_symbol', '$' ),
-            'buffer_before'      => (int) $buffer_before,
-            'buffer_after'       => (int) $buffer_after,
-            'event_type'         => $event_type ? $event_type : 'one-on-one',
-            'availability'       => is_array( $availability ) ? $availability : [],
-            'staff'              => is_array( $staff ) ? $staff : [],
-            'styling'            => is_array( $styling ) ? $styling : [],
-            'featured_image'     => $featured_image_url,
-            'created_at'         => $post->post_date,
-            'updated_at'         => $post->post_modified,
+            'status'                => $post->post_status,
+            'event_date'            => $event_date,
+            'event_time'            => $event_time,
+            'event_date_utc'        => $event_date_utc,
+            'event_time_utc'        => $event_time_utc,
+            'timezone'              => $event_timezone ? $event_timezone : wp_timezone_string(),
+            'event_end_date'        => $event_end_date ? $event_end_date : '',
+            'event_end_time'        => $event_end_time ? $event_end_time : '',
+            'event_end_date_utc'    => $event_end_date_utc ? $event_end_date_utc : '',
+            'event_end_time_utc'    => $event_end_time_utc ? $event_end_time_utc : '',
+            'event_duration'        => $event_duration,
+            'location'              => $location,
+            'virtual_url'           => $virtual_url,
+            'approval_required_for' => $approval_kinds,
+            'max_attendees'         => $max_attendees,
+            'booking_cutoff'        => $booking_cutoff,
+            'allow_waitlist'        => (bool) $allow_waitlist,
+            'recurrence_pattern'    => $recurrence_pattern,
+            'recurrence_count'      => $recurrence_count,
+            'recurrence_end'        => $recurrence_end,
+            'parent_event_id'       => $parent_event_id,
+            'is_recurring'          => (bool) $is_recurring,
+            'price'                 => (float) $price,
+            'currency'              => $this->container->get( 'settings_service' )->get_setting( 'currency', 'USD' ),
+            'currency_symbol'       => get_option( 'nemtly_currency_symbol', '$' ),
+            'buffer_before'         => (int) $buffer_before,
+            'buffer_after'          => (int) $buffer_after,
+            'event_type'            => $event_type ? $event_type : 'one-on-one',
+            'availability'          => is_array( $availability ) ? $availability : [],
+            'staff'                 => is_array( $staff ) ? $staff : [],
+            'styling'               => is_array( $styling ) ? $styling : [],
+            'booking_fields'        => $this->container->get( 'booking_form_service' )->get_event_override( $post->ID ),
+            'featured_image'        => $featured_image_url,
+            'created_at'            => $post->post_date,
+            'updated_at'            => $post->post_modified,
         ];
         if ( ! empty( $post->post_title ) ) {
             $data['title'] = [ 'rendered' => $post->post_title ];
@@ -1982,122 +2265,136 @@ class Events_Controller extends Nemtly_API {
             'title'      => 'event',
             'type'       => 'object',
             'properties' => [
-                'id'                 => [
+                'id'                    => [
                     'description' => __( 'Unique identifier for the event.', 'nemtly-booking' ),
                     'type'        => 'integer',
                     'context'     => [ 'view', 'edit', 'embed' ],
                     'readonly'    => true,
                 ],
-                'title'              => [
+                'title'                 => [
                     'description' => __( 'The event title.', 'nemtly-booking' ),
                     'type'        => 'string',
                     'context'     => [ 'view', 'edit', 'embed' ],
                     'required'    => true,
                 ],
-                'content'            => [
+                'content'               => [
                     'description' => __( 'The event description.', 'nemtly-booking' ),
                     'type'        => 'string',
                     'context'     => [ 'view', 'edit' ],
                 ],
-                'event_date'         => [
+                'event_date'            => [
                     'description' => __( 'Event date in Y-m-d format.', 'nemtly-booking' ),
                     'type'        => 'string',
                     'format'      => 'date',
                     'context'     => [ 'view', 'edit' ],
                     'required'    => true,
                 ],
-                'event_time'         => [
+                'event_time'            => [
                     'description' => __( 'Event time in H:i format.', 'nemtly-booking' ),
                     'type'        => 'string',
                     'pattern'     => '^([01]?[0-9]|2[0-3]):[0-5][0-9]$',
                     'context'     => [ 'view', 'edit' ],
                     'required'    => true,
                 ],
-                'event_date_utc'     => [
+                'event_date_utc'        => [
                     'description' => __( 'Event date in UTC (Y-m-d format, computed).', 'nemtly-booking' ),
                     'type'        => 'string',
                     'format'      => 'date',
                     'context'     => [ 'view' ],
                     'readonly'    => true,
                 ],
-                'event_time_utc'     => [
+                'event_time_utc'        => [
                     'description' => __( 'Event time in UTC (H:i format, computed).', 'nemtly-booking' ),
                     'type'        => 'string',
                     'pattern'     => '^([01]?[0-9]|2[0-3]):[0-5][0-9]$',
                     'context'     => [ 'view' ],
                     'readonly'    => true,
                 ],
-                'timezone'           => [
+                'timezone'              => [
                     'description' => __( 'Event timezone (IANA identifier, e.g. America/New_York).', 'nemtly-booking' ),
                     'type'        => 'string',
                     'context'     => [ 'view', 'edit' ],
                 ],
-                'event_end_date'     => [
+                'event_end_date'        => [
                     'description' => __( 'Event end date in Y-m-d format.', 'nemtly-booking' ),
                     'type'        => 'string',
                     'context'     => [ 'view', 'edit' ],
                     'default'     => '',
                 ],
-                'event_end_time'     => [
+                'event_end_time'        => [
                     'description' => __( 'Event end time in H:i format.', 'nemtly-booking' ),
                     'type'        => 'string',
                     'context'     => [ 'view', 'edit' ],
                     'default'     => '',
                 ],
-                'event_end_date_utc' => [
+                'event_end_date_utc'    => [
                     'description' => __( 'Event end date in UTC (Y-m-d format, computed).', 'nemtly-booking' ),
                     'type'        => 'string',
                     'format'      => 'date',
                     'context'     => [ 'view' ],
                     'readonly'    => true,
                 ],
-                'event_end_time_utc' => [
+                'event_end_time_utc'    => [
                     'description' => __( 'Event end time in UTC (H:i format, computed).', 'nemtly-booking' ),
                     'type'        => 'string',
                     'pattern'     => '^([01]?[0-9]|2[0-3]):[0-5][0-9]$',
                     'context'     => [ 'view' ],
                     'readonly'    => true,
                 ],
-                'event_duration'     => [
+                'event_duration'        => [
                     'description' => __( 'Event duration in minutes.', 'nemtly-booking' ),
                     'type'        => 'integer',
                     'minimum'     => 15,
                     'context'     => [ 'view', 'edit' ],
                     'default'     => 60,
                 ],
-                'location'           => [
+                'location'              => [
                     'description' => __( 'Event location.', 'nemtly-booking' ),
                     'type'        => 'string',
                     'context'     => [ 'view', 'edit' ],
                 ],
-                'max_attendees'      => [
+                'virtual_url'           => [
+                    'description' => __( 'Meeting link for a virtual or hybrid event.', 'nemtly-booking' ),
+                    'type'        => 'string',
+                    'context'     => [ 'view', 'edit' ],
+                ],
+                'approval_required_for' => [
+                    'description' => __( 'Kinds of booking held for approval (free, offline, card), or null to use the site default.', 'nemtly-booking' ),
+                    'type'        => [ 'array', 'null' ],
+                    'items'       => [
+                        'type' => 'string',
+                        'enum' => \NemtlyBooking\Models\Event::APPROVAL_KINDS,
+                    ],
+                    'context'     => [ 'view', 'edit' ],
+                ],
+                'max_attendees'         => [
                     'description' => __( 'Maximum number of attendees (0 = unlimited).', 'nemtly-booking' ),
                     'type'        => 'integer',
                     'minimum'     => 0,
                     'context'     => [ 'view', 'edit' ],
                     'default'     => 0,
                 ],
-                'booking_cutoff'     => [
+                'booking_cutoff'        => [
                     'description' => __( 'Stop bookings X hours before event (0 = no cutoff).', 'nemtly-booking' ),
                     'type'        => 'integer',
                     'minimum'     => 0,
                     'context'     => [ 'view', 'edit' ],
                     'default'     => 0,
                 ],
-                'allow_waitlist'     => [
+                'allow_waitlist'        => [
                     'description' => __( 'Allow waitlist when event is full.', 'nemtly-booking' ),
                     'type'        => 'boolean',
                     'context'     => [ 'view', 'edit' ],
                     'default'     => false,
                 ],
-                'recurrence_pattern' => [
+                'recurrence_pattern'    => [
                     'description' => __( 'Recurrence pattern for repeating events.', 'nemtly-booking' ),
                     'type'        => 'string',
                     'enum'        => [ 'none', 'availability', 'daily', 'weekly', 'monthly', 'yearly' ],
                     'context'     => [ 'view', 'edit' ],
                     'default'     => '',
                 ],
-                'recurrence_count'   => [
+                'recurrence_count'      => [
                     'description' => __( 'Number of times to repeat event. 0 = no limit.', 'nemtly-booking' ),
                     'type'        => 'integer',
                     'minimum'     => 0,
@@ -2105,87 +2402,87 @@ class Events_Controller extends Nemtly_API {
                     'context'     => [ 'view', 'edit' ],
                     'default'     => 1,
                 ],
-                'recurrence_end'     => [
+                'recurrence_end'        => [
                     'description' => __( 'End date for recurring events.', 'nemtly-booking' ),
                     'type'        => 'string',
                     'format'      => 'date',
                     'context'     => [ 'view', 'edit' ],
                 ],
-                'parent_event_id'    => [
+                'parent_event_id'       => [
                     'description' => __( 'Parent event ID for recurring events.', 'nemtly-booking' ),
                     'type'        => 'integer',
                     'context'     => [ 'view', 'edit' ],
                     'readonly'    => true,
                 ],
-                'is_recurring'       => [
+                'is_recurring'          => [
                     'description' => __( 'Whether this is a recurring event instance.', 'nemtly-booking' ),
                     'type'        => 'boolean',
                     'context'     => [ 'view', 'edit' ],
                     'readonly'    => true,
                 ],
-                'created_at'         => [
+                'created_at'            => [
                     'description' => __( 'Event creation date.', 'nemtly-booking' ),
                     'type'        => 'string',
                     'format'      => 'date-time',
                     'context'     => [ 'view', 'edit' ],
                     'readonly'    => true,
                 ],
-                'updated_at'         => [
+                'updated_at'            => [
                     'description' => __( 'Event last modified date.', 'nemtly-booking' ),
                     'type'        => 'string',
                     'format'      => 'date-time',
                     'context'     => [ 'view', 'edit' ],
                     'readonly'    => true,
                 ],
-                'price'              => [
+                'price'                 => [
                     'description' => __( 'Event price.', 'nemtly-booking' ),
                     'type'        => 'number',
                     'minimum'     => 0,
                     'context'     => [ 'view', 'edit' ],
                     'default'     => 0,
                 ],
-                'buffer_before'      => [
+                'buffer_before'         => [
                     'description' => __( 'Minutes blocked before the event start.', 'nemtly-booking' ),
                     'type'        => 'integer',
                     'minimum'     => 0,
                     'context'     => [ 'view', 'edit' ],
                     'default'     => 0,
                 ],
-                'buffer_after'       => [
+                'buffer_after'          => [
                     'description' => __( 'Minutes blocked after the event end.', 'nemtly-booking' ),
                     'type'        => 'integer',
                     'minimum'     => 0,
                     'context'     => [ 'view', 'edit' ],
                     'default'     => 0,
                 ],
-                'categories'         => [
+                'categories'            => [
                     'description' => __( 'Assigned category term IDs.', 'nemtly-booking' ),
                     'type'        => 'array',
                     'items'       => [ 'type' => 'integer' ],
                     'context'     => [ 'view', 'edit' ],
                     'default'     => [],
                 ],
-                'tags'               => [
+                'tags'                  => [
                     'description' => __( 'Assigned tag term IDs.', 'nemtly-booking' ),
                     'type'        => 'array',
                     'items'       => [ 'type' => 'integer' ],
                     'context'     => [ 'view', 'edit' ],
                     'default'     => [],
                 ],
-                'event_type'         => [
+                'event_type'            => [
                     'description' => __( 'Event type slug (one-on-one, group, event).', 'nemtly-booking' ),
                     'type'        => 'string',
                     'enum'        => [ 'one-on-one', 'group', 'event' ],
                     'context'     => [ 'view', 'edit' ],
                     'default'     => 'one-on-one',
                 ],
-                'availability'       => [
+                'availability'          => [
                     'description' => __( 'Weekly availability schedule keyed by day.', 'nemtly-booking' ),
                     'type'        => 'object',
                     'context'     => [ 'view', 'edit' ],
                     'default'     => new \stdClass(),
                 ],
-                'styling'            => [
+                'styling'               => [
                     'description' => __( 'Per-event visual styling tokens. Empty values inherit the host theme/plugin default.', 'nemtly-booking' ),
                     'type'        => 'object',
                     'context'     => [ 'view', 'edit' ],
@@ -2284,13 +2581,19 @@ class Events_Controller extends Nemtly_API {
                     ],
                     'default'     => new \stdClass(),
                 ],
-                'featured_image'     => [
+                'booking_fields'        => [
+                    'description' => __( 'The event\'s own booking form questions. Null means the event uses the site-wide questions.', 'nemtly-booking' ),
+                    'type'        => [ 'array', 'null' ],
+                    'items'       => [ 'type' => 'object' ],
+                    'context'     => [ 'view', 'edit' ],
+                ],
+                'featured_image'        => [
                     'description' => __( 'Featured image URL or attachment ID.', 'nemtly-booking' ),
                     'type'        => [ 'string', 'integer' ],
                     'context'     => [ 'view', 'edit' ],
                     'default'     => '',
                 ],
-                'status'             => [
+                'status'                => [
                     'description' => __( 'Event publish status.', 'nemtly-booking' ),
                     'type'        => 'string',
                     'context'     => [ 'view', 'edit' ],
@@ -2416,6 +2719,14 @@ class Events_Controller extends Nemtly_API {
             'sanitize_callback' => 'sanitize_text_field',
             'validate_callback' => 'rest_validate_request_arg',
         ];
+        // Upcoming/past split, used by the admin list's Active and Past tabs.
+        $params['period'] = [
+            'description'       => __( 'Limit results to upcoming or past events.', 'nemtly-booking' ),
+            'type'              => 'string',
+            'enum'              => [ 'upcoming', 'past' ],
+            'sanitize_callback' => 'sanitize_text_field',
+            'validate_callback' => 'rest_validate_request_arg',
+        ];
         // Event type filter (one-on-one, group, event).
         $params['event_type'] = [
             'description'       => __( 'Limit results to events of a specific type.', 'nemtly-booking' ),
@@ -2448,20 +2759,22 @@ class Events_Controller extends Nemtly_API {
         }
         // Get all event meta data
         $event_data = [
-            'title'              => $post->post_title . ' (Copy)',
-            'description'        => $post->post_content,
-            'event_date'         => get_post_meta( $post->ID, Event_Creator::META_EVENT_DATE, true ),
-            'event_time'         => get_post_meta( $post->ID, Event_Creator::META_EVENT_TIME, true ),
-            'event_duration'     => get_post_meta( $post->ID, Event_Creator::META_EVENT_DURATION, true ),
-            'location'           => get_post_meta( $post->ID, Event_Creator::META_LOCATION, true ),
-            'max_attendees'      => get_post_meta( $post->ID, Event_Creator::META_MAX_ATTENDEES, true ),
-            'booking_cutoff'     => get_post_meta( $post->ID, Event_Creator::META_BOOKING_CUTOFF, true ),
-            'allow_waitlist'     => get_post_meta( $post->ID, Event_Creator::META_ALLOW_WAITLIST, true ),
-            'recurrence_pattern' => get_post_meta( $post->ID, Event_Creator::META_RECURRENCE_PATTERN, true ),
-            'recurrence_count'   => get_post_meta( $post->ID, Event_Creator::META_RECURRENCE_COUNT, true ),
-            'recurrence_end'     => get_post_meta( $post->ID, Event_Creator::META_RECURRENCE_END, true ),
-            'price'              => get_post_meta( $post->ID, Event_Creator::META_PRICE, true ),
-            'post_status'        => 'draft', // Always create duplicates as drafts
+            'title'                 => $post->post_title . ' (Copy)',
+            'description'           => $post->post_content,
+            'event_date'            => get_post_meta( $post->ID, Event_Creator::META_EVENT_DATE, true ),
+            'event_time'            => get_post_meta( $post->ID, Event_Creator::META_EVENT_TIME, true ),
+            'event_duration'        => get_post_meta( $post->ID, Event_Creator::META_EVENT_DURATION, true ),
+            'location'              => get_post_meta( $post->ID, Event_Creator::META_LOCATION, true ),
+            'virtual_url'           => get_post_meta( $post->ID, Event_Creator::META_VIRTUAL_URL, true ),
+            'approval_required_for' => get_post_meta( $post->ID, Event_Creator::META_APPROVAL_REQUIRED_FOR, true ),
+            'max_attendees'         => get_post_meta( $post->ID, Event_Creator::META_MAX_ATTENDEES, true ),
+            'booking_cutoff'        => get_post_meta( $post->ID, Event_Creator::META_BOOKING_CUTOFF, true ),
+            'allow_waitlist'        => get_post_meta( $post->ID, Event_Creator::META_ALLOW_WAITLIST, true ),
+            'recurrence_pattern'    => get_post_meta( $post->ID, Event_Creator::META_RECURRENCE_PATTERN, true ),
+            'recurrence_count'      => get_post_meta( $post->ID, Event_Creator::META_RECURRENCE_COUNT, true ),
+            'recurrence_end'        => get_post_meta( $post->ID, Event_Creator::META_RECURRENCE_END, true ),
+            'price'                 => get_post_meta( $post->ID, Event_Creator::META_PRICE, true ),
+            'post_status'           => 'draft', // Always create duplicates as drafts
         ];
         // Create the duplicate event
         $event_creator = new Event_Creator();

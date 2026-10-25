@@ -7,6 +7,8 @@
 
 namespace NemtlyBooking\Core;
 
+use NemtlyBooking\Services\Countdown_Service;
+
 class Shortcodes {
 
     /**
@@ -24,6 +26,52 @@ class Shortcodes {
         add_shortcode( 'nemtly_event_list', [ $this, 'event_list_shortcode' ] );
         add_shortcode( 'nemtly_calendar', [ $this, 'calendar_shortcode' ] );
         add_shortcode( 'nemtly_booking_calendar', [ $this, 'booking_calendar_shortcode' ] );
+        add_shortcode( 'nemtly_countdown', [ $this, 'countdown_shortcode' ] );
+    }
+
+    /**
+     * Event countdown shortcode
+     *
+     * Usage: [nemtly_countdown event_id="123" style="card" show_seconds="true"]
+     *
+     * @param array $atts Shortcode attributes.
+     * @return string HTML output.
+     */
+    public function countdown_shortcode( $atts ) {
+        $atts = shortcode_atts(
+            [
+                'event_id'       => '',
+                'style'          => 'card',
+                'show_seconds'   => 'true',
+                'show_labels'    => 'true',
+                'end_message'    => __( 'Event Started!', 'nemtly-booking' ),
+                'hide_when_past' => 'false',
+            ],
+            $atts,
+            'nemtly_countdown'
+        );
+
+        $event_id = ! empty( $atts['event_id'] ) ? absint( $atts['event_id'] ) : (int) get_the_ID();
+
+        $html = ( new Countdown_Service() )->render(
+            $event_id,
+            [
+                'style'        => $atts['style'],
+                'showSeconds'  => filter_var( $atts['show_seconds'], FILTER_VALIDATE_BOOLEAN ),
+                'showLabels'   => filter_var( $atts['show_labels'], FILTER_VALIDATE_BOOLEAN ),
+                'endMessage'   => $atts['end_message'],
+                'hideWhenPast' => filter_var( $atts['hide_when_past'], FILTER_VALIDATE_BOOLEAN ),
+            ]
+        );
+
+        if ( '' === $html ) {
+            return '';
+        }
+
+        wp_enqueue_style( 'nemtly-event-countdown-style' );
+        wp_enqueue_script( 'nemtly-event-countdown-view-script' );
+
+        return '<div class="wp-block-nemtly-event-countdown">' . $html . '</div>';
     }
 
     /**

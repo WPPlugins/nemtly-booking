@@ -10,6 +10,9 @@
 
 namespace NemtlyBooking\Shortcodes;
 
+use NemtlyBooking\Services\Attendee_Cancellation_Service;
+use NemtlyBooking\Services\Attendee_Reschedule_Service;
+use NemtlyBooking\Services\Attendee_Session_Service;
 use NemtlyBooking\Services\Token_Service;
 use NemtlyBooking\Repositories\Booking_Repository;
 
@@ -32,11 +35,23 @@ class Dashboard_Shortcode {
      */
     private $booking_repository;
     /**
-     * Cookie name for the session
+     * Attendee Session Service instance
      *
-     * @var string
+     * @var Attendee_Session_Service
      */
-    private $cookie_name = 'nemtly_magic_session';
+    private $session_service;
+    /**
+     * Attendee Cancellation Service instance
+     *
+     * @var Attendee_Cancellation_Service
+     */
+    private $cancellation_service;
+    /**
+     * Attendee Reschedule Service instance
+     *
+     * @var Attendee_Reschedule_Service
+     */
+    private $reschedule_service;
 
     /**
      * Constructor
@@ -45,10 +60,16 @@ class Dashboard_Shortcode {
      *
      * @param Token_Service      $token_service      Token Service instance.
      * @param Booking_Repository $booking_repository Booking Repository instance.
+     * @param Attendee_Session_Service      $session_service      Attendee Session Service instance.
+     * @param Attendee_Cancellation_Service $cancellation_service Attendee Cancellation Service instance.
+     * @param Attendee_Reschedule_Service   $reschedule_service   Attendee Reschedule Service instance.
      */
-    public function __construct( Token_Service $token_service, Booking_Repository $booking_repository ) {
-        $this->token_service      = $token_service;
-        $this->booking_repository = $booking_repository;
+    public function __construct( Token_Service $token_service, Booking_Repository $booking_repository, Attendee_Session_Service $session_service, Attendee_Cancellation_Service $cancellation_service, Attendee_Reschedule_Service $reschedule_service ) {
+        $this->token_service        = $token_service;
+        $this->booking_repository   = $booking_repository;
+        $this->session_service      = $session_service;
+        $this->cancellation_service = $cancellation_service;
+        $this->reschedule_service   = $reschedule_service;
         $this->init_hooks();
     }
 
@@ -78,12 +99,9 @@ class Dashboard_Shortcode {
         if ( $email ) {
             // Valid token. Set session cookie.
             // Expiry: 24 hours
-            $expiry = time() + ( DAY_IN_SECONDS );
-            // Simple hash for this MVP (In production, use a more secure session manager)
-            // We store email|hash to verify integrity
-            $hash         = hash_hmac( 'sha256', $email . '|' . $expiry, wp_salt( 'auth' ) );
-            $cookie_value = base64_encode( $email . '|' . $expiry . '|' . $hash );
-            setcookie( $this->cookie_name, $cookie_value, $expiry, COOKIEPATH, COOKIE_DOMAIN, is_ssl(), true );
+            $expiry       = time() + ( DAY_IN_SECONDS );
+            $cookie_value = $this->session_service->create_cookie_value( $email, $expiry );
+            setcookie( Attendee_Session_Service::COOKIE_NAME, $cookie_value, $expiry, COOKIEPATH, COOKIE_DOMAIN, is_ssl(), true );
             // Invalidate the one-time token
             $this->token_service->invalidate_token( $token );
             // Redirect to remove query args
@@ -109,7 +127,7 @@ class Dashboard_Shortcode {
      * @return string HTML output.
      */
     public function render_dashboard_shortcode( $atts ) {
-        $user_email = $this->get_current_user_email();
+        $user_email = $this->session_service->get_current_email();
         ob_start();
         if ( $user_email ) {
             $this->render_dashboard_view( $user_email );
@@ -119,33 +137,6 @@ class Dashboard_Shortcode {
             $this->render_login_view( $error, $sent );
         }
         return ob_get_clean();
-    }
-
-    /**
-     * Get the authenticated user email from cookie
-     *
-     * @since PBOOKING_SINCE
-     *
-     * @return string|false Email if authenticated, false otherwise.
-     */
-    private function get_current_user_email() {
-        if ( ! isset( $_COOKIE[ $this->cookie_name ] ) ) {
-            return false;
-        }
-        $value = base64_decode( sanitize_text_field( wp_unslash( $_COOKIE[ $this->cookie_name ] ) ) );
-        $parts = explode( '|', $value );
-        if ( count( $parts ) !== 3 ) {
-            return false;
-        }
-        list( $email, $expiry, $hash ) = $parts;
-        if ( $expiry < time() ) {
-            return false;
-        }
-        $expected_hash = hash_hmac( 'sha256', $email . '|' . $expiry, wp_salt( 'auth' ) );
-        if ( ! hash_equals( $expected_hash, $hash ) ) {
-            return false;
-        }
-        return $email;
     }
 
     /**
@@ -198,18 +189,61 @@ class Dashboard_Shortcode {
      * @param string $email User email.
      */
     private function render_dashboard_view( $email ) {
-        $bookings    = $this->booking_repository->find_all(
+        $bookings             = $this->booking_repository->find_all(
             [
                 'attendee_email' => $email,
                 'orderby'        => 'booking_date',
                 'order'          => 'DESC',
             ]
         );
-        $current_url = remove_query_arg( [ 'booking_cancelled' ] );
-        // Variables needed in template: $email, $bookings, $current_url
+        $current_url          = remove_query_arg( [ 'booking_cancelled', 'booking_rescheduled' ] );
+        $cancellation_service = $this->cancellation_service;
+        $reschedule_service   = $this->reschedule_service;
+        // The picker is only needed when at least one booking shows a Reschedule button.
+        if ( array_filter( $bookings, [ $this->reschedule_service, 'can_reschedule' ] ) ) {
+            $this->enqueue_reschedule_assets();
+        }
+        // Variables needed in template: $email, $bookings, $current_url, $cancellation_service, $reschedule_service
         $template = NEMTLY_BOOKING_PATH . 'templates/dashboard-list.php';
         if ( file_exists( $template ) ) {
             include $template;
         }
+    }
+
+    /**
+     * Enqueue the reschedule picker script and styles.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @return void
+     */
+    private function enqueue_reschedule_assets() {
+        $asset_path = NEMTLY_BOOKING_PATH . 'assets/js/dashboard-reschedule.asset.php';
+        $asset      = file_exists( $asset_path ) ? require $asset_path : [
+            'dependencies' => [ 'wp-element', 'wp-api-fetch', 'wp-i18n' ],
+            'version'      => NEMTLY_BOOKING_VERSION,
+        ];
+
+        wp_enqueue_style(
+            'nemtly-dashboard-reschedule-styles',
+            NEMTLY_BOOKING_URL . 'assets/css/dashboard-reschedule.css',
+            [],
+            NEMTLY_BOOKING_VERSION
+        );
+        wp_enqueue_script(
+            'nemtly-dashboard-reschedule',
+            NEMTLY_BOOKING_URL . 'assets/js/dashboard-reschedule.js',
+            $asset['dependencies'],
+            $asset['version'],
+            true
+        );
+        wp_localize_script(
+            'nemtly-dashboard-reschedule',
+            'nemtlyReschedule',
+            [
+                'firstDay'  => (int) get_option( 'start_of_week', 0 ),
+                'reloadUrl' => esc_url_raw( add_query_arg( 'booking_rescheduled', '1', remove_query_arg( [ 'booking_cancelled', 'booking_rescheduled' ] ) ) ),
+            ]
+        );
     }
 }

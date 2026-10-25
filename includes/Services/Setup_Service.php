@@ -62,7 +62,8 @@ class Setup_Service {
 
     /**
      * Sample event definitions per persona. event_date is computed at runtime
-     * (next matching weekday), so it is omitted here.
+     * (next matching weekday), so it is omitted here. All are slot-based, so
+     * they recur by availability: without their own, they inherit business hours.
      *
      * @since PBOOKING_SINCE
      *
@@ -77,7 +78,7 @@ class Setup_Service {
             'event_time'         => '09:00',
             'price'              => 0,
             'max_attendees'      => 1,
-            'recurrence_pattern' => 'weekly',
+            'recurrence_pattern' => 'availability',
             'recurrence_count'   => 0,
         ],
         'studio'       => [
@@ -88,8 +89,29 @@ class Setup_Service {
             'event_time'         => '07:00',
             'price'              => 15,
             'max_attendees'      => 12,
-            'recurrence_pattern' => 'weekly',
+            'recurrence_pattern' => 'availability',
             'recurrence_count'   => 0,
+            // A class runs at fixed times rather than across business hours.
+            'availability'       => [
+                'mon' => [
+					[
+						'start' => '07:00',
+						'end'   => '08:00',
+					],
+				],
+                'wed' => [
+					[
+						'start' => '07:00',
+						'end'   => '08:00',
+					],
+				],
+                'fri' => [
+					[
+						'start' => '07:00',
+						'end'   => '08:00',
+					],
+				],
+            ],
         ],
         'professional' => [
             'title'              => 'Strategy Session',
@@ -99,7 +121,7 @@ class Setup_Service {
             'event_time'         => '09:00',
             'price'              => 150,
             'max_attendees'      => 1,
-            'recurrence_pattern' => 'weekly',
+            'recurrence_pattern' => 'availability',
             'recurrence_count'   => 0,
         ],
         'other'        => [
@@ -110,7 +132,7 @@ class Setup_Service {
             'event_time'         => '09:00',
             'price'              => 0,
             'max_attendees'      => 1,
-            'recurrence_pattern' => 'weekly',
+            'recurrence_pattern' => 'availability',
             'recurrence_count'   => 0,
         ],
     ];

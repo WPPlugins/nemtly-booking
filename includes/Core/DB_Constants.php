@@ -35,24 +35,6 @@ if ( ! defined( 'NEMTLY_BOOKING_TABLE_PAYMENTS' ) ) {
 }
 
 /**
- * Booking form fields definition table
- *
- * @since PBOOKING_SINCE
- */
-if ( ! defined( 'NEMTLY_BOOKING_TABLE_BOOKING_FIELDS' ) ) {
-    define( 'NEMTLY_BOOKING_TABLE_BOOKING_FIELDS', 'nemtly_booking_fields' );
-}
-
-/**
- * Field responses table
- *
- * @since PBOOKING_SINCE
- */
-if ( ! defined( 'NEMTLY_BOOKING_TABLE_FIELD_RESPONSES' ) ) {
-    define( 'NEMTLY_BOOKING_TABLE_FIELD_RESPONSES', 'nemtly_field_responses' );
-}
-
-/**
  * Availability slots table
  *
  * @since PBOOKING_SINCE
@@ -99,8 +81,6 @@ function nemtly_booking_get_table_name( $table_constant ) {
     $allowed_tables = [
         'nemtly_bookings',
         'nemtly_payments',
-        'nemtly_booking_fields',
-        'nemtly_field_responses',
         'nemtly_availability',
         'nemtly_booking_logs',
         'nemtly_event_patterns',
@@ -131,24 +111,6 @@ function nemtly_booking_get_bookings_table() {
  */
 function nemtly_booking_get_payments_table() {
     return nemtly_booking_get_table_name( NEMTLY_BOOKING_TABLE_PAYMENTS );
-}
-
-/**
- * Get the booking fields table name with WordPress prefix
- *
- * @return string Full booking fields table name.
- */
-function nemtly_booking_get_booking_fields_table() {
-    return nemtly_booking_get_table_name( NEMTLY_BOOKING_TABLE_BOOKING_FIELDS );
-}
-
-/**
- * Get the field responses table name with WordPress prefix
- *
- * @return string Full field responses table name.
- */
-function nemtly_booking_get_field_responses_table() {
-    return nemtly_booking_get_table_name( NEMTLY_BOOKING_TABLE_FIELD_RESPONSES );
 }
 
 /**

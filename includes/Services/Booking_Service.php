@@ -1,7 +1,7 @@
 <?php
 /**
  * DESCRIPTION: Booking service handling booking CRUD, availability checks, and cutoff validation.
- * Dispatches events through both internal Event_Manager and WordPress actions.
+ * Owns every status change and reschedule, firing lifecycle hooks via Event_Manager and WordPress actions.
  *
  * @package NemtlyBooking\Services
  */
@@ -145,12 +145,17 @@ class Booking_Service {
     /**
      * Create a new booking
      *
-     * @param array $data Booking data.
+     * The caller decides the starting status: `pending` (the default) or
+     * `confirmed`. A booking created as confirmed fires the confirmed hooks
+     * right after the created ones.
+     *
+     * @param array $data    Booking data. `booking_status` may be `pending` or `confirmed`.
+     * @param array $context Who is acting: `{ actor, reason }`, see transition_status().
      *
      * @return Booking
      * @throws \Exception When booking creation fails.
      */
-    public function create_booking( array $data ): Booking {
+    public function create_booking( array $data, array $context = [] ): Booking {
         // Validate booking data
         $this->validate_booking_data( $data );
 
@@ -190,6 +195,10 @@ class Booking_Service {
             $booking_meta['staff_name'] = $terms['staff_name'];
         }
 
+        $initial_status = Status::BOOKING_CONFIRMED === ( $data['booking_status'] ?? '' )
+            ? Status::BOOKING_CONFIRMED
+            : Status::BOOKING_PENDING;
+
         // Create booking object
         $booking = new Booking(
             [
@@ -203,7 +212,7 @@ class Booking_Service {
                 'booking_start'  => $booking_start,
                 'booking_end'    => $booking_end,
                 'booking_meta'   => $booking_meta,
-                'booking_status' => Status::BOOKING_PENDING,
+                'booking_status' => $initial_status,
             ]
         );
 
@@ -241,7 +250,7 @@ class Booking_Service {
             do_action( 'nemtly_booking_staff_assigned', $saved_booking->to_array(), $terms['staff_id'] );
         }
 
-        // Dispatch through internal Event_Manager for subscribers (e.g., Booking_Event_Subscriber).
+        // Dispatch through internal Event_Manager for subscribers (e.g., Activation_Milestones).
         $this->event_manager->dispatch( 'booking.created', $saved_booking->to_array() );
 
         // Also fire a WordPress action so services registered via add_action can react.
@@ -249,6 +258,10 @@ class Booking_Service {
         // Two dispatch mechanisms exist because the internal event system supports
         // subscriber priority/ordering while WP actions provide third-party extensibility.
         do_action( 'nemtly_booking_event_booking_created', $saved_booking->to_array() );
+
+        if ( Status::BOOKING_CONFIRMED === $saved_booking->get_booking_status() ) {
+            $this->fire_status_hooks( $saved_booking, '', $this->normalize_context( $context ) );
+        }
 
         return $saved_booking;
     }
@@ -274,6 +287,10 @@ class Booking_Service {
         $event = $this->event_repository->find( (int) ( $data['event_id'] ?? 0 ) );
         if ( ! $event ) {
             throw new \Exception( esc_html__( 'Event not found', 'nemtly-booking' ) );
+        }
+
+        if ( ! $event->get_allow_waitlist() ) {
+            throw new \Exception( esc_html__( 'This event does not have a waitlist', 'nemtly-booking' ) );
         }
 
         if ( empty( $data['attendee_name'] ) || empty( $data['attendee_email'] ) ) {
@@ -320,7 +337,8 @@ class Booking_Service {
      * Sanitize booking meta before it is persisted.
      *
      * Applies a default deep sanitizer ({@see sanitize_text_field()} on
-     * scalar string values, recursing one level into `custom_fields`) and
+     * scalar string values, and per-row sanitizing of the `custom_fields`
+     * answer list built by {@see Booking_Form_Service::resolve_answers()}) and
      * exposes a filter so developer-injected custom fields registered via
      * the `nemtly_booking.booking.attendee_fields` JS filter can be
      * sanitized according to their own field types.
@@ -337,13 +355,7 @@ class Booking_Service {
 
         foreach ( $meta as $key => $value ) {
             if ( 'custom_fields' === $key && is_array( $value ) ) {
-                $custom_fields = [];
-                foreach ( $value as $field_key => $field_value ) {
-                    if ( is_scalar( $field_value ) ) {
-                        $custom_fields[ sanitize_key( $field_key ) ] = sanitize_text_field( (string) $field_value );
-                    }
-                }
-                $sanitized[ $key ] = $custom_fields;
+                $sanitized[ $key ] = $this->sanitize_custom_fields( $value );
                 continue;
             }
 
@@ -368,15 +380,64 @@ class Booking_Service {
     }
 
     /**
+     * Sanitize booking form answers into `[ key, label, type, value ]` rows.
+     *
+     * A plain `key => value` entry is turned into a row labelled with its key.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param array $fields Answer rows, or answers keyed by field key.
+     *
+     * @return array Sanitized answer rows.
+     */
+    private function sanitize_custom_fields( array $fields ): array {
+        $rows = [];
+
+        foreach ( $fields as $field_key => $field ) {
+            if ( is_scalar( $field ) ) {
+                $field = [
+                    'key'   => $field_key,
+                    'label' => $field_key,
+                    'type'  => 'text',
+                    'value' => $field,
+                ];
+            }
+
+            if ( ! is_array( $field ) || ! isset( $field['key'], $field['value'] ) || ! is_scalar( $field['value'] ) ) {
+                continue;
+            }
+
+            $value = $field['value'];
+            if ( ! is_bool( $value ) ) {
+                $value = sanitize_textarea_field( (string) $value );
+            }
+
+            $rows[] = [
+                'key'   => sanitize_key( (string) $field['key'] ),
+                'label' => sanitize_text_field( (string) ( $field['label'] ?? $field['key'] ) ),
+                'type'  => sanitize_key( (string) ( $field['type'] ?? 'text' ) ),
+                'value' => $value,
+            ];
+        }
+
+        return $rows;
+    }
+
+    /**
      * Update a booking
      *
-     * @param int   $id   Booking ID.
-     * @param array $data Booking data.
+     * Attendee fields and meta are saved here. A changed date or start time is
+     * handed to reschedule_booking() and a changed status to transition_status(),
+     * so those keep their conflict checks and lifecycle hooks.
+     *
+     * @param int   $id      Booking ID.
+     * @param array $data    Booking data.
+     * @param array $context Who is acting: `{ actor, reason }`, see transition_status().
      *
      * @return Booking
      * @throws \Exception When booking update fails.
      */
-    public function update_booking( int $id, array $data ): Booking {
+    public function update_booking( int $id, array $data, array $context = [] ): Booking {
         // Find existing booking
         $booking = $this->booking_repository->find( $id );
         if ( ! $booking ) {
@@ -395,9 +456,6 @@ class Booking_Service {
         }
         if ( isset( $data['attendee_phone'] ) ) {
             $booking->set_attendee_phone( $data['attendee_phone'] );
-        }
-        if ( isset( $data['booking_status'] ) ) {
-            $booking->set_booking_status( $data['booking_status'] );
         }
         if ( isset( $data['booking_meta'] ) ) {
             $booking->set_booking_meta( $data['booking_meta'] );
@@ -418,84 +476,373 @@ class Booking_Service {
         // Also trigger WordPress action for Email_Notification_Service
         do_action( 'nemtly_booking_event_booking_updated', $updated_booking->to_array() );
 
+        // Move before changing status, so re-activating a booking checks the
+        // time it ends up at rather than the one it is leaving.
+        if ( isset( $data['booking_date'] ) || isset( $data['booking_start'] ) ) {
+            $updated_booking = $this->reschedule_booking(
+                $id,
+                (string) ( $data['booking_date'] ?? $updated_booking->get_booking_date() ),
+                $data['booking_start'] ?? $updated_booking->get_booking_start(),
+                $context
+            );
+        }
+
+        if ( isset( $data['booking_status'] ) ) {
+            $updated_booking = $this->transition_status( $id, (string) $data['booking_status'], $context );
+        }
+
         return $updated_booking;
+    }
+
+    /**
+     * Move a booking to a new status.
+     *
+     * The single place a booking's status changes after creation. Moving to the
+     * status a booking already has does nothing and fires nothing, which makes
+     * repeated payment webhooks harmless.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param int    $id      Booking ID.
+     * @param string $to      Target status, one of Status::booking_statuses().
+     * @param array  $context Who is acting: `actor` is customer|admin|staff|system|payment, `reason` is optional free text.
+     *
+     * @return Booking The booking after the change.
+     * @throws \Exception When the booking or status is invalid, or a re-activated booking's time is taken.
+     */
+    public function transition_status( int $id, string $to, array $context = [] ): Booking {
+        if ( ! in_array( $to, Status::booking_statuses(), true ) ) {
+            throw new \Exception( esc_html__( 'Invalid booking status', 'nemtly-booking' ) );
+        }
+
+        $booking = $this->booking_repository->find( $id );
+        if ( ! $booking ) {
+            throw new \Exception( esc_html__( 'Booking not found', 'nemtly-booking' ) );
+        }
+
+        $from = $booking->get_booking_status();
+        if ( $from === $to ) {
+            return $booking;
+        }
+
+        $active = [ Status::BOOKING_PENDING, Status::BOOKING_CONFIRMED ];
+        if ( in_array( $to, $active, true ) && ! in_array( $from, $active, true ) ) {
+            $this->assert_time_free( $booking );
+        }
+
+        $booking->set_booking_status( $to );
+        if ( in_array( $to, [ Status::BOOKING_CANCELLED, Status::BOOKING_REJECTED ], true ) ) {
+            $this->bump_calendar_sequence( $booking );
+        }
+
+        // Manual approval (spec 10): any decision ends the wait, and a rejection
+        // keeps its reason for the customer's email and the admin screens.
+        $meta = $booking->get_booking_meta();
+        unset( $meta['awaiting_approval'] );
+        $reason = trim( (string) ( $context['reason'] ?? '' ) );
+        if ( Status::BOOKING_REJECTED === $to && '' !== $reason ) {
+            $meta['rejection_reason'] = sanitize_textarea_field( $reason );
+        }
+        $booking->set_booking_meta( $meta );
+
+        if ( Status::BOOKING_CONFIRMED === $to ) {
+            $this->event_manager->dispatch( 'booking.before_confirm', $booking->to_array() );
+        } elseif ( Status::BOOKING_CANCELLED === $to ) {
+            $this->event_manager->dispatch( 'booking.before_cancel', $booking->to_array() );
+        }
+
+        $saved = $this->booking_repository->update( $booking );
+        if ( ! $saved ) {
+            throw new \Exception( esc_html__( 'Failed to update booking status', 'nemtly-booking' ) );
+        }
+
+        $this->fire_status_hooks( $saved, $from, $this->normalize_context( $context ) );
+
+        return $saved;
+    }
+
+    /**
+     * Move a booking to another date and start time.
+     *
+     * Keeps the booking's length, staff member and status. With a staff member
+     * the conflict check runs inside the UPDATE; otherwise the new slot's
+     * capacity is checked first. Deadlines and cutoffs are the caller's job.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param int         $id      Booking ID.
+     * @param string      $date    New booking date (Y-m-d).
+     * @param string|null $start   New start time (H:i, H:i:s or a full datetime), or null for date-only events.
+     * @param array       $context Who is acting, see transition_status().
+     *
+     * @return Booking The booking after the move, or unchanged when nothing moved.
+     * @throws \Exception When the booking, event or date is invalid, or the new time is taken.
+     */
+    public function reschedule_booking( int $id, string $date, ?string $start, array $context = [] ): Booking {
+        $booking = $this->booking_repository->find( $id );
+        if ( ! $booking ) {
+            throw new \Exception( esc_html__( 'Booking not found', 'nemtly-booking' ) );
+        }
+
+        if ( ! $this->is_valid_date( $date ) ) {
+            throw new \Exception( esc_html__( 'Invalid booking date format', 'nemtly-booking' ) );
+        }
+
+        $event = $this->event_repository->find( $booking->get_event_id() );
+        if ( ! $event ) {
+            throw new \Exception( esc_html__( 'Event not found', 'nemtly-booking' ) );
+        }
+
+        // A full datetime carries its own date; only its time applies to the new date.
+        $time = null === $start || '' === $start ? null : ( strlen( $start ) > 8 ? substr( $start, 11, 8 ) : $start );
+
+        $old_start = $booking->get_booking_start();
+        $old_end   = $booking->get_booking_end();
+        $new_start = $this->build_datetime( $date, $time );
+
+        if ( $date === $booking->get_booking_date() && $new_start === $old_start ) {
+            return $booking;
+        }
+
+        $length  = ( $old_start && $old_end ) ? strtotime( $old_end ) - strtotime( $old_start ) : $event->get_duration() * 60;
+        $new_end = $new_start ? gmdate( 'Y-m-d H:i:s', strtotime( $new_start ) + $length ) : null;
+
+        $previous = [
+            'booking_date'  => $booking->get_booking_date(),
+            'booking_start' => $old_start,
+            'booking_end'   => $old_end,
+            'staff_id'      => $booking->get_staff_id(),
+        ];
+
+        $booking->set_booking_date( $date );
+        $booking->set_booking_start( $new_start );
+        $booking->set_booking_end( $new_end );
+        $this->bump_calendar_sequence( $booking );
+
+        $meta                       = $booking->get_booking_meta();
+        $history                    = isset( $meta['reschedule_history'] ) && is_array( $meta['reschedule_history'] ) ? $meta['reschedule_history'] : [];
+        $history[]                  = [
+            'from' => $old_start ? $old_start : $previous['booking_date'],
+            'to'   => $new_start ?? $date,
+            'at'   => gmdate( 'Y-m-d H:i:s' ),
+        ];
+        $meta['reschedule_history'] = $history;
+        $meta['reschedule_count']   = isset( $meta['reschedule_count'] ) ? (int) $meta['reschedule_count'] + 1 : 1;
+        // A reminder sent for the old time must not suppress the one for the new time.
+        unset( $meta['reminder_sent'], $meta['reminder_sent_at'] );
+        $booking->set_booking_meta( $meta );
+
+        $this->event_manager->dispatch( 'booking.before_reschedule', $booking->to_array() );
+
+        $occupies_time = in_array( $booking->get_booking_status(), [ Status::BOOKING_PENDING, Status::BOOKING_CONFIRMED ], true );
+
+        if ( $occupies_time && $booking->get_staff_id() && $new_start && $new_end ) {
+            if ( ! $this->slot_service->is_staff_free( $event, $booking->get_staff_id(), $date, substr( $new_start, 11, 5 ), $id ) ) {
+                throw new \Exception( esc_html__( 'That staff member is not free at this time.', 'nemtly-booking' ) );
+            }
+
+            $saved = $this->booking_repository->move_if_staff_free(
+                $booking,
+                gmdate( 'Y-m-d H:i:s', strtotime( $new_start ) - ( $event->get_buffer_before() * 60 ) ),
+                gmdate( 'Y-m-d H:i:s', strtotime( $new_end ) + ( $event->get_buffer_after() * 60 ) )
+            );
+
+            if ( ! $saved ) {
+                throw new \Exception( esc_html__( 'That time was just taken. Please pick another slot.', 'nemtly-booking' ) );
+            }
+        } else {
+            if ( $occupies_time && ! $this->check_availability( $event->get_id(), $date, $new_start ? substr( $new_start, 11, 5 ) : null ) ) {
+                throw new \Exception( esc_html__( 'That time is fully booked.', 'nemtly-booking' ) );
+            }
+
+            $saved = $this->booking_repository->update( $booking );
+            if ( ! $saved ) {
+                throw new \Exception( esc_html__( 'Failed to reschedule booking', 'nemtly-booking' ) );
+            }
+        }
+
+        $context = $this->normalize_context( $context );
+        $data    = $saved->to_array();
+
+        $this->event_manager->dispatch(
+            'booking.rescheduled',
+            [
+                'booking'  => $data,
+                'previous' => $previous,
+                'context'  => $context,
+            ]
+        );
+
+        try {
+            /**
+             * Fires after a booking moves to a new date or time.
+             *
+             * @since PBOOKING_SINCE
+             *
+             * @param array $data     The booking after the move, as an array.
+             * @param array $previous The old booking_date, booking_start, booking_end and staff_id.
+             * @param array $context  Who moved it: `{ actor, reason }`.
+             */
+            do_action( 'nemtly_booking_event_booking_rescheduled', $data, $previous, $context );
+        } catch ( \Throwable $e ) {
+            // The move is saved; a failing listener must not report it as failed.
+            error_log( 'Nemtly booking rescheduled listener failed: ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+        }
+
+        return $saved;
     }
 
     /**
      * Cancel a booking
      *
-     * @param int $id Booking ID.
+     * @param int   $id      Booking ID.
+     * @param array $context Who is acting, see transition_status().
      *
      * @return Booking
      * @throws \Exception When booking cancellation fails.
      */
-    public function cancel_booking( int $id ): Booking {
-        // Find existing booking
-        $booking = $this->booking_repository->find( $id );
-        if ( ! $booking ) {
-            throw new \Exception( esc_html__( 'Booking not found', 'nemtly-booking' ) );
-        }
-
-        if ( $booking->is_cancelled() ) {
-            throw new \Exception( esc_html__( 'Booking is already cancelled', 'nemtly-booking' ) );
-        }
-
-        // Update status to cancelled
-        $booking->set_booking_status( Status::BOOKING_CANCELLED );
-
-        // Dispatch before cancel booking event
-        $this->event_manager->dispatch( 'booking.before_cancel', $booking->to_array() );
-
-        // Save booking
-        $cancelled_booking = $this->booking_repository->update( $booking );
-        if ( ! $cancelled_booking ) {
-            throw new \Exception( esc_html__( 'Failed to cancel booking', 'nemtly-booking' ) );
-        }
-
-        // Dispatch after cancel booking event
-        $this->event_manager->dispatch( 'booking.cancelled', $cancelled_booking->to_array() );
-
-        // Also trigger WordPress action for Email_Notification_Service
-        do_action( 'nemtly_booking_event_booking_cancelled', $cancelled_booking->to_array() );
-
-        return $cancelled_booking;
+    public function cancel_booking( int $id, array $context = [] ): Booking {
+        return $this->transition_status( $id, Status::BOOKING_CANCELLED, $context );
     }
 
     /**
      * Confirm a booking
      *
-     * @param int $id Booking ID.
+     * @param int   $id      Booking ID.
+     * @param array $context Who is acting, see transition_status().
      *
      * @return Booking
      * @throws \Exception When booking confirmation fails.
      */
-    public function confirm_booking( int $id ): Booking {
-        // Find existing booking
-        $booking = $this->booking_repository->find( $id );
-        if ( ! $booking ) {
-            throw new \Exception( esc_html__( 'Booking not found', 'nemtly-booking' ) );
+    public function confirm_booking( int $id, array $context = [] ): Booking {
+        return $this->transition_status( $id, Status::BOOKING_CONFIRMED, $context );
+    }
+
+    /**
+     * Fire the internal events and WordPress actions for a status change.
+     *
+     * Runs after the booking is saved. A listener that throws is logged and
+     * skipped, because the change has already happened.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param Booking $booking The saved booking, already carrying its new status.
+     * @param string  $from    Previous status, or '' for a booking created in this status.
+     * @param array   $context Normalised context.
+     *
+     * @return void
+     */
+    private function fire_status_hooks( Booking $booking, string $from, array $context ): void {
+        $data = $booking->to_array();
+        $to   = $booking->get_booking_status();
+
+        $internal = [
+            Status::BOOKING_CONFIRMED => 'booking.confirmed',
+            Status::BOOKING_CANCELLED => 'booking.cancelled',
+        ];
+        $public   = [
+            Status::BOOKING_CONFIRMED => 'nemtly_booking_event_booking_confirmed',
+            Status::BOOKING_CANCELLED => 'nemtly_booking_event_booking_cancelled',
+            Status::BOOKING_REJECTED  => 'nemtly_booking_event_booking_rejected',
+        ];
+
+        if ( isset( $internal[ $to ] ) ) {
+            $this->event_manager->dispatch( $internal[ $to ], $data );
         }
 
-        if ( $booking->is_confirmed() ) {
-            throw new \Exception( esc_html__( 'Booking is already confirmed', 'nemtly-booking' ) );
+        $this->event_manager->dispatch(
+            'booking.status_changed',
+            [
+                'booking'    => $data,
+                'old_status' => $from,
+                'new_status' => $to,
+                'context'    => $context,
+            ]
+        );
+
+        try {
+            if ( isset( $public[ $to ] ) ) {
+                do_action( $public[ $to ], $data, $context );
+            }
+
+            /**
+             * Fires after any booking status change, including the specific
+             * confirmed, cancelled and rejected actions.
+             *
+             * @since PBOOKING_SINCE
+             *
+             * @param array  $data    The booking after the change, as an array.
+             * @param string $from    Previous status, or '' for a booking created in this status.
+             * @param string $to      New status.
+             * @param array  $context Who changed it: `{ actor, reason }`.
+             */
+            do_action( 'nemtly_booking_booking_status_changed', $data, $from, $to, $context );
+        } catch ( \Throwable $e ) {
+            error_log( 'Nemtly booking status listener failed: ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+        }
+    }
+
+    /**
+     * Fill in the context keys every lifecycle hook receives.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param array $context Context from the caller.
+     *
+     * @return array `{ actor, reason }` plus anything else the caller passed.
+     */
+    private function normalize_context( array $context ): array {
+        return array_merge(
+            [
+                'actor'  => 'system',
+                'reason' => '',
+            ],
+            $context
+        );
+    }
+
+    /**
+     * Increase booking_meta.calendar_sequence so calendar clients replace,
+     * rather than duplicate, the booking's entry.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param Booking $booking Booking to update in memory; the caller saves it.
+     *
+     * @return void
+     */
+    private function bump_calendar_sequence( Booking $booking ): void {
+        $meta                      = $booking->get_booking_meta();
+        $meta['calendar_sequence'] = (int) ( $meta['calendar_sequence'] ?? 0 ) + 1;
+        $booking->set_booking_meta( $meta );
+    }
+
+    /**
+     * Make sure an inactive booking can take its time again before it is
+     * re-activated (cancelled → confirmed, waitlisted → pending, and so on).
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param Booking $booking The booking about to be re-activated.
+     *
+     * @return void
+     * @throws \Exception When the time has since been taken.
+     */
+    private function assert_time_free( Booking $booking ): void {
+        $event = $this->event_repository->find( $booking->get_event_id() );
+        if ( ! $event ) {
+            return;
         }
 
-        // Update status to confirmed
-        $booking->set_booking_status( Status::BOOKING_CONFIRMED );
+        $start = $booking->get_booking_start() ? substr( $booking->get_booking_start(), 11, 5 ) : null;
 
-        // Dispatch before confirm booking event
-        $this->event_manager->dispatch( 'booking.before_confirm', $booking->to_array() );
+        $free = $booking->get_staff_id() && $start
+            ? $this->slot_service->is_staff_free( $event, $booking->get_staff_id(), $booking->get_booking_date(), $start, $booking->get_id() )
+            : $this->check_availability( $event->get_id(), $booking->get_booking_date(), $start );
 
-        // Save booking
-        $confirmed_booking = $this->booking_repository->update( $booking );
-        if ( ! $confirmed_booking ) {
-            throw new \Exception( esc_html__( 'Failed to confirm booking', 'nemtly-booking' ) );
+        if ( ! $free ) {
+            throw new \Exception( esc_html__( 'That time is no longer available.', 'nemtly-booking' ) );
         }
-
-        // Dispatch after confirm booking event
-        $this->event_manager->dispatch( 'booking.confirmed', $confirmed_booking->to_array() );
-
-        return $confirmed_booking;
     }
 
     /**
@@ -665,18 +1012,8 @@ class Booking_Service {
             return false;
         }
 
-        $event_datetime = new \DateTime( $event_date . ' ' . $event_time );
-        $now            = new \DateTime();
-
-        // Check if event is in the past
-        if ( $event_datetime <= $now ) {
-            return false;
-        }
-
-        // TODO: Implement booking cutoff logic based on event meta
-        // For now, allow booking until the event starts
-
-        return true;
+        // Past starts and the event's "close bookings N hours ahead" both reject.
+        return ! $event->is_booking_closed( $event_date, $event_time );
     }
 
     /**

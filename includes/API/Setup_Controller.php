@@ -139,9 +139,10 @@ class Setup_Controller extends Nemtly_API {
 
         return new WP_REST_Response(
             [
-                'success'         => true,
-                'pages'           => $summary['pages'],
-                'sample_event_id' => $summary['sample_event_id'],
+                'success'          => true,
+                'pages'            => $summary['pages'],
+                'sample_event_id'  => $summary['sample_event_id'],
+                'sample_event_url' => $summary['sample_event_id'] ? get_permalink( $summary['sample_event_id'] ) : null,
             ],
             200
         );
@@ -224,7 +225,10 @@ class Setup_Controller extends Nemtly_API {
             }
         }
 
-        update_option( 'nemtly_booking_availability', $sanitized );
+        // Business hours are the default schedule new slot-based events inherit,
+        // including the sample event seeded on finalize.
+        $settings_service = new Settings_Service();
+        $settings_service->update_setting( 'business_hours', $sanitized );
     }
 
     /**

@@ -54,13 +54,48 @@ class Core_Service_Provider extends Service_Provider {
                 return new \NemtlyBooking\Services\Token_Service();
             }
         );
+        // Attendee Session Service
+        $container->register(
+            'attendee_session_service',
+            function () {
+                return new \NemtlyBooking\Services\Attendee_Session_Service();
+            }
+        );
+        // Attendee Cancellation Service
+        $container->register(
+            'attendee_cancellation_service',
+            function ( $c ) {
+                return new \NemtlyBooking\Services\Attendee_Cancellation_Service(
+                    $c->get( 'booking_repository' ),
+                    $c->get( 'booking_service' ),
+                    $c->get( 'settings_service' )
+                );
+            }
+        );
+        // Attendee Reschedule Service
+        $container->register(
+            'attendee_reschedule_service',
+            function ( $c ) {
+                return new \NemtlyBooking\Services\Attendee_Reschedule_Service(
+                    $c->get( 'booking_repository' ),
+                    $c->get( 'event_repository' ),
+                    $c->get( 'booking_service' ),
+                    $c->get( 'slot_service' ),
+                    $c->get( 'settings_service' ),
+                    $c->get( 'attendee_cancellation_service' )
+                );
+            }
+        );
         // Dashboard Shortcode
         $container->register(
             'dashboard_shortcode',
             function ( $c ) {
                 return new \NemtlyBooking\Shortcodes\Dashboard_Shortcode(
                     $c->get( 'token_service' ),
-                    $c->get( 'booking_repository' )
+                    $c->get( 'booking_repository' ),
+                    $c->get( 'attendee_session_service' ),
+                    $c->get( 'attendee_cancellation_service' ),
+                    $c->get( 'attendee_reschedule_service' )
                 );
             }
         );

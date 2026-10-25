@@ -600,6 +600,76 @@ class Booking_Repository {
     }
 
     /**
+     * Move a booking to new times only if its staff member is free then.
+     *
+     * The update counterpart of create_if_staff_free(): the conflict test runs
+     * inside the UPDATE and ignores the booking being moved. A false return
+     * means someone else holds the new time.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param Booking $booking      Booking carrying its new booking_date/start/end and meta.
+     * @param string  $window_start Conflict window start (Y-m-d H:i:s), including buffer before.
+     * @param string  $window_end   Conflict window end (Y-m-d H:i:s), including buffer after.
+     *
+     * @return Booking|false The stored booking, or false when the staff member was taken.
+     */
+    public function move_if_staff_free( Booking $booking, string $window_start, string $window_end ) {
+        global $wpdb;
+
+        $staff_id = $booking->get_staff_id();
+        if ( empty( $staff_id ) || empty( $booking->get_booking_start() ) || empty( $booking->get_booking_end() ) ) {
+            return false;
+        }
+
+        $booking->touch();
+
+        // MySQL rejects a subquery on the UPDATE's own table unless it is wrapped
+        // in a derived table, which is materialised before the update runs.
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name is controlled by the plugin; every value is a placeholder.
+        $result = $wpdb->query(
+            $wpdb->prepare(
+                "UPDATE {$this->table_name}
+                 SET booking_date = %s, booking_start = %s, booking_end = %s, booking_meta = %s, updated_at = %s
+                 WHERE id = %d
+                   AND NOT EXISTS (
+                       SELECT 1 FROM (
+                           SELECT booking_start, booking_end FROM {$this->table_name}
+                           WHERE staff_id = %d
+                             AND booking_date = %s
+                             AND id != %d
+                             AND booking_status IN ( 'pending', 'confirmed' )
+                             AND booking_start IS NOT NULL
+                             AND booking_end IS NOT NULL
+                       ) conflicting
+                       WHERE conflicting.booking_start < %s
+                         AND conflicting.booking_end > %s
+                   )",
+                [
+                    $booking->get_booking_date(),
+                    $booking->get_booking_start(),
+                    $booking->get_booking_end(),
+                    wp_json_encode( $booking->get_booking_meta() ),
+                    $booking->get_updated_at(),
+                    $booking->get_id(),
+                    $staff_id,
+                    $booking->get_booking_date(),
+                    $booking->get_id(),
+                    $window_end,
+                    $window_start,
+                ]
+            )
+        );
+        // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+
+        if ( ! $result ) {
+            return false;
+        }
+
+        return $this->find( $booking->get_id() );
+    }
+
+    /**
      * Count total bookings
      *
      * @param array $args Query arguments for filtering.
@@ -689,42 +759,5 @@ class Booking_Repository {
                 'updated_at'     => $result['updated_at'],
             ]
         );
-    }
-
-    /**
-     * Create booking table if it doesn't exist
-     *
-     * @return bool
-     */
-    public function create_table(): bool {
-        global $wpdb;
-        $charset_collate = $wpdb->get_charset_collate();
-        $sql             = "CREATE TABLE IF NOT EXISTS {$this->table_name} (
-            id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
-            event_id BIGINT(20) UNSIGNED NOT NULL,
-            user_id BIGINT(20) UNSIGNED NULL,
-            staff_id BIGINT(20) UNSIGNED NULL,
-            booking_uuid CHAR(36) NOT NULL,
-            booking_status VARCHAR(20) NOT NULL DEFAULT 'pending',
-            attendee_name VARCHAR(255) NULL,
-            attendee_email VARCHAR(255) NULL,
-            attendee_phone VARCHAR(50) NULL,
-            booking_date DATE NOT NULL,
-            booking_start TIME NULL,
-            booking_end TIME NULL,
-            booking_meta LONGTEXT NULL,
-            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-            PRIMARY KEY (id),
-            UNIQUE KEY booking_uuid (booking_uuid),
-            KEY event_id (event_id),
-            KEY user_id (user_id),
-            KEY booking_status (booking_status),
-            KEY booking_date (booking_date),
-            KEY staff_date (staff_id, booking_date)
-        ) {$charset_collate};";
-        require_once ABSPATH . 'wp-admin/includes/upgrade.php';
-        dbDelta( $sql );
-        return $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $this->table_name ) ) === $this->table_name;
     }
 }

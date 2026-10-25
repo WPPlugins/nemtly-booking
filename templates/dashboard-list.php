@@ -5,12 +5,15 @@
  * @var string            $email       User email.
  * @var NemtlyBooking\Models\Booking[] $bookings    List of bookings.
  * @var string            $current_url Current URL for pagination/actions.
+ * @var NemtlyBooking\Services\Attendee_Cancellation_Service $cancellation_service Cancellation rules.
+ * @var NemtlyBooking\Services\Attendee_Reschedule_Service   $reschedule_service   Reschedule rules.
  * @package Nemtly_Booking
  */
 
 defined( 'ABSPATH' ) || exit;
 ?>
 <div class="nemtly-customer-dashboard">
+    <div class="nb-alert nb-alert-error nemtly-cancel-error" role="alert" hidden></div>
     <div class="nb-dashboard-header">
         <h2>
             <?php
@@ -29,6 +32,12 @@ defined( 'ABSPATH' ) || exit;
         </div>
     <?php endif; ?>
 
+    <?php if ( isset( $_GET['booking_rescheduled'] ) ) : ?>
+        <div class="nb-alert nb-alert-success">
+            <?php esc_html_e( 'Booking rescheduled successfully.', 'nemtly-booking' ); ?>
+        </div>
+    <?php endif; ?>
+
     <?php if ( empty( $bookings ) ) : ?>
         <p><?php esc_html_e( 'You have no bookings found.', 'nemtly-booking' ); ?></p>
     <?php else : ?>
@@ -39,6 +48,7 @@ defined( 'ABSPATH' ) || exit;
                         <th><?php esc_html_e( 'Date', 'nemtly-booking' ); ?></th>
                         <th><?php esc_html_e( 'Time', 'nemtly-booking' ); ?></th>
                         <th><?php esc_html_e( 'Status', 'nemtly-booking' ); ?></th>
+                        <th><?php esc_html_e( 'Actions', 'nemtly-booking' ); ?></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -48,8 +58,35 @@ defined( 'ABSPATH' ) || exit;
                             <td><?php echo esc_html( $booking->get_booking_start() ); ?></td>
                             <td>
                                 <span class="nb-status nb-status-<?php echo esc_attr( $booking->get_booking_status() ); ?>">
-                                    <?php echo esc_html( ucfirst( $booking->get_booking_status() ) ); ?>
+                                    <?php
+                                    // A request held for the organizer's approval (spec 10) says so.
+                                    echo esc_html(
+                                        empty( $booking->get_booking_meta()['awaiting_approval'] )
+                                            ? ucfirst( $booking->get_booking_status() )
+                                            : __( 'Awaiting approval', 'nemtly-booking' )
+                                    );
+                                    ?>
                                 </span>
+                            </td>
+                            <td>
+                                <?php if ( $reschedule_service->can_reschedule( $booking ) ) : ?>
+                                    <button type="button" class="nb-btn nb-btn-small nb-btn-outline nemtly-reschedule-booking"
+                                        data-booking-id="<?php echo esc_attr( $booking->get_id() ); ?>"
+                                        data-event-id="<?php echo esc_attr( $booking->get_event_id() ); ?>"
+                                        data-staff-id="<?php echo esc_attr( (int) $booking->get_staff_id() ); ?>"
+                                        data-needs-slot="<?php echo esc_attr( $reschedule_service->needs_slot( $booking ) ? '1' : '0' ); ?>"
+                                        data-date="<?php echo esc_attr( $booking->get_booking_date() ); ?>"
+                                        data-nonce="<?php echo esc_attr( wp_create_nonce( 'nemtly_reschedule_booking_' . $booking->get_id() ) ); ?>">
+                                        <?php esc_html_e( 'Reschedule', 'nemtly-booking' ); ?>
+                                    </button>
+                                <?php endif; ?>
+                                <?php if ( $cancellation_service->can_cancel( $booking ) ) : ?>
+                                    <button type="button" class="nb-btn nb-btn-small nb-btn-outline nemtly-cancel-booking"
+                                        data-booking-id="<?php echo esc_attr( $booking->get_id() ); ?>"
+                                        data-nonce="<?php echo esc_attr( wp_create_nonce( 'nemtly_cancel_booking_' . $booking->get_id() ) ); ?>">
+                                        <?php esc_html_e( 'Cancel Booking', 'nemtly-booking' ); ?>
+                                    </button>
+                                <?php endif; ?>
                             </td>
                         </tr>
                     <?php endforeach; ?>
@@ -57,7 +94,43 @@ defined( 'ABSPATH' ) || exit;
             </table>
         </div>
     <?php endif; ?>
+    <div id="nemtly-reschedule-root"></div>
 </div>
+<script>
+    ( function () {
+        var root = document.querySelector( '.nemtly-customer-dashboard' );
+        var error = root.querySelector( '.nemtly-cancel-error' );
+        var restUrl = <?php echo wp_json_encode( esc_url_raw( rest_url( 'nemtly-booking/v1/bookings/' ) ) ); ?>;
+        var confirmText = <?php echo wp_json_encode( __( 'Are you sure you want to cancel this booking?', 'nemtly-booking' ) ); ?>;
+        var failText = <?php echo wp_json_encode( __( 'Could not cancel the booking.', 'nemtly-booking' ) ); ?>;
+        var reloadUrl = <?php echo wp_json_encode( esc_url_raw( add_query_arg( 'booking_cancelled', '1', $current_url ) ) ); ?>;
+        root.querySelectorAll( '.nemtly-cancel-booking' ).forEach( function ( button ) {
+            button.addEventListener( 'click', function () {
+                if ( ! window.confirm( confirmText ) ) {
+                    return;
+                }
+                button.disabled = true;
+                fetch( restUrl + button.dataset.bookingId + '/cancel', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify( { nonce: button.dataset.nonce } )
+                } ).then( function ( response ) {
+                    return response.json().then( function ( body ) {
+                        if ( ! response.ok ) {
+                            throw new Error( body.message || failText );
+                        }
+                        window.location.href = reloadUrl;
+                    } );
+                } ).catch( function ( e ) {
+                    button.disabled = false;
+                    error.textContent = e.message || failText;
+                    error.hidden = false;
+                } );
+            } );
+        } );
+    }() );
+</script>
 <style>
     /* Inline styles for MVP */
     .nemtly-customer-dashboard .nb-dashboard-header {

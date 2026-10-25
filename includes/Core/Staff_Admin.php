@@ -161,26 +161,28 @@ class Staff_Admin {
 	 */
 	public function enqueue_scripts( $hook ) {
 		if ( in_array( $hook, [ 'profile.php', 'user-edit.php' ], true ) && current_user_can( 'manage_options' ) ) {
-			$this->enqueue_app( 'staff-profile-app', 'nemtly-staff-profile' );
+			// Core screen: its own stylesheet, without the Tailwind reset that would restyle core's headings.
+			$this->enqueue_app( 'staff-profile-app', 'nemtly-staff-profile', 'staff-profile-app' );
 			return;
 		}
 
 		if ( $this->bookings_hook && $hook === $this->bookings_hook ) {
-			$this->enqueue_app( 'staff-dashboard-app', 'nemtly-staff-dashboard' );
+			$this->enqueue_app( 'staff-dashboard-app', 'nemtly-staff-dashboard', 'events-app' );
 		}
 	}
 
 	/**
-	 * Enqueue one built app bundle and the shared admin stylesheet.
+	 * Enqueue one built app bundle and its stylesheet.
 	 *
 	 * @since PBOOKING_SINCE
 	 *
-	 * @param string $entry  Webpack entry name.
-	 * @param string $handle Script handle.
+	 * @param string $entry      Webpack entry name.
+	 * @param string $handle     Script handle.
+	 * @param string $stylesheet Built stylesheet name in assets/css/, without extension.
 	 *
 	 * @return void
 	 */
-	private function enqueue_app( string $entry, string $handle ) {
+	private function enqueue_app( string $entry, string $handle, string $stylesheet ) {
 		$asset_path = NEMTLY_BOOKING_PATH . 'assets/js/' . $entry . '.asset.php';
 
 		if ( ! file_exists( $asset_path ) ) {
@@ -199,7 +201,7 @@ class Staff_Admin {
 
 		wp_enqueue_style(
 			$handle,
-			NEMTLY_BOOKING_URL . 'assets/css/events-app.css',
+			NEMTLY_BOOKING_URL . 'assets/css/' . $stylesheet . '.css',
 			[ 'wp-components' ],
 			$asset_file['version']
 		);

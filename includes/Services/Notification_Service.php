@@ -44,12 +44,8 @@ class Notification_Service {
      */
     private function register_event_listeners() {
         // Booking-created confirmation is sent by Email_Notification_Service via nemtly_booking_event_booking_created to avoid duplicate emails.
-
-        // Listen for booking status changes
-        $this->event_manager->add_listener( 'booking.status_changed', [ $this, 'send_status_notification' ] );
-
-        // Listen for booking cancellation
-        $this->event_manager->add_listener( 'booking.cancelled', [ $this, 'send_cancellation_notification' ] );
+        // Status-change and cancellation emails are sent by Email_Notification_Service too, from
+        // the lifecycle WordPress actions; listening here as well would email customers twice.
 
         // Listen for booking reminders
         $this->event_manager->add_listener( 'booking.reminder', [ $this, 'send_reminder_notification' ] );
@@ -1037,7 +1033,7 @@ This is an automated reminder email. Please do not reply to this message.',
      * @return string
      */
     private function get_event_location( $event_id ) {
-        $location = get_post_meta( $event_id, 'nemtly_event_location', true );
+        $location = get_post_meta( $event_id, 'nemtly_location', true );
 
         return $location ? $location : '';
     }

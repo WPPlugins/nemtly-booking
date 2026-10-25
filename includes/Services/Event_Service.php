@@ -40,6 +40,31 @@ class Event_Service {
     }
 
     /**
+     * Build the capacity summary shown in the admin events list.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param int $max_attendees Maximum attendees (0 = unlimited).
+     * @param int $booked        Active (pending + confirmed) booking count.
+     *
+     * @return array|null Capacity data, or null when capacity is unlimited.
+     */
+    public static function calculate_capacity( int $max_attendees, int $booked ): ?array {
+        if ( $max_attendees <= 0 ) {
+            return null;
+        }
+
+        $booked = max( 0, $booked );
+
+        return [
+            'max_attendees' => $max_attendees,
+            'booked'        => $booked,
+            'percentage'    => (int) min( 100, round( ( $booked / $max_attendees ) * 100 ) ),
+            'remaining'     => max( 0, $max_attendees - $booked ),
+        ];
+    }
+
+    /**
      * Create a new event
      *
      * @param array $data Event data.
@@ -60,26 +85,28 @@ class Event_Service {
         // Create event object
         $event = new Event(
             [
-                'title'              => sanitize_text_field( $data['title'] ),
-                'description'        => wp_kses_post( $data['description'] ?? '' ),
-                'date'               => sanitize_text_field( $data['date'] ),
-                'time'               => sanitize_text_field( $data['time'] ),
-                'duration'           => intval( $data['duration'] ?? 60 ),
-                'location'           => sanitize_text_field( $data['location'] ?? '' ),
-                'max_attendees'      => intval( $data['max_attendees'] ?? 0 ),
-                'booking_cutoff'     => intval( $data['booking_cutoff'] ?? 0 ),
-                'allow_waitlist'     => (bool) ( $data['allow_waitlist'] ?? false ),
-                'recurrence_pattern' => sanitize_text_field( $data['recurrence_pattern'] ?? 'none' ),
-                'recurrence_count'   => intval( $data['recurrence_count'] ?? 1 ),
-                'recurrence_end'     => sanitize_text_field( $data['recurrence_end'] ?? '' ),
-                'parent_event_id'    => intval( $data['parent_event_id'] ?? 0 ),
-                'is_recurring'       => (bool) ( $data['is_recurring'] ?? false ),
-                'status'             => sanitize_text_field( $data['status'] ?? 'draft' ),
-                'event_type'         => sanitize_text_field( $data['event_type'] ?? 'one-on-one' ),
-                'buffer_before'      => intval( $data['buffer_before'] ?? 0 ),
-                'buffer_after'       => intval( $data['buffer_after'] ?? 0 ),
-                'price'              => floatval( $data['price'] ?? 0 ),
-                'featured_image'     => $data['featured_image'] ?? '',
+                'title'                 => sanitize_text_field( $data['title'] ),
+                'description'           => wp_kses_post( $data['description'] ?? '' ),
+                'date'                  => sanitize_text_field( $data['date'] ),
+                'time'                  => sanitize_text_field( $data['time'] ),
+                'duration'              => intval( $data['duration'] ?? 60 ),
+                'location'              => sanitize_text_field( $data['location'] ?? '' ),
+                'virtual_url'           => esc_url_raw( $data['virtual_url'] ?? '' ),
+                'approval_required_for' => $data['approval_required_for'] ?? null,
+                'max_attendees'         => intval( $data['max_attendees'] ?? 0 ),
+                'booking_cutoff'        => intval( $data['booking_cutoff'] ?? 0 ),
+                'allow_waitlist'        => (bool) ( $data['allow_waitlist'] ?? false ),
+                'recurrence_pattern'    => sanitize_text_field( $data['recurrence_pattern'] ?? 'none' ),
+                'recurrence_count'      => intval( $data['recurrence_count'] ?? 1 ),
+                'recurrence_end'        => sanitize_text_field( $data['recurrence_end'] ?? '' ),
+                'parent_event_id'       => intval( $data['parent_event_id'] ?? 0 ),
+                'is_recurring'          => (bool) ( $data['is_recurring'] ?? false ),
+                'status'                => sanitize_text_field( $data['status'] ?? 'draft' ),
+                'event_type'            => sanitize_text_field( $data['event_type'] ?? 'one-on-one' ),
+                'buffer_before'         => intval( $data['buffer_before'] ?? 0 ),
+                'buffer_after'          => intval( $data['buffer_after'] ?? 0 ),
+                'price'                 => floatval( $data['price'] ?? 0 ),
+                'featured_image'        => $data['featured_image'] ?? '',
             ]
         );
 
@@ -176,6 +203,13 @@ class Event_Service {
         }
         if ( isset( $data['location'] ) ) {
             $event->set_location( sanitize_text_field( $data['location'] ) );
+        }
+        if ( isset( $data['virtual_url'] ) ) {
+            $event->set_virtual_url( esc_url_raw( $data['virtual_url'] ) );
+        }
+        // array_key_exists, not isset: null is a real value (use the site default).
+        if ( array_key_exists( 'approval_required_for', $data ) ) {
+            $event->set_approval_required_for( $data['approval_required_for'] );
         }
         if ( isset( $data['max_attendees'] ) ) {
             $event->set_max_attendees( intval( $data['max_attendees'] ) );

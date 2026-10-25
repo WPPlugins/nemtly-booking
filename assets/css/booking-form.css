@@ -1746,6 +1746,12 @@ select {
 		background: var(--nb-surface-muted);
 		border-color: var(--nb-border-subtle);
 	}
+/* Full, but its waitlist is open: muted, yet still clickable. */
+.nb-slot-picker__pill--waitlist:not(.nb-slot-picker__pill--selected) {
+		background: var(--nb-surface-muted);
+		border-style: dashed;
+		color: var(--nb-text-tertiary);
+	}
 .nb-slot-picker__pill:focus-visible {
 		outline: none;
 		box-shadow: var(--nb-focus-ring);
@@ -1856,6 +1862,26 @@ textarea.nb-input {
 		font-size: 0.75rem;
 		color: var(--nb-danger-text);
 	}
+/* Waitlist form: the booking form's fields, stacked with room. */
+.nb-waitlist {
+		display: grid;
+		gap: 1rem;
+	}
+/* Under the slot picker it follows the calendar, so set it apart. */
+.nb-step-panel .nb-waitlist {
+		margin-top: 1.5rem;
+		padding-top: 1.25rem;
+		border-top: 1px solid var(--nb-border-subtle);
+	}
+.nb-waitlist-heading {
+		margin: 0;
+		font-size: 0.875rem;
+		font-weight: 600;
+		color: var(--nb-text);
+	}
+.nb-waitlist .nemtly-button-primary {
+		justify-self: start;
+	}
 /* Toggle */
 .nb-toggle-row {
 		display: flex;
@@ -1951,6 +1977,33 @@ textarea.nb-input {
 .nb-checkbox:focus-visible {
 		outline: none;
 		box-shadow: var(--nb-focus-ring);
+	}
+/* Booking form builder: multiple-choice questions and section headings */
+fieldset.nb-field {
+		border: none;
+		margin: 0;
+		padding: 0;
+		min-width: 0;
+	}
+.nb-radio-row {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		font-size: 0.875rem;
+		color: var(--nb-text-secondary);
+		cursor: pointer;
+	}
+.nb-radio-row input {
+		accent-color: var(--nb-accent);
+		margin: 0;
+	}
+.nb-field-heading {
+		font-size: 0.875rem;
+		font-weight: 600;
+		color: var(--nb-text);
+		margin: 0.5rem 0 0;
+		padding-top: 0.75rem;
+		border-top: 1px solid var(--nb-border-subtle);
 	}
 .nb-link {
 		color: var(--nb-accent-strong);
@@ -2568,6 +2621,10 @@ textarea.nb-input {
   margin-left: auto;
   margin-right: auto;
 }
+.nb-my-4 {
+  margin-top: 1rem;
+  margin-bottom: 1rem;
+}
 .-nb-ml-1\.5 {
   margin-left: -0.375rem;
 }
@@ -2643,8 +2700,14 @@ textarea.nb-input {
 .nb-mt-4 {
   margin-top: 1rem;
 }
+.nb-mt-5 {
+  margin-top: 1.25rem;
+}
 .nb-mt-6 {
   margin-top: 1.5rem;
+}
+.nb-mt-auto {
+  margin-top: auto;
 }
 .nb-mt-px {
   margin-top: 1px;
@@ -2693,6 +2756,9 @@ textarea.nb-input {
 }
 .nb-aspect-\[4\/5\] {
   aspect-ratio: 4/5;
+}
+.nb-aspect-video {
+  aspect-ratio: 16 / 9;
 }
 .\!nb-h-9 {
   height: 2.25rem !important;
@@ -2831,6 +2897,9 @@ textarea.nb-input {
 }
 .nb-w-3\/4 {
   width: 75%;
+}
+.nb-w-32 {
+  width: 8rem;
 }
 .nb-w-36 {
   width: 9rem;
@@ -3117,6 +3186,9 @@ textarea.nb-input {
 .nb-whitespace-nowrap {
   white-space: nowrap;
 }
+.nb-whitespace-pre-line {
+  white-space: pre-line;
+}
 .nb-break-all {
   word-break: break-all;
 }
@@ -3300,6 +3372,10 @@ textarea.nb-input {
 .nb-bg-danger-50 {
   --tw-bg-opacity: 1;
   background-color: rgb(254 242 242 / var(--tw-bg-opacity, 1));
+}
+.nb-bg-danger-500 {
+  --tw-bg-opacity: 1;
+  background-color: rgb(179 38 30 / var(--tw-bg-opacity, 1));
 }
 .nb-bg-emerald-50 {
   --tw-bg-opacity: 1;
@@ -4454,6 +4530,10 @@ textarea.nb-input {
 
 @media (min-width: 768px) {
 
+  .md\:nb-col-span-2 {
+    grid-column: span 2 / span 2;
+  }
+
   .md\:nb-block {
     display: block;
   }
@@ -4468,6 +4548,10 @@ textarea.nb-input {
 
   .md\:nb-grid-cols-3 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .md\:nb-grid-cols-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
@@ -4508,8 +4592,19 @@ textarea.nb-input {
 
 @media (min-width: 1280px) {
 
+  .xl\:nb-grid-cols-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
   .xl\:nb-grid-cols-6 {
     grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1536px) {
+
+  .\32xl\:nb-inline {
+    display: inline;
   }
 }
 

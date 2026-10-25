@@ -4,7 +4,7 @@ Tags: booking, appointments, event calendar, appointment scheduling, booking cal
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 2.4.1
+Stable tag: 2.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -14,12 +14,15 @@ Book appointments and events 24/7 with Stripe payments, Google Calendar sync, re
 
 **Nemtly Booking** lets your customers book appointments and events 24/7, with real-time availability, Stripe payments, Google Calendar sync, and automated email reminders. Whether you run workshops, manage client consultations, or schedule fitness classes, get a fully functional booking system on your WordPress site in minutes.
 
+https://www.youtube.com/watch?v=ygvW9QaA-e4
+
 ### Appointment Scheduling
 
 * Real-time availability with automatic conflict prevention
 * Set business hours, buffer times, and capacity limits
 * Slot-based events with recurring availability patterns
 * Global business hours default: set once in Settings, inherited by all new events
+* Manual approval: hold free, offline-paid, or card-paid bookings until you approve them, site-wide or per event
 * Customer dashboard with booking history and magic link login
 
 ### Multi-Staff Booking
@@ -40,6 +43,8 @@ Book appointments and events 24/7 with Stripe payments, Google Calendar sync, re
 ### Customer Experience
 
 * Booking forms with real-time calendar and time slot selection
+* Booking form builder: ask your own questions, site-wide or per event
+* Add to calendar: confirmation emails include a calendar file, plus Google, Outlook, and download buttons after booking
 * Automated email confirmations and reminders to reduce no-shows
 * Timezone-aware display: visitors see available times in their local timezone automatically
 * CAPTCHA spam protection: optional text math challenge or Cloudflare Turnstile
@@ -91,6 +96,14 @@ Schedule classes, training sessions, or courses. Set capacity limits, recurring 
 * WordPress security best practices and PCI-compliant Stripe integration
 * Works with any properly coded WordPress theme
 * WCAG accessible for an inclusive user experience
+
+### Video Tutorials
+
+* [Install to first booking](https://www.youtube.com/watch?v=ygvW9QaA-e4)
+* [Multi-staff booking](https://www.youtube.com/watch?v=DylS_NNuD08)
+* [Weekly group classes with a waitlist](https://www.youtube.com/watch?v=-LdJGFFdJIc)
+* [Take card payments with Stripe](https://www.youtube.com/watch?v=Eid-WMMZCaE)
+* [All tutorials on the Nemtly YouTube channel](https://www.youtube.com/@nemtly)
 
 ### Learn More
 
@@ -183,6 +196,10 @@ Customers can view their bookings through the customer dashboard. Admins can man
 
 Yes. The Event Calendar is available as a native Elementor widget with live editor preview, multi-view calendar (month/week/day/list), and full style controls, no shortcode needed. Gutenberg blocks and shortcodes also work inside any page builder that supports them, including Elementor, Beaver Builder, and Divi.
 
+= Are there video tutorials? =
+
+Yes. Step-by-step videos covering setup, multi-staff booking, group classes, and Stripe payments are on the [Nemtly YouTube channel](https://www.youtube.com/@nemtly).
+
 = Is the plugin translation-ready? =
 
 Yes. All strings use the `nemtly-booking` text domain and are translation-ready. You can translate it using any standard WordPress translation method.
@@ -198,6 +215,32 @@ Yes. All strings use the `nemtly-booking` text domain and are translation-ready.
 7. The same booking flow on a phone
 
 == Changelog ==
+
+= 2.5.0 25-10-2026 =
+* New - Booking form builder: add your own questions to the booking form, site-wide or per event
+* New - Conditional logic for booking form questions: show or hide a question based on earlier answers
+* New - Customers can reschedule their own bookings from the booking dashboard, with an optional deadline and limit (Settings > Rescheduling, off by default)
+* New - Event Countdown block and `[nemtly_countdown]` shortcode
+* New - Capacity progress bar in the admin Events list
+* New - Manual approval: choose which free, offline-paid, or card-paid bookings wait for your approval. Rejecting a paid card booking refunds it
+* New - Confirmation and cancellation emails attach a calendar file (.ics), on by default
+* New - Add to Google Calendar, Outlook, and Download buttons on the booking confirmation
+* New - Booking lifecycle hooks for confirmed, cancelled, rejected, rescheduled, and status changes, with who made the change and why
+* Improved - Free bookings are confirmed straight away
+* Improved - A rescheduled booking emails the customer and admin with the old and new time, attaches an updated calendar file, moves the Google Calendar entry, and gets a fresh reminder
+* Fix - Staff members can no longer view another staff member's booking
+* Fix - Stripe webhooks and refunds handle zero-decimal currencies such as JPY
+* Fix - Settings save again after the dashboard page is deleted
+* Fix - The booking cutoff is enforced, and closed slots and days are hidden
+* Fix - The text CAPTCHA answer is checked on the server
+* Fix - Full group sessions offer the waitlist, and waitlisted bookings are labelled in the admin list
+* Fix - The Price block shows the event's real price in the editor
+* Fix - Event Calendar block view toggles and Week Starts On setting work again
+* Fix - Calendar filters apply to recurring events
+* Fix - Online meeting links and venue fields save and clear correctly
+* Fix - Staff keep their role and profile styles
+* Fix - The setup wizard keeps its working hours, sample event days, and preview link
+* Fix - The event editor header fits the screen
 
 = 2.4.1 13-10-2026 =
 * Fix - Saving settings without changing anything no longer shows "Failed to save settings"

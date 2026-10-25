@@ -9,6 +9,7 @@
 namespace NemtlyBooking\Services;
 
 use NemtlyBooking\Core\Status;
+use NemtlyBooking\Gateways\Stripe_Gateway;
 use NemtlyBooking\Interfaces\Payment_Gateway_Interface;
 use NemtlyBooking\Repositories\Payment_Repository;
 use NemtlyBooking\Models\Payment;
@@ -159,7 +160,7 @@ class Payment_Service {
             'payable_type'     => $payable_type,
             'booking_id'       => 'booking' === $payable_type ? $payable_id : 0,
             'transaction_id'   => $payment_intent->id,
-            'amount'           => $payment_intent->amount / 100, // Convert cents to logic unit
+            'amount'           => Stripe_Gateway::from_minor_units( $payment_intent->amount, $payment_intent->currency ), // Convert minor units to logic unit
             'currency'         => strtoupper( $payment_intent->currency ),
             'status'           => Status::PAYMENT_SUCCEEDED,
             'gateway'          => $this->gateway->get_id(),
@@ -179,10 +180,80 @@ class Payment_Service {
         // Update booking status if it's a booking
         if ( 'booking' === $payable_type ) {
             try {
-                $this->booking_service->update_booking( $payable_id, [ 'booking_status' => Status::BOOKING_CONFIRMED ] );
+                $booking = $this->booking_service->get_booking( (int) $payable_id );
+                $meta    = $booking ? $booking->get_booking_meta() : [];
+
+                if ( 'card' === ( $meta['approval_kind'] ?? '' ) && Status::BOOKING_PENDING === $booking->get_booking_status() ) {
+                    // Held card booking (spec 10): paid, and now it waits for the admin.
+                    $meta['awaiting_approval'] = true;
+                    $booking                   = $this->booking_service->update_booking( (int) $payable_id, [ 'booking_meta' => $meta ], [ 'actor' => 'payment' ] );
+
+                    /**
+                     * Fires when a held card booking has been paid and starts waiting for approval.
+                     *
+                     * Free and offline bookings wait from the moment they are created, so
+                     * they don't fire this; listen to `nemtly_booking_event_booking_created`
+                     * and check `booking_meta.awaiting_approval` for those.
+                     *
+                     * @since PBOOKING_SINCE
+                     *
+                     * @param array $data The booking, as an array.
+                     */
+                    do_action( 'nemtly_booking_event_booking_awaiting_approval', $booking->to_array() );
+                } else {
+                    $this->booking_service->transition_status( (int) $payable_id, Status::BOOKING_CONFIRMED, [ 'actor' => 'payment' ] );
+                }
             } catch ( \Exception $e ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch
                 // Don't fail the webhook; booking can be confirmed manually if needed.
             }
+        }
+    }
+
+    /**
+     * Register the payment side of the booking lifecycle.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @return void
+     */
+    public function register(): void {
+        // Before the "not accepted" email (priority 10), so it can say whether the refund went through.
+        add_action( 'nemtly_booking_event_booking_rejected', [ $this, 'refund_rejected_booking' ], 5 );
+    }
+
+    /**
+     * Refund a held card booking the admin rejected (spec 10).
+     *
+     * Records the outcome in booking_meta.refund (`refunded` or `failed`) for
+     * the email and the admin screens. Offline payments are never refunded here.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param array $booking_data The rejected booking, as an array.
+     *
+     * @return void
+     */
+    public function refund_rejected_booking( $booking_data ): void {
+        $meta = $booking_data['booking_meta'] ?? [];
+        if ( 'card' !== ( $meta['approval_kind'] ?? '' ) ) {
+            return;
+        }
+
+        $booking_id = (int) ( $booking_data['id'] ?? 0 );
+        foreach ( (array) $this->payment_repository->find_by_booking_id( $booking_id ) as $payment ) {
+            if ( Status::PAYMENT_SUCCEEDED !== $payment->get_status() || $this->gateway->get_id() !== $payment->get_gateway() ) {
+                continue;
+            }
+
+            $refunded = $this->gateway->refund_payment( $payment->get_transaction_id() );
+            if ( $refunded ) {
+                $this->payment_repository->update( $payment->get_id(), array_merge( $payment->to_array(), [ 'status' => Status::PAYMENT_REFUNDED ] ) );
+            }
+            $meta['refund'] = $refunded ? 'refunded' : 'failed';
+        }
+
+        if ( isset( $meta['refund'] ) ) {
+            $this->booking_service->update_booking( $booking_id, [ 'booking_meta' => $meta ], [ 'actor' => 'payment' ] );
         }
     }
 

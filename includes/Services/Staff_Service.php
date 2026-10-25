@@ -135,6 +135,32 @@ class Staff_Service {
 	}
 
 	/**
+	 * Put the staff role back after a role change on an enabled staff member.
+	 *
+	 * WP_User::set_role() replaces every role, so the profile form's Role
+	 * dropdown (applied by core after the profile update hooks run) or a bulk
+	 * "Change role to" would otherwise strip the staff role while the user is
+	 * still bookable, hiding their My Bookings screen. Hooked to set_user_role.
+	 *
+	 * @since PBOOKING_SINCE
+	 *
+	 * @param int $user_id WordPress user ID.
+	 *
+	 * @return void
+	 */
+	public function keep_staff_role( $user_id ): void {
+		$user_id = (int) $user_id;
+		if ( ! $this->is_staff( $user_id ) ) {
+			return;
+		}
+
+		$user = get_userdata( $user_id );
+		if ( $user && ! in_array( self::ROLE, (array) $user->roles, true ) ) {
+			$user->add_role( self::ROLE );
+		}
+	}
+
+	/**
 	 * Get a staff member's weekly working hours.
 	 *
 	 * @since PBOOKING_SINCE

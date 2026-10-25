@@ -58,9 +58,13 @@ class Email_Notification_Service {
         add_action( 'nemtly_booking_event_booking_created', [ $this, 'send_booking_confirmation' ] );
         add_action( 'nemtly_booking_event_booking_confirmed', [ $this, 'send_booking_confirmed' ] );
         add_action( 'nemtly_booking_event_booking_cancelled', [ $this, 'send_booking_cancelled' ] );
+        add_action( 'nemtly_booking_event_booking_rescheduled', [ $this, 'send_booking_rescheduled' ], 10, 2 );
         add_action( 'nemtly_booking_event_booking_waitlisted', [ $this, 'send_waitlist_confirmation' ] );
+        add_action( 'nemtly_booking_event_booking_rejected', [ $this, 'send_booking_rejected' ] );
         // Admin notifications
         add_action( 'nemtly_booking_event_booking_created', [ $this, 'send_admin_notification' ] );
+        // A held card booking only starts waiting for approval once it is paid.
+        add_action( 'nemtly_booking_event_booking_awaiting_approval', [ $this, 'send_admin_notification' ] );
         // Cron for reminders
         add_action( 'nemtly_booking_hourly_reminder', [ $this, 'process_reminders' ] );
         // Magic Link
@@ -126,8 +130,7 @@ class Email_Notification_Service {
         $to      = $booking->get_attendee_email();
         $subject = $this->get_email_subject( 'reminder', $event, $booking );
         $message = $this->get_email_message( 'reminder', $event, $booking );
-        $headers = $this->get_email_headers();
-        $sent    = wp_mail( $to, $subject, $message, $headers );
+        $sent    = $this->send( 'reminder', $to, $subject, $message, $booking, $event );
         // Dispatch email sent event
         $this->event_manager->dispatch(
             'email.booking_reminder_sent',
@@ -148,15 +151,23 @@ class Email_Notification_Service {
      */
     public function send_booking_confirmation( $booking_data ) {
         $booking = new Booking( $booking_data );
-        $event   = $this->event_repository->find( $booking->get_event_id() );
+
+        // A booking created already confirmed gets the "confirmed" email from the
+        // confirmed hook that follows; the "received" email is for pending ones.
+        if ( $booking->is_confirmed() ) {
+            return;
+        }
+
+        $event = $this->event_repository->find( $booking->get_event_id() );
         if ( ! $event ) {
             return;
         }
+        // A booking held for approval (spec 10) says so, instead of "pending confirmation".
+        $type    = empty( $booking->get_booking_meta()['approval_kind'] ) ? 'booking_confirmation' : 'booking_awaiting_approval';
         $to      = $booking->get_attendee_email();
-        $subject = $this->get_email_subject( 'booking_confirmation', $event, $booking );
-        $message = $this->get_email_message( 'booking_confirmation', $event, $booking );
-        $headers = $this->get_email_headers();
-        $sent    = wp_mail( $to, $subject, $message, $headers );
+        $subject = $this->get_email_subject( $type, $event, $booking );
+        $message = $this->get_email_message( $type, $event, $booking );
+        $sent    = $this->send( $type, $to, $subject, $message, $booking, $event );
         // Dispatch email sent event
         $this->event_manager->dispatch(
             'email.booking_confirmation_sent',
@@ -184,8 +195,7 @@ class Email_Notification_Service {
         $to      = $booking->get_attendee_email();
         $subject = $this->get_email_subject( 'booking_confirmed', $event, $booking );
         $message = $this->get_email_message( 'booking_confirmed', $event, $booking );
-        $headers = $this->get_email_headers();
-        $sent    = wp_mail( $to, $subject, $message, $headers );
+        $sent    = $this->send( 'booking_confirmed', $to, $subject, $message, $booking, $event );
         // Dispatch email sent event
         $this->event_manager->dispatch(
             'email.booking_confirmed_sent',
@@ -213,8 +223,7 @@ class Email_Notification_Service {
         $to      = $booking->get_attendee_email();
         $subject = $this->get_email_subject( 'booking_cancelled', $event, $booking );
         $message = $this->get_email_message( 'booking_cancelled', $event, $booking );
-        $headers = $this->get_email_headers();
-        $sent    = wp_mail( $to, $subject, $message, $headers );
+        $sent    = $this->send( 'booking_cancelled', $to, $subject, $message, $booking, $event );
         // Dispatch email sent event
         $this->event_manager->dispatch(
             'email.booking_cancelled_sent',
@@ -224,6 +233,110 @@ class Email_Notification_Service {
                 'sent'       => $sent,
             ]
         );
+    }
+
+    /**
+     * Send the "booking not accepted" email when an admin rejects a booking.
+     *
+     * Reads the booking again: a card refund (Payment_Service, which runs first)
+     * records its outcome in booking_meta.refund.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param array $booking_data Booking data from the rejected hook.
+     */
+    public function send_booking_rejected( $booking_data ) {
+        $booking = ( new \NemtlyBooking\Repositories\Booking_Repository() )->find( (int) ( $booking_data['id'] ?? 0 ) );
+        if ( ! $booking ) {
+            $booking = new Booking( $booking_data );
+        }
+        $event = $this->event_repository->find( $booking->get_event_id() );
+        if ( ! $event ) {
+            return;
+        }
+        $to      = $booking->get_attendee_email();
+        $subject = $this->get_email_subject( 'booking_rejected', $event, $booking );
+        $message = $this->get_email_message( 'booking_rejected', $event, $booking );
+        $sent    = $this->send( 'booking_rejected', $to, $subject, $message, $booking, $event );
+        $this->event_manager->dispatch(
+            'email.booking_rejected_sent',
+            [
+                'booking_id' => $booking->get_id(),
+                'email'      => $to,
+                'sent'       => $sent,
+            ]
+        );
+    }
+
+    /**
+     * Send booking rescheduled emails to the customer and the admin.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param array $booking_data The booking after the move.
+     * @param array $previous     The old booking_date, booking_start, booking_end and staff_id.
+     */
+    public function send_booking_rescheduled( $booking_data, $previous ) {
+        $booking = new Booking( $booking_data );
+        $event   = $this->event_repository->find( $booking->get_event_id() );
+        if ( ! $event ) {
+            return;
+        }
+        // Date-based bookings have no start time; fall back to the date.
+        $old_start = ! empty( $previous['booking_start'] ) ? $previous['booking_start'] : ( $previous['booking_date'] ?? '' );
+        $new_start = $booking->get_booking_start() ? $booking->get_booking_start() : $booking->get_booking_date();
+        $extra     = [
+            'old_datetime' => $this->format_start( $old_start ),
+            'new_datetime' => $this->format_start( $new_start ),
+        ];
+
+        $recipients = [
+            'booking_rescheduled'       => $booking->get_attendee_email(),
+            'admin_booking_rescheduled' => get_option( 'admin_email' ),
+        ];
+        foreach ( $recipients as $type => $to ) {
+            if ( ! $to ) {
+                continue;
+            }
+            $sent = $this->send(
+                $type,
+                $to,
+                $this->get_email_subject( $type, $event, $booking ),
+                $this->get_email_message( $type, $event, $booking, $extra ),
+                $booking,
+                $event
+            );
+            $this->event_manager->dispatch(
+                'email.' . $type . '_sent',
+                [
+                    'booking_id' => $booking->get_id(),
+                    'email'      => $to,
+                    'sent'       => $sent,
+                ]
+            );
+        }
+    }
+
+    /**
+     * Format a stored booking start for display in an email.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param string $start Start as Y-m-d H:i:s, or Y-m-d for date-based bookings.
+     *
+     * @return string Date, plus time when the start has one.
+     */
+    private function format_start( $start ) {
+        $datetime = date_create( (string) $start, wp_timezone() );
+        if ( ! $datetime ) {
+            return (string) $start;
+        }
+        $format = get_option( 'date_format' );
+        if ( strlen( (string) $start ) > 10 ) {
+            $format .= ' ' . get_option( 'time_format' );
+        }
+
+        return wp_date( $format, $datetime->getTimestamp() );
     }
 
     /**
@@ -262,8 +375,7 @@ class Email_Notification_Service {
             get_bloginfo( 'name' )
         );
 
-        $headers = $this->get_email_headers();
-        $sent    = wp_mail( $to, $subject, $message, $headers );
+        $sent = $this->send( 'waitlist_confirmation', $to, $subject, $message, $booking, $event );
 
         $this->event_manager->dispatch(
             'email.waitlist_confirmation_sent',
@@ -371,11 +483,11 @@ class Email_Notification_Service {
         if ( ! $event || ! $admin_email ) {
             return;
         }
+        $type    = empty( $booking->get_booking_meta()['awaiting_approval'] ) ? 'admin_notification' : 'admin_awaiting_approval';
         $to      = $admin_email;
-        $subject = $this->get_email_subject( 'admin_notification', $event, $booking );
-        $message = $this->get_email_message( 'admin_notification', $event, $booking );
-        $headers = $this->get_email_headers();
-        $sent    = wp_mail( $to, $subject, $message, $headers );
+        $subject = $this->get_email_subject( $type, $event, $booking );
+        $message = $this->get_email_message( $type, $event, $booking );
+        $sent    = $this->send( $type, $to, $subject, $message, $booking, $event );
         // Dispatch email sent event
         $this->event_manager->dispatch(
             'email.admin_notification_sent',
@@ -425,10 +537,50 @@ class Email_Notification_Service {
                     $event->get_title()
                 );
                 break;
+            case 'booking_rescheduled':
+                $subject = sprintf(
+                    /* translators: %1$s: Site name, %2$s: Event title */
+                    __( '[%1$s] Booking Rescheduled - %2$s', 'nemtly-booking' ),
+                    $site_name,
+                    $event->get_title()
+                );
+                break;
+            case 'admin_booking_rescheduled':
+                $subject = sprintf(
+                    /* translators: %1$s: Site name, %2$s: Event title */
+                    __( '[%1$s] Booking Rescheduled by Attendee - %2$s', 'nemtly-booking' ),
+                    $site_name,
+                    $event->get_title()
+                );
+                break;
             case 'admin_notification':
                 $subject = sprintf(
                     /* translators: %1$s: Site name, %2$s: Event title */
                     __( '[%1$s] New Booking - %2$s', 'nemtly-booking' ),
+                    $site_name,
+                    $event->get_title()
+                );
+                break;
+            case 'booking_awaiting_approval':
+                $subject = sprintf(
+                    /* translators: %1$s: Site name, %2$s: Event title */
+                    __( '[%1$s] Booking request received - %2$s', 'nemtly-booking' ),
+                    $site_name,
+                    $event->get_title()
+                );
+                break;
+            case 'admin_awaiting_approval':
+                $subject = sprintf(
+                    /* translators: %1$s: Site name, %2$s: Event title */
+                    __( '[%1$s] Awaiting your approval - %2$s', 'nemtly-booking' ),
+                    $site_name,
+                    $event->get_title()
+                );
+                break;
+            case 'booking_rejected':
+                $subject = sprintf(
+                    /* translators: %1$s: Site name, %2$s: Event title */
+                    __( '[%1$s] Booking not accepted - %2$s', 'nemtly-booking' ),
                     $site_name,
                     $event->get_title()
                 );
@@ -462,16 +614,19 @@ class Email_Notification_Service {
      * @param string  $type    Email type.
      * @param Event   $event   Event object.
      * @param Booking $booking Booking object.
+     * @param array   $extra   Additional placeholders for this email type.
      *
      * @return string Email message.
      */
-    private function get_email_message( $type, Event $event, Booking $booking ) {
+    private function get_email_message( $type, Event $event, Booking $booking, array $extra = [] ) {
         $message = $this->get_email_template( $type );
         // Replace placeholders
-        $placeholders = $this->get_email_placeholders( $event, $booking );
+        $placeholders = array_merge( $this->get_email_placeholders( $event, $booking ), $extra );
         foreach ( $placeholders as $placeholder => $value ) {
             $message = str_replace( "{{$placeholder}}", $value, $message );
         }
+        // An empty placeholder on its own line (e.g. no {custom_fields}) leaves a gap.
+        $message = preg_replace( "/\n{3,}/", "\n\n", $message );
         return apply_filters( "nemtly_booking_email_message_{$type}", $message, $event, $booking, $placeholders );
     }
 
@@ -492,8 +647,18 @@ class Email_Notification_Service {
                 return $this->get_booking_confirmed_template();
             case 'booking_cancelled':
                 return $this->get_booking_cancelled_template();
+            case 'booking_rescheduled':
+                return $this->get_booking_rescheduled_template();
+            case 'admin_booking_rescheduled':
+                return $this->get_admin_booking_rescheduled_template();
             case 'admin_notification':
                 return $this->get_admin_notification_template();
+            case 'booking_awaiting_approval':
+                return $this->get_booking_awaiting_approval_template();
+            case 'admin_awaiting_approval':
+                return $this->get_admin_awaiting_approval_template();
+            case 'booking_rejected':
+                return $this->get_booking_rejected_template();
             case 'reminder':
                 $settings_service = new \NemtlyBooking\Services\Settings_Service();
                 $email_settings   = $settings_service->get_email_settings();
@@ -595,6 +760,64 @@ Best regards,
     }
 
     /**
+     * Get booking rescheduled email template
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @return string Email template.
+     */
+    private function get_booking_rescheduled_template() {
+        return __(
+            'Hello {attendee_name},
+
+Your booking has been rescheduled:
+
+Event: {event_title}
+Previous time: {old_datetime}
+New time: {new_datetime}
+Location: {event_location}
+
+Booking Details:
+- Booking Reference: {booking_uuid}
+- Status: {booking_status}
+
+Best regards,
+{site_name}',
+            'nemtly-booking'
+        );
+    }
+
+    /**
+     * Get admin booking rescheduled email template
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @return string Email template.
+     */
+    private function get_admin_booking_rescheduled_template() {
+        return __(
+            'Booking Rescheduled
+
+An attendee has moved their booking:
+
+Event: {event_title}
+Previous time: {old_datetime}
+New time: {new_datetime}
+
+Attendee Details:
+- Name: {attendee_name}
+- Email: {attendee_email}
+
+Booking Details:
+- Booking Reference: {booking_uuid}
+- Status: {booking_status}
+
+{site_name}',
+            'nemtly-booking'
+        );
+    }
+
+    /**
      * Get admin notification email template
      *
      * @since PBOOKING_SINCE
@@ -616,6 +839,8 @@ Attendee Details:
 - Email: {attendee_email}
 - Phone: {attendee_phone}
 
+{custom_fields}
+
 Booking Details:
 - Booking Reference: {booking_uuid}
 - Status: {booking_status}
@@ -623,6 +848,97 @@ Booking Details:
 
 Please log in to your admin dashboard to review and confirm this booking.
 
+{site_name}',
+            'nemtly-booking'
+        );
+    }
+
+    /**
+     * Get the customer email for a booking held for approval
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @return string Email template.
+     */
+    private function get_booking_awaiting_approval_template() {
+        return __(
+            'Hello {attendee_name},
+
+Thank you for your booking request. It is waiting for approval, so it is not confirmed yet:
+
+Event: {event_title}
+Date: {event_date}
+Time: {event_time}
+Location: {event_location}
+
+Booking Reference: {booking_uuid}
+
+The time is held for you in the meantime, and we will email you as soon as it is approved. {approval_payment_note}
+
+Best regards,
+{site_name}',
+            'nemtly-booking'
+        );
+    }
+
+    /**
+     * Get the admin email for a booking awaiting approval
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @return string Email template.
+     */
+    private function get_admin_awaiting_approval_template() {
+        return __(
+            'A Booking Is Awaiting Your Approval
+
+Event: {event_title}
+Date: {event_date}
+Time: {event_time}
+
+Attendee Details:
+- Name: {attendee_name}
+- Email: {attendee_email}
+- Phone: {attendee_phone}
+
+{custom_fields}
+
+Booking Reference: {booking_uuid}
+
+The time is held until you decide. Approve or reject it here:
+{admin_booking_url}
+
+{site_name}',
+            'nemtly-booking'
+        );
+    }
+
+    /**
+     * Get the "booking not accepted" email template
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @return string Email template.
+     */
+    private function get_booking_rejected_template() {
+        return __(
+            'Hello {attendee_name},
+
+Sorry, your booking request was not accepted:
+
+Event: {event_title}
+Date: {event_date}
+Time: {event_time}
+
+{rejection_reason}
+
+{refund_note}
+
+Booking Reference: {booking_uuid}
+
+If you have any questions, please contact us.
+
+Best regards,
 {site_name}',
             'nemtly-booking'
         );
@@ -641,6 +957,7 @@ Please log in to your admin dashboard to review and confirm this booking.
     private function get_email_placeholders( Event $event, Booking $booking ) {
         $event_location = get_post_meta( $event->get_id(), 'nemtly_location', true );
         $attendee_phone = $booking->get_attendee_phone();
+        $booking_meta   = $booking->get_booking_meta();
 
         // Use timezone-aware formatting for date/time display in emails
         $formatted_date = $event->get_formatted_date();
@@ -660,7 +977,75 @@ Please log in to your admin dashboard to review and confirm this booking.
             'booking_status'  => ucfirst( $booking->get_booking_status() ),
             'booking_date'    => $booking->get_booking_date(),
             'booking_created' => $booking->get_created_at(),
+            'custom_fields'   => ( new Booking_Form_Service() )->format_answers( $booking_meta['custom_fields'] ?? [] ),
+        ] + $this->get_approval_placeholders( $booking_meta, $booking );
+    }
+
+    /**
+     * Placeholders for the approval emails (spec 10).
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param array   $booking_meta The booking's meta.
+     * @param Booking $booking      Booking object.
+     *
+     * @return array Placeholders array.
+     */
+    private function get_approval_placeholders( array $booking_meta, Booking $booking ) {
+        $reason = trim( (string) ( $booking_meta['rejection_reason'] ?? '' ) );
+        $refund = $booking_meta['refund'] ?? '';
+
+        $refund_note = '';
+        if ( 'refunded' === $refund ) {
+            $refund_note = __( 'Your payment has been refunded in full.', 'nemtly-booking' );
+        } elseif ( 'failed' === $refund ) {
+            $refund_note = __( 'Your payment will be refunded in full.', 'nemtly-booking' );
+        }
+
+        return [
+            'rejection_reason'      => '' === $reason ? '' : sprintf(
+                /* translators: %s: the reason the admin gave for rejecting the booking */
+                __( 'Reason: %s', 'nemtly-booking' ),
+                $reason
+            ),
+            'refund_note'           => $refund_note,
+            'approval_payment_note' => 'card' === ( $booking_meta['approval_kind'] ?? '' )
+                ? __( 'If it is not accepted, your payment is refunded in full.', 'nemtly-booking' )
+                : '',
+            'admin_booking_url'     => admin_url( 'admin.php?page=nemtly-booking-bookings&booking_id=' . $booking->get_id() ),
         ];
+    }
+
+    /**
+     * Send a booking email, with any attachments other code adds.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param string  $type    Email type key, e.g. booking_confirmed.
+     * @param string  $to      Recipient.
+     * @param string  $subject Subject.
+     * @param string  $message Body.
+     * @param Booking $booking The booking the email is about.
+     * @param Event   $event   The booked event.
+     *
+     * @return bool Whether wp_mail() accepted the email.
+     */
+    private function send( $type, $to, $subject, $message, Booking $booking, Event $event ) {
+        /**
+         * Filters the files attached to a booking email.
+         *
+         * @since PBOOKING_SINCE
+         *
+         * @param string[] $attachments Absolute file paths. Empty by default.
+         * @param string   $type        Email type key: booking_confirmation, booking_awaiting_approval, booking_confirmed,
+         *                              booking_cancelled, booking_rejected, booking_rescheduled, waitlist_confirmation,
+         *                              admin_notification, admin_awaiting_approval, admin_booking_rescheduled or reminder.
+         * @param Booking  $booking     The booking the email is about.
+         * @param Event    $event       The booked event.
+         */
+        $attachments = (array) apply_filters( 'nemtly_booking_email_attachments', [], $type, $booking, $event );
+
+        return wp_mail( $to, $subject, $message, $this->get_email_headers(), $attachments );
     }
 
     /**

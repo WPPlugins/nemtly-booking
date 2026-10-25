@@ -47,6 +47,7 @@ class Settings_Service {
         'reminder_hours'              => 24,
         'reminder_subject'            => 'Reminder: {event_title} tomorrow',
         'reminder_message'            => '',
+        'email_attach_ics'            => true,
 
         // Payment Settings
         'stripe_publishable_key'      => '',
@@ -60,8 +61,12 @@ class Settings_Service {
         'manual_payment_instructions' => '',
 
         // Booking Settings
-        'default_booking_status'      => 'confirmed',
+        // Kinds of booking held for approval by default (Event::APPROVAL_KINDS); events can override.
+        'approval_required_for'       => [],
         'cancellation_deadline'       => 24, // hours
+        'reschedule_allowed'          => false,
+        'reschedule_deadline'         => 24, // hours before the current start
+        'reschedule_max'              => 1, // reschedules per booking
 
         // Page Settings — IDs of the WordPress pages hosting each shortcode.
         // 0 means "not selected"; consumers fall back to a search-by-shortcode
@@ -108,6 +113,24 @@ class Settings_Service {
         'captcha_type'                => 'disabled',
         'turnstile_site_key'          => '',
         'turnstile_secret_key'        => '',
+
+        // Booking Form — site-wide custom questions, and hide/relabel for
+        // the adjustable built-in fields. See Booking_Form_Service.
+        'booking_form_fields'         => [],
+        'booking_form_builtin'        => [
+            'phone' => [
+                'hidden' => false,
+                'label'  => '',
+            ],
+            'notes' => [
+                'hidden' => false,
+                'label'  => '',
+            ],
+            'terms' => [
+                'hidden' => false,
+                'label'  => '',
+            ],
+        ],
     ];
 
     /**
@@ -220,6 +243,27 @@ class Settings_Service {
         }
 
         return $reset;
+    }
+
+    /**
+     * Whether a booking of this kind waits for the admin's approval.
+     *
+     * The event's own list wins; an event without one uses the site default.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param \NemtlyBooking\Models\Event $event The booked event.
+     * @param string                      $kind  'free', 'offline' or 'card' (Event::APPROVAL_KINDS).
+     *
+     * @return bool
+     */
+    public function booking_needs_approval( \NemtlyBooking\Models\Event $event, string $kind ): bool {
+        $kinds = $event->get_approval_required_for();
+        if ( null === $kinds ) {
+            $kinds = (array) \NemtlyBooking\Models\Event::sanitize_approval_kinds( (array) $this->get_setting( 'approval_required_for', [] ) );
+        }
+
+        return in_array( $kind, $kinds, true );
     }
 
     /**
@@ -343,9 +387,10 @@ class Settings_Service {
 
                 case 'email_notifications_enabled':
                 case 'allow_guest_booking':
-                case 'require_approval':
                 case 'cancellation_allowed':
+                case 'reschedule_allowed':
                 case 'reminder_enabled':
+                case 'email_attach_ics':
                 case 'accept_stripe':
                 case 'accept_manual_payment':
                     $sanitized[ $key ] = (bool) $value;
@@ -361,8 +406,14 @@ class Settings_Service {
 
                 case 'reminder_hours':
                 case 'cancellation_deadline':
+                case 'reschedule_deadline':
                 case 'dashboard_page_id':
                     $sanitized[ $key ] = intval( $value );
+                    break;
+
+                case 'reschedule_max':
+                    // 0 would leave rescheduling switched on but always blocked.
+                    $sanitized[ $key ] = max( 1, intval( $value ) );
                     break;
 
                 case 'stripe_webhook_url':
@@ -372,7 +423,6 @@ class Settings_Service {
                 case 'timezone':
                 case 'date_format':
                 case 'time_format':
-                case 'default_booking_status':
                     $sanitized[ $key ] = sanitize_text_field( $value );
                     break;
 
@@ -386,8 +436,20 @@ class Settings_Service {
                     $sanitized[ $key ] = sanitize_text_field( $value );
                     break;
 
+                case 'approval_required_for':
+                    $sanitized[ $key ] = (array) \NemtlyBooking\Models\Event::sanitize_approval_kinds( is_array( $value ) ? $value : [] );
+                    break;
+
                 case 'business_hours':
                     $sanitized[ $key ] = is_array( $value ) ? $this->sanitize_business_hours( $value ) : [];
+                    break;
+
+                case 'booking_form_fields':
+                    $sanitized[ $key ] = ( new Booking_Form_Service() )->sanitize_fields( is_array( $value ) ? $value : [] );
+                    break;
+
+                case 'booking_form_builtin':
+                    $sanitized[ $key ] = ( new Booking_Form_Service() )->sanitize_builtin( is_array( $value ) ? $value : [] );
                     break;
 
                 default:

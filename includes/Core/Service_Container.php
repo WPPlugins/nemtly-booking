@@ -90,6 +90,10 @@ class Service_Container {
         $this->container->get( 'email_notification_service' );
         // Initialize notification service (registers event listeners)
         $this->container->get( 'notification_service' );
+        // Attach calendar files to booking emails
+        $this->container->get( 'ics_service' )->register();
+        // Refund held card bookings that are rejected (spec 10)
+        $this->container->get( 'payment_service' )->register();
         // Initialize shortcodes
         $this->container->get( 'shortcodes' );
         $this->container->get( 'dashboard_shortcode' );
@@ -101,6 +105,7 @@ class Service_Container {
         );
         add_action( 'nemtly_booking_event_booking_confirmed', [ $google_calendar_service, 'push_booking' ] );
         add_action( 'nemtly_booking_event_booking_cancelled', [ $google_calendar_service, 'remove_booking' ] );
+        add_action( 'nemtly_booking_event_booking_rescheduled', [ $google_calendar_service, 'update_booking' ] );
     }
 
     /**
@@ -130,6 +135,9 @@ class Service_Container {
         // Register Staff Controller routes
         $staff_controller = $this->container->get( 'staff_controller' );
         $staff_controller->register_routes();
+        // Register Calendar Controller routes
+        $calendar_controller = $this->container->get( 'calendar_controller' );
+        $calendar_controller->register_routes();
         // Register Google Auth Controller routes
         $google_auth_controller = $this->container->get( 'google_auth_controller' );
         $google_auth_controller->register_routes();
@@ -144,9 +152,6 @@ class Service_Container {
      */
     private function register_event_subscribers() {
         $event_manager = $this->container->get( 'event_manager' );
-        // Register booking event subscriber
-        $booking_subscriber = new \NemtlyBooking\Subscribers\Booking_Event_Subscriber();
-        $event_manager->register_subscriber( 'Booking_Event_Subscriber', $booking_subscriber );
         // Register event event subscriber
         $event_subscriber = new \NemtlyBooking\Subscribers\Event_Event_Subscriber();
         $event_manager->register_subscriber( 'Event_Event_Subscriber', $event_subscriber );

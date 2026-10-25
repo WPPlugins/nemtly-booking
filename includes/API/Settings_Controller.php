@@ -1,5 +1,8 @@
 <?php
 /**
+ * DESCRIPTION: REST API controller for plugin settings and event types: reads, validates
+ * and saves the settings the admin Settings screen edits.
+ *
  * Settings Controller
  *
  * REST API controller for plugin settings and event types
@@ -139,6 +142,12 @@ class Settings_Controller extends Nemtly_API {
 
             if ( empty( $settings['stripe_webhook_url'] ) ) {
                 $settings['stripe_webhook_url'] = $default_webhook_url;
+            }
+
+            // The settings screen posts every setting back on save, so a deleted or
+            // unpublished dashboard page would fail validation and block every save.
+            if ( ! $this->validate_page_id( $settings['dashboard_page_id'] ?? 0 ) ) {
+                $settings['dashboard_page_id'] = 0;
             }
 
             return new WP_REST_Response(
@@ -423,6 +432,11 @@ class Settings_Controller extends Nemtly_API {
                 'type'        => 'boolean',
                 'required'    => false,
             ],
+            'email_attach_ics'            => [
+                'description' => __( 'Attach a calendar file (.ics) to confirmed, moved and cancelled customer emails', 'nemtly-booking' ),
+                'type'        => 'boolean',
+                'required'    => false,
+            ],
             'reminder_hours'              => [
                 'description' => __( 'Reminder hours before event', 'nemtly-booking' ),
                 'type'        => 'integer',
@@ -488,6 +502,16 @@ class Settings_Controller extends Nemtly_API {
                 'required'    => false,
             ],
 
+            'approval_required_for'       => [
+                'description' => __( 'Kinds of booking new events hold for approval (free, offline, card)', 'nemtly-booking' ),
+                'type'        => 'array',
+                'required'    => false,
+                'items'       => [
+                    'type' => 'string',
+                    'enum' => \NemtlyBooking\Models\Event::APPROVAL_KINDS,
+                ],
+            ],
+
             'captcha_type'                => [
                 'description' => __( 'CAPTCHA protection type', 'nemtly-booking' ),
                 'type'        => 'string',
@@ -504,6 +528,19 @@ class Settings_Controller extends Nemtly_API {
             'turnstile_secret_key'        => [
                 'description' => __( 'Cloudflare Turnstile secret key', 'nemtly-booking' ),
                 'type'        => 'string',
+                'required'    => false,
+            ],
+
+            'booking_form_fields'         => [
+                'description' => __( 'Site-wide custom booking form questions', 'nemtly-booking' ),
+                'type'        => 'array',
+                'items'       => [ 'type' => 'object' ],
+                'required'    => false,
+            ],
+
+            'booking_form_builtin'        => [
+                'description' => __( 'Hide or relabel the built-in phone, notes and terms fields', 'nemtly-booking' ),
+                'type'        => 'object',
                 'required'    => false,
             ],
         ];

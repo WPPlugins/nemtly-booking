@@ -14,14 +14,15 @@ use NemtlyBooking\Core\Service_Provider;
 use NemtlyBooking\Core\Container;
 use NemtlyBooking\Services\Event_Service;
 use NemtlyBooking\Services\Booking_Service;
+use NemtlyBooking\Services\Booking_Form_Service;
 use NemtlyBooking\Services\Notification_Service;
 use NemtlyBooking\Services\Email_Notification_Service;
+use NemtlyBooking\Services\Ics_Service;
 use NemtlyBooking\Services\Event_Types_Service;
 use NemtlyBooking\Services\Settings_Service;
 use NemtlyBooking\Services\Slot_Service;
 use NemtlyBooking\Services\Staff_Service;
 use NemtlyBooking\Services\Recurrence_Calculator;
-use NemtlyBooking\Subscribers\Booking_Payment_Subscriber;
 
 /**
  * Business Service Provider class
@@ -82,6 +83,14 @@ class Business_Service_Provider extends Service_Provider {
             }
         );
 
+        // Calendar files (.ics) and add-to-calendar links
+        $container->register(
+            'ics_service',
+            function () {
+                return new Ics_Service();
+            }
+        );
+
         // Event Types Service
         $container->register(
             'event_types_service',
@@ -95,6 +104,14 @@ class Business_Service_Provider extends Service_Provider {
             'settings_service',
             function () {
                 return new Settings_Service();
+            }
+        );
+
+        // Booking Form Service
+        $container->register(
+            'booking_form_service',
+            function () {
+                return new Booking_Form_Service();
             }
         );
 
@@ -127,16 +144,6 @@ class Business_Service_Provider extends Service_Provider {
             }
         );
 
-        // Booking Payment Subscriber
-        $container->register(
-            'booking_payment_subscriber',
-            function ( $container ) {
-                return new Booking_Payment_Subscriber(
-                    $container->get( 'booking_repository' )
-                );
-            }
-        );
-
         $this->mark_registered();
     }
 
@@ -148,9 +155,6 @@ class Business_Service_Provider extends Service_Provider {
      * @param Container $container The dependency injection container.
      */
     public function boot( Container $container ) {
-        $subscriber = $container->get( 'booking_payment_subscriber' );
-        $subscriber->register();
-
         $this->mark_booted();
     }
 }

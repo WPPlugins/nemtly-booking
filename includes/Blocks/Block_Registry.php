@@ -69,6 +69,7 @@ class Block_Registry {
         $this->register_block( Query_Loop_Variation::class );
         $this->register_block( Event_Calendar::class );
         $this->register_block( Booking_Calendar::class );
+        $this->register_block( Event_Countdown::class );
     }
 
     /**

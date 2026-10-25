@@ -281,17 +281,10 @@ class Booking_Module extends Module {
             wp_send_json_error( esc_html__( 'Invalid booking ID or status.', 'nemtly-booking' ) );
         }
 
-        $booking = $this->booking_service->get_booking( $booking_id );
-
-        if ( ! $booking ) {
-            wp_send_json_error( esc_html__( 'Booking not found.', 'nemtly-booking' ) );
-        }
-
-        $booking->set_booking_status( $status );
-        $result = $this->booking_service->update_booking( $booking );
-
-        if ( ! $result ) {
-            wp_send_json_error( esc_html__( 'Failed to update booking status.', 'nemtly-booking' ) );
+        try {
+            $this->booking_service->transition_status( $booking_id, $status, [ 'actor' => 'admin' ] );
+        } catch ( \Exception $e ) {
+            wp_send_json_error( esc_html( $e->getMessage() ) );
         }
 
         wp_send_json_success(

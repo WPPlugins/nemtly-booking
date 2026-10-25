@@ -22,35 +22,50 @@ class Event_Creator {
     /**
      * Meta field constants
      */
-    const META_EVENT_DATE         = 'nemtly_event_date';
-    const META_EVENT_TIME         = 'nemtly_event_time';
-    const META_EVENT_DATE_UTC     = 'nemtly_event_date_utc';
-    const META_EVENT_TIME_UTC     = 'nemtly_event_time_utc';
-    const META_EVENT_TIMEZONE     = 'nemtly_event_timezone';
-    const META_EVENT_DURATION     = 'nemtly_event_duration';
-    const META_LOCATION           = 'nemtly_location';
-    const META_MAX_ATTENDEES      = 'nemtly_max_attendees';
-    const META_BOOKING_CUTOFF     = 'nemtly_booking_cutoff';
-    const META_ALLOW_WAITLIST     = 'nemtly_allow_waitlist';
-    const META_RECURRENCE_PATTERN = 'nemtly_recurrence_pattern';
-    const META_RECURRENCE_COUNT   = 'nemtly_recurrence_count';
-    const META_RECURRENCE_END     = 'nemtly_recurrence_end';
-    const META_PARENT_EVENT_ID    = 'nemtly_parent_event_id';
-    const META_IS_RECURRING       = 'nemtly_is_recurring';
-    const META_PRICE              = 'nemtly_price';
-    const META_FEATURED_IMAGE     = '_thumbnail_id';
-    const META_BUFFER_BEFORE      = '_nemtly_buffer_before';
-    const META_BUFFER_AFTER       = '_nemtly_buffer_after';
-    const META_EVENT_END_DATE     = 'nemtly_event_end_date';
-    const META_EVENT_END_TIME     = 'nemtly_event_end_time';
-    const META_EVENT_END_DATE_UTC = 'nemtly_event_end_date_utc';
-    const META_EVENT_END_TIME_UTC = 'nemtly_event_end_time_utc';
-    const META_EVENT_TYPE         = 'nemtly_event_type';
-    const META_AVAILABILITY       = '_nemtly_availability';
-    const META_STAFF              = 'nemtly_staff_ids';
-    const META_STYLING            = 'nemtly_styling';
+    const META_EVENT_DATE            = 'nemtly_event_date';
+    const META_EVENT_TIME            = 'nemtly_event_time';
+    const META_EVENT_DATE_UTC        = 'nemtly_event_date_utc';
+    const META_EVENT_TIME_UTC        = 'nemtly_event_time_utc';
+    const META_EVENT_TIMEZONE        = 'nemtly_event_timezone';
+    const META_EVENT_DURATION        = 'nemtly_event_duration';
+    const META_LOCATION              = 'nemtly_location';
+    const META_VIRTUAL_URL           = 'nemtly_virtual_url';
+    const META_APPROVAL_REQUIRED_FOR = 'nemtly_approval_required_for';
+    const META_MAX_ATTENDEES         = 'nemtly_max_attendees';
+    const META_BOOKING_CUTOFF        = 'nemtly_booking_cutoff';
+    const META_ALLOW_WAITLIST        = 'nemtly_allow_waitlist';
+    const META_RECURRENCE_PATTERN    = 'nemtly_recurrence_pattern';
+    const META_RECURRENCE_COUNT      = 'nemtly_recurrence_count';
+    const META_RECURRENCE_END        = 'nemtly_recurrence_end';
+    const META_PARENT_EVENT_ID       = 'nemtly_parent_event_id';
+    const META_IS_RECURRING          = 'nemtly_is_recurring';
+    const META_PRICE                 = 'nemtly_price';
+    const META_FEATURED_IMAGE        = '_thumbnail_id';
+    const META_BUFFER_BEFORE         = '_nemtly_buffer_before';
+    const META_BUFFER_AFTER          = '_nemtly_buffer_after';
+    const META_EVENT_END_DATE        = 'nemtly_event_end_date';
+    const META_EVENT_END_TIME        = 'nemtly_event_end_time';
+    const META_EVENT_END_DATE_UTC    = 'nemtly_event_end_date_utc';
+    const META_EVENT_END_TIME_UTC    = 'nemtly_event_end_time_utc';
+    const META_EVENT_TYPE            = 'nemtly_event_type';
+    const META_AVAILABILITY          = '_nemtly_availability';
+    const META_STAFF                 = 'nemtly_staff_ids';
+    const META_STYLING               = 'nemtly_styling';
 
 
+
+    /**
+     * Post meta value for an approval list: '' for the site default, else JSON.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param string[]|null $kinds Sanitized kinds, or null for the site default.
+     *
+     * @return string
+     */
+    public static function encode_approval_kinds( ?array $kinds ): string {
+        return null === $kinds ? '' : (string) wp_json_encode( $kinds );
+    }
 
     /**
      * Create a new event
@@ -125,39 +140,41 @@ class Event_Creator {
         $utc_end = self::compute_utc( $event_end_date, $event_end_time, $timezone );
 
         return [
-            'title'              => \sanitize_text_field( $event_data['title'] ?? '' ),
-            'description'        => \wp_kses_post( $event_data['description'] ?? '' ),
-            'event_date'         => $event_date,
-            'event_time'         => $event_time,
-            'event_date_utc'     => $utc['date'],
-            'event_time_utc'     => $utc['time'],
-            'timezone'           => $timezone,
-            'event_end_date'     => $event_end_date,
-            'event_end_time'     => $event_end_time,
-            'event_end_date_utc' => $utc_end['date'],
-            'event_end_time_utc' => $utc_end['time'],
-            'event_duration'     => \absint( $event_data['event_duration'] ?? 60 ),
-            'location'           => \sanitize_text_field( $event_data['location'] ?? '' ),
-            'max_attendees'      => \absint( $event_data['max_attendees'] ?? 0 ),
-            'booking_cutoff'     => \absint( $event_data['booking_cutoff'] ?? 0 ),
-            'allow_waitlist'     => (bool) ( $event_data['allow_waitlist'] ?? false ),
-            'recurrence_pattern' => \sanitize_text_field( $event_data['recurrence_pattern'] ?? 'none' ),
-            'recurrence_count'   => \absint( $event_data['recurrence_count'] ?? 1 ),
-            'recurrence_end'     => \sanitize_text_field( $event_data['recurrence_end'] ?? '' ),
-            'is_recurring'       => (bool) ( $event_data['is_recurring'] ?? false ),
-            'post_status'        => \sanitize_text_field( $event_data['post_status'] ?? 'draft' ),
+            'title'                 => \sanitize_text_field( $event_data['title'] ?? '' ),
+            'description'           => \wp_kses_post( $event_data['description'] ?? '' ),
+            'event_date'            => $event_date,
+            'event_time'            => $event_time,
+            'event_date_utc'        => $utc['date'],
+            'event_time_utc'        => $utc['time'],
+            'timezone'              => $timezone,
+            'event_end_date'        => $event_end_date,
+            'event_end_time'        => $event_end_time,
+            'event_end_date_utc'    => $utc_end['date'],
+            'event_end_time_utc'    => $utc_end['time'],
+            'event_duration'        => \absint( $event_data['event_duration'] ?? 60 ),
+            'location'              => \sanitize_text_field( $event_data['location'] ?? '' ),
+            'virtual_url'           => \esc_url_raw( $event_data['virtual_url'] ?? '' ),
+            'approval_required_for' => \NemtlyBooking\Models\Event::sanitize_approval_kinds( $event_data['approval_required_for'] ?? null ),
+            'max_attendees'         => \absint( $event_data['max_attendees'] ?? 0 ),
+            'booking_cutoff'        => \absint( $event_data['booking_cutoff'] ?? 0 ),
+            'allow_waitlist'        => (bool) ( $event_data['allow_waitlist'] ?? false ),
+            'recurrence_pattern'    => \sanitize_text_field( $event_data['recurrence_pattern'] ?? 'none' ),
+            'recurrence_count'      => \absint( $event_data['recurrence_count'] ?? 1 ),
+            'recurrence_end'        => \sanitize_text_field( $event_data['recurrence_end'] ?? '' ),
+            'is_recurring'          => (bool) ( $event_data['is_recurring'] ?? false ),
+            'post_status'           => \sanitize_text_field( $event_data['post_status'] ?? 'draft' ),
             // featured_image can be an attachment ID, external URL or base64 data URL.
             // Don't run sanitize_url() here because data URLs will be stripped — validation/handling
             // is performed in the image handling methods.
-            'featured_image'     => $event_data['featured_image'] ?? '',
-            'price'              => isset( $event_data['price'] ) ? (float) $event_data['price'] : 0,
-            'buffer_before'      => \absint( $event_data['buffer_before'] ?? 0 ),
-            'buffer_after'       => \absint( $event_data['buffer_after'] ?? 0 ),
-            'event_type'         => \sanitize_text_field( $event_data['event_type'] ?? 'one-on-one' ),
-            'availability'       => $this->resolve_availability( $event_data ),
+            'featured_image'        => $event_data['featured_image'] ?? '',
+            'price'                 => isset( $event_data['price'] ) ? (float) $event_data['price'] : 0,
+            'buffer_before'         => \absint( $event_data['buffer_before'] ?? 0 ),
+            'buffer_after'          => \absint( $event_data['buffer_after'] ?? 0 ),
+            'event_type'            => \sanitize_text_field( $event_data['event_type'] ?? 'one-on-one' ),
+            'availability'          => $this->resolve_availability( $event_data ),
             // Already validated by Events_Controller::sanitize_staff_param().
-            'staff'              => is_array( $event_data['staff'] ?? null ) ? $event_data['staff'] : [],
-            'styling'            => self::sanitize_styling( $event_data['styling'] ?? [] ),
+            'staff'                 => is_array( $event_data['staff'] ?? null ) ? $event_data['staff'] : [],
+            'styling'               => self::sanitize_styling( $event_data['styling'] ?? [] ),
         ];
     }
 
@@ -241,31 +258,33 @@ class Event_Creator {
      */
     private function save_event_meta( $post_id, $event_data ) {
         $meta_fields = [
-            self::META_EVENT_DATE         => $event_data['event_date'],
-            self::META_EVENT_TIME         => $event_data['event_time'],
-            self::META_EVENT_DATE_UTC     => $event_data['event_date_utc'],
-            self::META_EVENT_TIME_UTC     => $event_data['event_time_utc'],
-            self::META_EVENT_TIMEZONE     => $event_data['timezone'],
-            self::META_EVENT_END_DATE     => $event_data['event_end_date'],
-            self::META_EVENT_END_TIME     => $event_data['event_end_time'],
-            self::META_EVENT_END_DATE_UTC => $event_data['event_end_date_utc'],
-            self::META_EVENT_END_TIME_UTC => $event_data['event_end_time_utc'],
-            self::META_EVENT_DURATION     => $event_data['event_duration'],
-            self::META_LOCATION           => $event_data['location'],
-            self::META_MAX_ATTENDEES      => $event_data['max_attendees'],
-            self::META_BOOKING_CUTOFF     => $event_data['booking_cutoff'],
-            self::META_ALLOW_WAITLIST     => $event_data['allow_waitlist'],
-            self::META_RECURRENCE_PATTERN => $event_data['recurrence_pattern'],
-            self::META_RECURRENCE_COUNT   => $event_data['recurrence_count'],
-            self::META_RECURRENCE_END     => $event_data['recurrence_end'],
-            self::META_IS_RECURRING       => $event_data['is_recurring'],
-            self::META_PRICE              => $event_data['price'],
-            self::META_BUFFER_BEFORE      => $event_data['buffer_before'],
-            self::META_BUFFER_AFTER       => $event_data['buffer_after'],
-            self::META_EVENT_TYPE         => $event_data['event_type'] ?? 'one-on-one',
-            self::META_AVAILABILITY       => wp_json_encode( $event_data['availability'] ?? [] ),
-            self::META_STAFF              => wp_json_encode( $event_data['staff'] ?? [] ),
-            self::META_STYLING            => wp_json_encode( $event_data['styling'] ?? [] ),
+            self::META_EVENT_DATE            => $event_data['event_date'],
+            self::META_EVENT_TIME            => $event_data['event_time'],
+            self::META_EVENT_DATE_UTC        => $event_data['event_date_utc'],
+            self::META_EVENT_TIME_UTC        => $event_data['event_time_utc'],
+            self::META_EVENT_TIMEZONE        => $event_data['timezone'],
+            self::META_EVENT_END_DATE        => $event_data['event_end_date'],
+            self::META_EVENT_END_TIME        => $event_data['event_end_time'],
+            self::META_EVENT_END_DATE_UTC    => $event_data['event_end_date_utc'],
+            self::META_EVENT_END_TIME_UTC    => $event_data['event_end_time_utc'],
+            self::META_EVENT_DURATION        => $event_data['event_duration'],
+            self::META_LOCATION              => $event_data['location'],
+            self::META_VIRTUAL_URL           => $event_data['virtual_url'],
+            self::META_APPROVAL_REQUIRED_FOR => self::encode_approval_kinds( $event_data['approval_required_for'] ),
+            self::META_MAX_ATTENDEES         => $event_data['max_attendees'],
+            self::META_BOOKING_CUTOFF        => $event_data['booking_cutoff'],
+            self::META_ALLOW_WAITLIST        => $event_data['allow_waitlist'],
+            self::META_RECURRENCE_PATTERN    => $event_data['recurrence_pattern'],
+            self::META_RECURRENCE_COUNT      => $event_data['recurrence_count'],
+            self::META_RECURRENCE_END        => $event_data['recurrence_end'],
+            self::META_IS_RECURRING          => $event_data['is_recurring'],
+            self::META_PRICE                 => $event_data['price'],
+            self::META_BUFFER_BEFORE         => $event_data['buffer_before'],
+            self::META_BUFFER_AFTER          => $event_data['buffer_after'],
+            self::META_EVENT_TYPE            => $event_data['event_type'] ?? 'one-on-one',
+            self::META_AVAILABILITY          => wp_json_encode( $event_data['availability'] ?? [] ),
+            self::META_STAFF                 => wp_json_encode( $event_data['staff'] ?? [] ),
+            self::META_STYLING               => wp_json_encode( $event_data['styling'] ?? [] ),
         ];
 
         foreach ( $meta_fields as $meta_key => $meta_value ) {

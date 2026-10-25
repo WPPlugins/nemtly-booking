@@ -33,16 +33,25 @@ class Payment_Controller extends WP_REST_Controller {
 	private $booking_repository;
 
 	/**
+	 * Booking service, the only thing allowed to change a booking's status.
+	 *
+	 * @var \NemtlyBooking\Services\Booking_Service
+	 */
+	private $booking_service;
+
+	/**
 	 * Constructor
 	 *
 	 * @param Payment_Repository_Interface                           $payment_repository Payment repository.
 	 * @param \NemtlyBooking\Interfaces\Booking_Repository_Interface $booking_repository Booking repository.
+	 * @param \NemtlyBooking\Services\Booking_Service                $booking_service    Booking service.
 	 */
-	public function __construct( $payment_repository, $booking_repository ) {
+	public function __construct( $payment_repository, $booking_repository, $booking_service ) {
 		$this->namespace          = 'nemtly-booking/v1';
 		$this->rest_base          = 'payments';
 		$this->payment_repository = $payment_repository;
 		$this->booking_repository = $booking_repository;
+		$this->booking_service    = $booking_service;
 	}
 
 	/**
@@ -238,11 +247,15 @@ class Payment_Controller extends WP_REST_Controller {
 		}
 
 		$booking_id = $payment->get_booking_id();
-		if ( $booking_id ) {
-			$booking = $this->booking_repository->find( $booking_id );
-			if ( $booking ) {
-				$booking->set_booking_status( 'confirmed' );
-				$this->booking_repository->update( $booking );
+		if ( $booking_id && $this->booking_repository->find( $booking_id ) ) {
+			try {
+				$this->booking_service->transition_status( (int) $booking_id, 'confirmed', array( 'actor' => 'payment' ) );
+			} catch ( \Exception $e ) {
+				return new WP_Error(
+					'booking_confirm_failed',
+					$e->getMessage(),
+					array( 'status' => 409 )
+				);
 			}
 		}
 

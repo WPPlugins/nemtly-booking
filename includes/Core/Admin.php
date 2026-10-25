@@ -112,6 +112,16 @@ class Admin {
 			[ $this, 'render_bookings_page' ]
 		);
 
+		// Calendar submenu
+		add_submenu_page(
+			'nemtly-booking',
+			__( 'Calendar', 'nemtly-booking' ),
+			__( 'Calendar', 'nemtly-booking' ),
+			'manage_options',
+			'nemtly-booking-calendar',
+			[ $this, 'render_calendar_page' ]
+		);
+
 		// Payments submenu
 		add_submenu_page(
 			'nemtly-booking',
@@ -202,7 +212,7 @@ class Admin {
         }
         // Enqueue events app scripts on event-related pages
         if ( strpos( $hook, 'new-event' ) !== false ||
-            ( strpos( $hook, 'nemtly-booking' ) !== false && ! strpos( $hook, 'bookings' ) && ! strpos( $hook, 'settings' ) && ! strpos( $hook, 'stats' ) && ! strpos( $hook, 'setup' ) ) ) {
+            ( strpos( $hook, 'nemtly-booking' ) !== false && ! strpos( $hook, 'bookings' ) && ! strpos( $hook, 'settings' ) && ! strpos( $hook, 'stats' ) && ! strpos( $hook, 'setup' ) && ! strpos( $hook, 'calendar' ) ) ) {
             $this->enqueue_events_app_scripts();
         }
 
@@ -216,6 +226,11 @@ class Admin {
 			if ( $this->booking_module ) {
 				$this->booking_module->enqueue_admin_assets( $hook );
 			}
+		}
+
+		// Enqueue calendar app scripts on the calendar page
+		if ( strpos( $hook, 'nemtly-booking-calendar' ) !== false ) {
+			$this->enqueue_calendar_app_scripts();
 		}
 
 		// Enqueue payments app scripts on payments page
@@ -269,14 +284,6 @@ class Admin {
             [ 'wp-components' ],
             $asset_file['version']
         );
-        wp_enqueue_style(
-            'nemtly-events-list',
-            NEMTLY_BOOKING_URL . 'assets/css/event-list.css',
-            [],
-            $asset_file['version']
-        );
-        // Add RTL support - WordPress will automatically load the -rtl version if needed
-        wp_style_add_data( 'nemtly-booking-events-app', 'rtl', 'replace' );
         $business_hours_default = [
             'mon' => [
 				[
@@ -318,15 +325,21 @@ class Admin {
             'nemtly-events-app',
             'nemtlyCreateEvent',
             [
-                'version'       => NEMTLY_BOOKING_VERSION,
-                'restUrl'       => rest_url( 'nemtly-booking/v1' ),
-                'nonce'         => wp_create_nonce( 'wp_rest' ),
-                'pluginUrl'     => NEMTLY_BOOKING_URL,
-                'siteTimezone'  => wp_timezone_string(),
-                'timezones'     => \DateTimeZone::listIdentifiers( \DateTimeZone::ALL ),
-                'templates'     => \NemtlyBooking\Core\Event_Templates::get_all(),
-                'businessHours' => $plugin_settings['business_hours'] ?? $business_hours_default,
-                'strings'       => [
+                'version'             => NEMTLY_BOOKING_VERSION,
+                'restUrl'             => rest_url( 'nemtly-booking/v1' ),
+                'nonce'               => wp_create_nonce( 'wp_rest' ),
+                'pluginUrl'           => NEMTLY_BOOKING_URL,
+                'siteTimezone'        => wp_timezone_string(),
+                'timezones'           => \DateTimeZone::listIdentifiers( \DateTimeZone::ALL ),
+                'templates'           => \NemtlyBooking\Core\Event_Templates::get_all(),
+                'businessHours'       => $plugin_settings['business_hours'] ?? $business_hours_default,
+                // Seeds an event's own question list when its override is switched on.
+                'formFields'          => $plugin_settings['booking_form_fields'] ?? [],
+                // Shown as "Use site default (…)" on the event's Approval choice.
+                'approvalRequiredFor' => (array) \NemtlyBooking\Models\Event::sanitize_approval_kinds( (array) ( $plugin_settings['approval_required_for'] ?? [] ) ),
+                // Whether booking questions may carry conditional logic (Pro, filterable).
+                'conditionalLogic'    => ( new \NemtlyBooking\Services\Booking_Form_Service() )->conditional_logic_enabled(),
+                'strings'             => [
                     'confirmDelete' => __( 'Are you sure you want to delete this event?', 'nemtly-booking' ),
                     'deleteError'   => __( 'Failed to delete event', 'nemtly-booking' ),
                     'loadError'     => __( 'Failed to load events', 'nemtly-booking' ),
@@ -365,6 +378,81 @@ class Admin {
 			</div>
 			<?php
 		}
+	}
+
+	/**
+	 * Render the Calendar page
+	 *
+	 * @since PBOOKING_SINCE
+	 */
+	public function render_calendar_page() {
+		?>
+		<div id="nemtly-admin-calendar-root" class="wrap nb-event-calendar"></div>
+		<?php
+	}
+
+	/**
+	 * Enqueue admin calendar React scripts and styles
+	 *
+	 * @since PBOOKING_SINCE
+	 */
+	private function enqueue_calendar_app_scripts() {
+		$asset_file = include NEMTLY_BOOKING_DIR . 'assets/js/admin-calendar.asset.php';
+
+		wp_enqueue_script(
+			'nemtly-admin-calendar',
+			NEMTLY_BOOKING_URL . 'assets/js/admin-calendar.js',
+			$asset_file['dependencies'],
+			$asset_file['version'],
+			true
+		);
+
+		wp_enqueue_style(
+			'nemtly-admin-calendar',
+			NEMTLY_BOOKING_URL . 'assets/css/admin-calendar.css',
+			[ 'wp-components' ],
+			$asset_file['version']
+		);
+
+		// The shared calendar views read their display options from this global.
+		wp_localize_script(
+			'nemtly-admin-calendar',
+			'nemtlyCalendar',
+			[
+				'defaultView'     => 'month',
+				'availableViews'  => [ 'month', 'week', 'day', 'list' ],
+				'firstDayOfWeek'  => (int) get_option( 'start_of_week', 0 ),
+				'eventsPerCell'   => 3,
+				'showEventTime'   => true,
+				'showBookingBtn'  => false,
+				'colorBy'         => 'none',
+				'siteTimezone'    => wp_timezone_string(),
+				// Value => label maps for the filters and status badges.
+				'eventTypes'      => [
+					\NemtlyBooking\Core\Status::EVENT_TYPE_ONE_ON_ONE => __( 'One-on-one', 'nemtly-booking' ),
+					\NemtlyBooking\Core\Status::EVENT_TYPE_GROUP      => __( 'Group', 'nemtly-booking' ),
+					\NemtlyBooking\Core\Status::EVENT_TYPE_EVENT      => __( 'Event', 'nemtly-booking' ),
+				],
+				'bookingStatuses' => [
+					\NemtlyBooking\Core\Status::BOOKING_PENDING    => __( 'Pending', 'nemtly-booking' ),
+					\NemtlyBooking\Core\Status::BOOKING_CONFIRMED  => __( 'Confirmed', 'nemtly-booking' ),
+					\NemtlyBooking\Core\Status::BOOKING_CANCELLED  => __( 'Cancelled', 'nemtly-booking' ),
+					\NemtlyBooking\Core\Status::BOOKING_REJECTED   => __( 'Rejected', 'nemtly-booking' ),
+					\NemtlyBooking\Core\Status::BOOKING_WAITLISTED => __( 'Waitlisted', 'nemtly-booking' ),
+				],
+				'strings'         => [
+					'today'       => __( 'Today', 'nemtly-booking' ),
+					'month'       => __( 'Month', 'nemtly-booking' ),
+					'week'        => __( 'Week', 'nemtly-booking' ),
+					'day'         => __( 'Day', 'nemtly-booking' ),
+					'list'        => __( 'List', 'nemtly-booking' ),
+					'viewDetails' => __( 'Open in editor', 'nemtly-booking' ),
+					'noEvents'    => __( 'Nothing scheduled in this period.', 'nemtly-booking' ),
+					'error'       => __( 'Could not load the calendar. Please try again.', 'nemtly-booking' ),
+					'retry'       => __( 'Retry', 'nemtly-booking' ),
+				],
+			]
+		);
 	}
 
 	/**
@@ -451,13 +539,6 @@ class Admin {
         );
 
         wp_enqueue_style(
-            'nemtly-settings-app',
-            NEMTLY_BOOKING_URL . 'assets/css/settings-app.css',
-            [ 'wp-components' ],
-            $asset_file['version']
-        );
-
-        wp_enqueue_style(
             'nemtly-settings-app-css',
             NEMTLY_BOOKING_URL . 'assets/css/settings-app-css.css',
             [ 'wp-components' ],
@@ -469,6 +550,7 @@ class Admin {
             'nemtly-settings-app',
             'nemtlySettings',
             [
+                'conditionalLogic' => ( new \NemtlyBooking\Services\Booking_Form_Service() )->conditional_logic_enabled(),
                 'version'   => NEMTLY_BOOKING_VERSION,
                 'restUrl'   => rest_url( 'nemtly-booking/v1' ),
                 'nonce'     => wp_create_nonce( 'wp_rest' ),

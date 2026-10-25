@@ -1,5 +1,8 @@
 <?php
 /**
+ * DESCRIPTION: Stripe payment gateway: PaymentIntents, refunds, webhook verification,
+ * and conversion between amounts and Stripe's smallest currency unit.
+ *
  * Stripe Gateway
  *
  * @package NemtlyBooking
@@ -18,6 +21,13 @@ use Stripe\Webhook;
  * Class Stripe_Gateway
  */
 class Stripe_Gateway implements Payment_Gateway_Interface {
+    /**
+     * Currencies Stripe charges in whole units (no cents).
+     *
+     * @var string[]
+     */
+    const ZERO_DECIMAL_CURRENCIES = [ 'BIF', 'CLP', 'DJF', 'GNF', 'JPY', 'KMF', 'KRW', 'MGA', 'PYG', 'RWF', 'UGX', 'VND', 'VUV', 'XAF', 'XOF', 'XPF' ];
+
     /**
      * Settings service
      *
@@ -128,7 +138,9 @@ class Stripe_Gateway implements Payment_Gateway_Interface {
         try {
             $params = [ 'payment_intent' => $transaction_id ];
             if ( $amount ) {
-                $params['amount'] = $this->calculate_amount( $amount, 'USD' ); // Assuming USD for now or check currency
+                // A partial refund is sent in minor units, so it needs the charge's own currency.
+                $currency         = PaymentIntent::retrieve( $transaction_id )->currency;
+                $params['amount'] = $this->calculate_amount( $amount, $currency );
             }
 
             Refund::create( $params );
@@ -197,13 +209,55 @@ class Stripe_Gateway implements Payment_Gateway_Interface {
      * @return int
      */
     private function calculate_amount( $amount, $currency ) {
-        // Zero-decimal currencies
-        $zero_decimal = [ 'BIF', 'CLP', 'DJF', 'GNF', 'JPY', 'KMF', 'KRW', 'MGA', 'PYG', 'RWF', 'UGX', 'VND', 'VUV', 'XAF', 'XOF', 'XPF' ];
+        return self::to_minor_units( $amount, $currency );
+    }
 
-        if ( in_array( strtoupper( $currency ), $zero_decimal, true ) ) {
+    /**
+     * Convert an amount to Stripe's smallest currency unit (e.g. 45.00 USD -> 4500, 5000 JPY -> 5000).
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param float  $amount   Amount in the currency's normal unit.
+     * @param string $currency Currency code.
+     *
+     * @return int
+     */
+    public static function to_minor_units( $amount, $currency ) {
+        if ( self::is_zero_decimal( $currency ) ) {
             return (int) $amount;
         }
 
         return (int) round( $amount * 100 );
+    }
+
+    /**
+     * Convert an amount from Stripe's smallest currency unit (e.g. 4500 USD -> 45.0, 5000 JPY -> 5000.0).
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param int    $amount   Amount in minor units, as Stripe reports it.
+     * @param string $currency Currency code.
+     *
+     * @return float
+     */
+    public static function from_minor_units( $amount, $currency ) {
+        if ( self::is_zero_decimal( $currency ) ) {
+            return (float) $amount;
+        }
+
+        return $amount / 100;
+    }
+
+    /**
+     * Whether Stripe charges this currency in whole units.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param string $currency Currency code.
+     *
+     * @return bool
+     */
+    private static function is_zero_decimal( $currency ) {
+        return in_array( strtoupper( $currency ), self::ZERO_DECIMAL_CURRENCIES, true );
     }
 }

@@ -1,1 +1,0 @@
-{"version":3,"file":"js/blocks/price/style-index.css","mappings":";;;AAAA;EACC;EACA;AACD,C","sources":["webpack://nemtly-booking/./src/blocks/price/style.scss"],"sourcesContent":[".nemtly-event-price {\n\tcolor: currentcolor;\n\tfont-weight: 700;\n}\n"],"names":[],"sourceRoot":""}

@@ -169,7 +169,11 @@ class Slot_Service {
 	 * @return array Slot arrays.
 	 */
 	private function get_unstaffed_slots( Event $event, string $date, array $windows ): array {
-		$raw_slots = $this->build_grid( $windows, $event->get_duration(), $event->get_buffer_before(), $event->get_buffer_after() );
+		$raw_slots = $this->drop_closed_slots(
+			$event,
+			$date,
+			$this->build_grid( $windows, $event->get_duration(), $event->get_buffer_before(), $event->get_buffer_after() )
+		);
 		if ( empty( $raw_slots ) ) {
 			return [];
 		}
@@ -254,7 +258,7 @@ class Slot_Service {
 		$buffer_before = $event->get_buffer_before();
 		$buffer_after  = $event->get_buffer_after();
 
-		$raw_slots = $this->build_grid( $windows, $grid_duration, $buffer_before, $buffer_after );
+		$raw_slots = $this->drop_closed_slots( $event, $date, $this->build_grid( $windows, $grid_duration, $buffer_before, $buffer_after ) );
 		if ( empty( $raw_slots ) ) {
 			return [];
 		}
@@ -552,6 +556,29 @@ class Slot_Service {
 	}
 
 	/**
+	 * Drop grid slots that can no longer be booked: already started, or inside
+	 * the event's "close bookings N hours ahead" cutoff.
+	 *
+	 * @since PBOOKING_SINCE
+	 *
+	 * @param Event  $event     The event.
+	 * @param string $date      Date string (Y-m-d).
+	 * @param array  $raw_slots Grid slots as [ 'start', 'end' ] H:i pairs.
+	 *
+	 * @return array The slots still open for booking.
+	 */
+	private function drop_closed_slots( Event $event, string $date, array $raw_slots ): array {
+		return array_values(
+			array_filter(
+				$raw_slots,
+				function ( $slot ) use ( $event, $date ) {
+					return ! $event->is_booking_closed( $date, $slot['start'] );
+				}
+			)
+		);
+	}
+
+	/**
 	 * Convert H:i windows to minute pairs.
 	 *
 	 * @since PBOOKING_SINCE
@@ -720,9 +747,47 @@ class Slot_Service {
 			$candidate_dates = array_values( $candidate_dates );
 
 			$candidate_dates = $this->filter_dates_by_staff( $event, $candidate_dates, $availability, $staff_id );
+			$candidate_dates = $this->drop_closed_dates( $event, $candidate_dates, $availability );
 		}
 
 		return array_slice( $candidate_dates, 0, $limit );
+	}
+
+	/**
+	 * Drop dates whose every slot has closed: today once its last slot has
+	 * started, and the days inside the event's booking cutoff.
+	 *
+	 * Only dates up to a day past the cutoff are checked; later ones always
+	 * have open slots.
+	 *
+	 * @since PBOOKING_SINCE
+	 *
+	 * @param Event $event        The event.
+	 * @param array $dates        Candidate dates (Y-m-d).
+	 * @param array $availability Event availability keyed by day.
+	 *
+	 * @return array Dates that still have at least one open slot.
+	 */
+	private function drop_closed_dates( Event $event, array $dates, array $availability ): array {
+		$horizon = gmdate( 'Y-m-d', time() + ( $event->get_booking_cutoff() + 24 ) * 3600 );
+
+		return array_values(
+			array_filter(
+				$dates,
+				function ( $date ) use ( $event, $availability, $horizon ) {
+					if ( $date > $horizon ) {
+						return true;
+					}
+
+					// ponytail: uses the event's own duration; a staff member with a longer
+					// one may end their day sooner. Check per staff if that ever matters.
+					$windows = $availability[ $this->get_day_key( $date ) ] ?? [];
+					$grid    = $this->build_grid( $windows, $event->get_duration(), $event->get_buffer_before(), $event->get_buffer_after() );
+
+					return ! empty( $this->drop_closed_slots( $event, $date, $grid ) );
+				}
+			)
+		);
 	}
 
 	/**

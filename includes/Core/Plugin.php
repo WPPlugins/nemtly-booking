@@ -115,6 +115,10 @@ class Plugin {
         $pattern_manager = new Pattern_Manager();
         $pattern_manager->init();
 
+        // Serve the built -rtl.css twin of every plugin stylesheet on RTL sites.
+        $rtl_styles = new Rtl_Styles( NEMTLY_BOOKING_URL . 'assets/', NEMTLY_BOOKING_PATH . 'assets/' );
+        $rtl_styles->init();
+
         // Register Elementor widgets (self-guarding — hooks only fire when Elementor is active).
         $elementor_integration = new Elementor_Integration();
         $elementor_integration->init();
@@ -194,6 +198,9 @@ class Plugin {
         // Support sorting by meta_value in REST API for events
         add_filter( 'rest_nemtly_event_collection_params', [ $this, 'add_rest_orderby_params' ] );
         add_filter( 'rest_nemtly_event_query', [ $this, 'handle_rest_orderby_params' ], 10, 2 );
+
+        // Staff keep their role through any role change (profile form, bulk edit, REST)
+        add_action( 'set_user_role', [ $this->container->get( 'staff_service' ), 'keep_staff_role' ] );
 
         // Initialize admin functionality
         if ( is_admin() ) {
@@ -472,6 +479,7 @@ class Plugin {
             Event_Creator::META_EVENT_TYPE     => 'string',
             Event_Creator::META_EVENT_DATE_UTC => 'string',
             Event_Creator::META_EVENT_TIME_UTC => 'string',
+            Event_Creator::META_PRICE          => 'string',
         ];
 
         foreach ( $meta_fields as $meta_key => $type ) {
@@ -512,9 +520,9 @@ class Plugin {
             return;
         }
 
-        $nemtly_booking_event_date = get_post_meta( $post->ID, '_nemtly_event_date', true );
-        $nemtly_booking_event_time = get_post_meta( $post->ID, '_nemtly_event_time', true );
-        $nemtly_booking_location   = get_post_meta( $post->ID, '_nemtly_location', true );
+        $nemtly_booking_event_date = get_post_meta( $post->ID, Event_Creator::META_EVENT_DATE, true );
+        $nemtly_booking_event_time = get_post_meta( $post->ID, Event_Creator::META_EVENT_TIME, true );
+        $nemtly_booking_location   = get_post_meta( $post->ID, Event_Creator::META_LOCATION, true );
 
         ?>
         <!-- Open Graph Meta Tags -->

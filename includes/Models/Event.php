@@ -9,6 +9,13 @@ namespace NemtlyBooking\Models;
 
 class Event {
     /**
+     * Kinds of booking that can be held for approval.
+     *
+     * @var string[]
+     */
+    const APPROVAL_KINDS = [ 'free', 'offline', 'card' ];
+
+    /**
      * Event ID
      *
      * @var int
@@ -105,6 +112,20 @@ class Event {
      * @var string
      */
     private $location;
+
+    /**
+     * Meeting link for a virtual or hybrid event
+     *
+     * @var string
+     */
+    private $virtual_url;
+
+    /**
+     * Kinds of booking held for approval, or null to use the site default
+     *
+     * @var string[]|null
+     */
+    private $approval_required_for;
 
     /**
      * Maximum attendees allowed
@@ -246,6 +267,8 @@ class Event {
      * @type string $time               The event time.
      * @type int    $duration           The event duration.
      * @type string $location           The event location.
+     * @type string $virtual_url        The meeting link for a virtual or hybrid event.
+     * @type array|null $approval_required_for Kinds of booking held for approval (see APPROVAL_KINDS), or null for the site default.
      * @type int    $max_attendees      The maximum number of attendees.
      * @type int    $booking_cutoff     The booking cutoff time in hours.
      * @type bool   $allow_waitlist     Whether to allow waitlist.
@@ -260,37 +283,39 @@ class Event {
      * @type int    $buffer_after       Minutes blocked after the event end.
      */
     public function __construct( $args = [] ) {
-        $this->id                 = ! empty( $args['id'] ) ? $args['id'] : 0;
-        $this->title              = ! empty( $args['title'] ) ? $args['title'] : '';
-        $this->description        = ! empty( $args['description'] ) ? $args['description'] : '';
-        $this->date               = ! empty( $args['date'] ) ? $args['date'] : '';
-        $this->time               = ! empty( $args['time'] ) ? $args['time'] : '';
-        $this->end_date           = ! empty( $args['end_date'] ) ? $args['end_date'] : '';
-        $this->end_time           = ! empty( $args['end_time'] ) ? $args['end_time'] : '';
-        $this->date_utc           = ! empty( $args['date_utc'] ) ? $args['date_utc'] : '';
-        $this->time_utc           = ! empty( $args['time_utc'] ) ? $args['time_utc'] : '';
-        $this->end_date_utc       = ! empty( $args['end_date_utc'] ) ? $args['end_date_utc'] : '';
-        $this->end_time_utc       = ! empty( $args['end_time_utc'] ) ? $args['end_time_utc'] : '';
-        $this->timezone           = ! empty( $args['timezone'] ) ? $args['timezone'] : \wp_timezone_string();
-        $this->duration           = ! empty( $args['duration'] ) ? (int) $args['duration'] : 60;
-        $this->location           = ! empty( $args['location'] ) ? $args['location'] : '';
-        $this->max_attendees      = ! empty( $args['max_attendees'] ) ? (int) $args['max_attendees'] : 0;
-        $this->booking_cutoff     = ! empty( $args['booking_cutoff'] ) ? (int) $args['booking_cutoff'] : 0;
-        $this->allow_waitlist     = ! empty( $args['allow_waitlist'] ) ? (bool) $args['allow_waitlist'] : false;
-        $this->recurrence_pattern = ! empty( $args['recurrence_pattern'] ) ? $args['recurrence_pattern'] : 'none';
-        $this->recurrence_count   = ! empty( $args['recurrence_count'] ) ? (int) $args['recurrence_count'] : 1;
-        $this->recurrence_end     = ! empty( $args['recurrence_end'] ) ? $args['recurrence_end'] : '';
-        $this->parent_event_id    = ! empty( $args['parent_event_id'] ) ? (int) $args['parent_event_id'] : 0;
-        $this->is_recurring       = ! empty( $args['is_recurring'] ) ? (bool) $args['is_recurring'] : false;
-        $this->status             = ! empty( $args['status'] ) ? $args['status'] : 'draft';
-        $this->event_type         = ! empty( $args['event_type'] ) ? $args['event_type'] : 'one-on-one';
-        $this->availability       = ! empty( $args['availability'] ) ? (array) $args['availability'] : [];
-        $this->staff              = ! empty( $args['staff'] ) ? (array) $args['staff'] : [];
-        $this->buffer_before      = isset( $args['buffer_before'] ) ? (int) $args['buffer_before'] : 0;
-        $this->buffer_after       = isset( $args['buffer_after'] ) ? (int) $args['buffer_after'] : 0;
-        $this->price              = ! empty( $args['price'] ) ? (float) $args['price'] : 0;
-        $this->featured_image     = ! empty( $args['featured_image'] ) ? $args['featured_image'] : '';
-        $this->styling            = ! empty( $args['styling'] ) ? (array) $args['styling'] : [];
+        $this->id                    = ! empty( $args['id'] ) ? $args['id'] : 0;
+        $this->title                 = ! empty( $args['title'] ) ? $args['title'] : '';
+        $this->description           = ! empty( $args['description'] ) ? $args['description'] : '';
+        $this->date                  = ! empty( $args['date'] ) ? $args['date'] : '';
+        $this->time                  = ! empty( $args['time'] ) ? $args['time'] : '';
+        $this->end_date              = ! empty( $args['end_date'] ) ? $args['end_date'] : '';
+        $this->end_time              = ! empty( $args['end_time'] ) ? $args['end_time'] : '';
+        $this->date_utc              = ! empty( $args['date_utc'] ) ? $args['date_utc'] : '';
+        $this->time_utc              = ! empty( $args['time_utc'] ) ? $args['time_utc'] : '';
+        $this->end_date_utc          = ! empty( $args['end_date_utc'] ) ? $args['end_date_utc'] : '';
+        $this->end_time_utc          = ! empty( $args['end_time_utc'] ) ? $args['end_time_utc'] : '';
+        $this->timezone              = ! empty( $args['timezone'] ) ? $args['timezone'] : \wp_timezone_string();
+        $this->duration              = ! empty( $args['duration'] ) ? (int) $args['duration'] : 60;
+        $this->location              = ! empty( $args['location'] ) ? $args['location'] : '';
+        $this->virtual_url           = ! empty( $args['virtual_url'] ) ? $args['virtual_url'] : '';
+        $this->approval_required_for = self::sanitize_approval_kinds( $args['approval_required_for'] ?? null );
+        $this->max_attendees         = ! empty( $args['max_attendees'] ) ? (int) $args['max_attendees'] : 0;
+        $this->booking_cutoff        = ! empty( $args['booking_cutoff'] ) ? (int) $args['booking_cutoff'] : 0;
+        $this->allow_waitlist        = ! empty( $args['allow_waitlist'] ) ? (bool) $args['allow_waitlist'] : false;
+        $this->recurrence_pattern    = ! empty( $args['recurrence_pattern'] ) ? $args['recurrence_pattern'] : 'none';
+        $this->recurrence_count      = ! empty( $args['recurrence_count'] ) ? (int) $args['recurrence_count'] : 1;
+        $this->recurrence_end        = ! empty( $args['recurrence_end'] ) ? $args['recurrence_end'] : '';
+        $this->parent_event_id       = ! empty( $args['parent_event_id'] ) ? (int) $args['parent_event_id'] : 0;
+        $this->is_recurring          = ! empty( $args['is_recurring'] ) ? (bool) $args['is_recurring'] : false;
+        $this->status                = ! empty( $args['status'] ) ? $args['status'] : 'draft';
+        $this->event_type            = ! empty( $args['event_type'] ) ? $args['event_type'] : 'one-on-one';
+        $this->availability          = ! empty( $args['availability'] ) ? (array) $args['availability'] : [];
+        $this->staff                 = ! empty( $args['staff'] ) ? (array) $args['staff'] : [];
+        $this->buffer_before         = isset( $args['buffer_before'] ) ? (int) $args['buffer_before'] : 0;
+        $this->buffer_after          = isset( $args['buffer_after'] ) ? (int) $args['buffer_after'] : 0;
+        $this->price                 = ! empty( $args['price'] ) ? (float) $args['price'] : 0;
+        $this->featured_image        = ! empty( $args['featured_image'] ) ? $args['featured_image'] : '';
+        $this->styling               = ! empty( $args['styling'] ) ? (array) $args['styling'] : [];
     }
 
     /**
@@ -553,6 +578,61 @@ class Event {
     }
 
     /**
+     * Get the meeting link for a virtual or hybrid event.
+     *
+     * @return string
+     */
+    public function get_virtual_url(): string {
+        return $this->virtual_url;
+    }
+
+    /**
+     * Set the meeting link for a virtual or hybrid event.
+     *
+     * @param string $virtual_url The meeting link.
+     */
+    public function set_virtual_url( string $virtual_url ): void {
+        $this->virtual_url = $virtual_url;
+    }
+
+    /**
+     * Get the kinds of booking this event holds for approval.
+     *
+     * @return string[]|null Null when the event uses the site default.
+     */
+    public function get_approval_required_for(): ?array {
+        return $this->approval_required_for;
+    }
+
+    /**
+     * Set the kinds of booking this event holds for approval.
+     *
+     * @param array|string|null $kinds A list of APPROVAL_KINDS, its JSON, or null/'' for the site default.
+     */
+    public function set_approval_required_for( $kinds ): void {
+        $this->approval_required_for = self::sanitize_approval_kinds( $kinds );
+    }
+
+    /**
+     * Normalise an approval list: keep known kinds only, in APPROVAL_KINDS order.
+     *
+     * @param array|string|null $kinds A list, its JSON (as stored in post meta), or null/'' for the site default.
+     *
+     * @return string[]|null Null means "use the site default"; an empty array means "hold nothing".
+     */
+    public static function sanitize_approval_kinds( $kinds ): ?array {
+        if ( is_string( $kinds ) ) {
+            $kinds = '' === $kinds ? null : json_decode( $kinds, true );
+        }
+
+        if ( ! is_array( $kinds ) ) {
+            return null;
+        }
+
+        return array_values( array_intersect( self::APPROVAL_KINDS, $kinds ) );
+    }
+
+    /**
      * Get the maximum number of attendees.
      *
      * @return int
@@ -586,6 +666,31 @@ class Event {
      */
     public function set_booking_cutoff( int $booking_cutoff ): void {
         $this->booking_cutoff = $booking_cutoff;
+    }
+
+    /**
+     * Check whether bookings have closed for one occurrence.
+     *
+     * Bookings close `booking_cutoff` hours before the start, and always once
+     * the start has passed. The date and time are read in the event's timezone.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param string $date  Occurrence date (Y-m-d).
+     * @param string $start Start time (H:i or H:i:s).
+     *
+     * @return bool True when the occurrence can no longer be booked.
+     */
+    public function is_booking_closed( string $date, string $start ): bool {
+        try {
+            $tz        = new \DateTimeZone( $this->timezone ? $this->timezone : \wp_timezone_string() );
+            $starts_at = new \DateTimeImmutable( $date . ' ' . $start, $tz );
+        } catch ( \Exception $e ) {
+            // An unreadable date or timezone can't be shown to be open.
+            return true;
+        }
+
+        return $starts_at->getTimestamp() - ( $this->booking_cutoff * 3600 ) <= time();
     }
 
     /**
@@ -938,37 +1043,39 @@ class Event {
      */
     public function to_array(): array {
         return [
-            'id'                 => $this->id,
-            'title'              => $this->title,
-            'description'        => $this->description,
-            'date'               => $this->date,
-            'time'               => $this->time,
-            'end_date'           => $this->end_date,
-            'end_time'           => $this->end_time,
-            'date_utc'           => $this->date_utc,
-            'time_utc'           => $this->time_utc,
-            'end_date_utc'       => $this->end_date_utc,
-            'end_time_utc'       => $this->end_time_utc,
-            'timezone'           => $this->timezone,
-            'duration'           => $this->duration,
-            'location'           => $this->location,
-            'max_attendees'      => $this->max_attendees,
-            'booking_cutoff'     => $this->booking_cutoff,
-            'allow_waitlist'     => $this->allow_waitlist,
-            'recurrence_pattern' => $this->recurrence_pattern,
-            'recurrence_count'   => $this->recurrence_count,
-            'recurrence_end'     => $this->recurrence_end,
-            'parent_event_id'    => $this->parent_event_id,
-            'is_recurring'       => $this->is_recurring,
-            'status'             => $this->status,
-            'event_type'         => $this->event_type,
-            'availability'       => $this->availability,
-            'staff'              => $this->staff,
-            'buffer_before'      => $this->buffer_before,
-            'buffer_after'       => $this->buffer_after,
-            'price'              => $this->price,
-            'featured_image'     => $this->featured_image,
-            'styling'            => $this->styling,
+            'id'                    => $this->id,
+            'title'                 => $this->title,
+            'description'           => $this->description,
+            'date'                  => $this->date,
+            'time'                  => $this->time,
+            'end_date'              => $this->end_date,
+            'end_time'              => $this->end_time,
+            'date_utc'              => $this->date_utc,
+            'time_utc'              => $this->time_utc,
+            'end_date_utc'          => $this->end_date_utc,
+            'end_time_utc'          => $this->end_time_utc,
+            'timezone'              => $this->timezone,
+            'duration'              => $this->duration,
+            'location'              => $this->location,
+            'virtual_url'           => $this->virtual_url,
+            'approval_required_for' => $this->approval_required_for,
+            'max_attendees'         => $this->max_attendees,
+            'booking_cutoff'        => $this->booking_cutoff,
+            'allow_waitlist'        => $this->allow_waitlist,
+            'recurrence_pattern'    => $this->recurrence_pattern,
+            'recurrence_count'      => $this->recurrence_count,
+            'recurrence_end'        => $this->recurrence_end,
+            'parent_event_id'       => $this->parent_event_id,
+            'is_recurring'          => $this->is_recurring,
+            'status'                => $this->status,
+            'event_type'            => $this->event_type,
+            'availability'          => $this->availability,
+            'staff'                 => $this->staff,
+            'buffer_before'         => $this->buffer_before,
+            'buffer_after'          => $this->buffer_after,
+            'price'                 => $this->price,
+            'featured_image'        => $this->featured_image,
+            'styling'               => $this->styling,
         ];
     }
 }

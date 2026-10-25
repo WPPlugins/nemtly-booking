@@ -1,7 +1,7 @@
 <?php
 /**
- * DESCRIPTION: Pushes and removes events in Google Calendar when bookings are confirmed or cancelled.
- * Stores the Google Calendar event ID on the booking meta for later deletion.
+ * DESCRIPTION: Pushes, moves and removes events in Google Calendar when bookings are confirmed, rescheduled or cancelled.
+ * Stores the Google Calendar event ID on the booking meta for later updates and deletion.
  *
  * @package NemtlyBooking\Integrations\Google
  */
@@ -143,6 +143,55 @@ class Google_Calendar_Service {
             $service->events->delete( $calendar_id, $gcal_event );
         } catch ( \Exception $e ) {
             error_log( 'Nemtly Google Calendar delete failed: ' . $e->getMessage() );
+        }
+    }
+
+    /**
+     * Move a rescheduled booking's Google Calendar event to its new time.
+     *
+     * A confirmed booking that was never pushed (for example, confirmed before
+     * Google was connected) is pushed now instead.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param array $booking_data Booking data array from the booking rescheduled hook.
+     *
+     * @return void
+     */
+    public function update_booking( $booking_data ) {
+        if ( ! $this->oauth_provider->is_connected() ) {
+            return;
+        }
+
+        $booking    = new Booking( $booking_data );
+        $meta       = $booking->get_booking_meta();
+        $gcal_event = is_array( $meta ) && ! empty( $meta[ self::GCAL_EVENT_META_KEY ] )
+            ? $meta[ self::GCAL_EVENT_META_KEY ]
+            : null;
+
+        if ( ! $gcal_event ) {
+            if ( $booking->is_confirmed() ) {
+                $this->push_booking( $booking_data );
+            }
+            return;
+        }
+
+        $event  = $this->event_repository->find( $booking->get_event_id() );
+        $client = $this->oauth_provider->get_client();
+
+        if ( ! $event || ! $client ) {
+            return;
+        }
+
+        try {
+            $service = new Calendar( $client );
+            $service->events->patch(
+                get_option( Google_OAuth_Provider::CALENDAR_ID_OPTION, 'primary' ),
+                $gcal_event,
+                $this->build_google_event( $booking, $event )
+            );
+        } catch ( \Exception $e ) {
+            error_log( 'Nemtly Google Calendar update failed: ' . $e->getMessage() );
         }
     }
 

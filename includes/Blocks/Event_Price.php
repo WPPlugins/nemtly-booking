@@ -20,6 +20,29 @@ class Event_Price extends Abstract_Block {
     protected $block_name = 'price';
 
     /**
+     * Register the block and give its editor script the currency symbol.
+     *
+     * @since PBOOKING_SINCE
+     */
+    public function register() {
+        parent::register();
+
+        $block_type = \WP_Block_Type_Registry::get_instance()->get_registered( $this->get_name() );
+
+        if ( ! $block_type ) {
+            return;
+        }
+
+        foreach ( $block_type->editor_script_handles as $handle ) {
+            wp_add_inline_script(
+                $handle,
+                'window.nemtlyPriceBlock = ' . wp_json_encode( [ 'currency' => get_option( 'nemtly_currency_symbol', '$' ) ] ) . ';',
+                'before'
+            );
+        }
+    }
+
+    /**
      * Render the block
      *
      * @param array    $attributes Block attributes.

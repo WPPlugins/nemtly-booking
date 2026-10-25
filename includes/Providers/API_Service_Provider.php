@@ -20,6 +20,7 @@ use NemtlyBooking\API\Setup_Controller;
 use NemtlyBooking\API\Payment_Controller;
 use NemtlyBooking\API\Google_Auth_Controller;
 use NemtlyBooking\API\Staff_Controller;
+use NemtlyBooking\API\Calendar_Controller;
 use NemtlyBooking\Integrations\Google\Google_OAuth_Provider;
 
 /**
@@ -83,7 +84,8 @@ class API_Service_Provider extends Service_Provider {
             function ( $container ) {
                 return new Payment_Controller(
                     $container->get( 'payment_repository' ),
-                    $container->get( 'booking_repository' )
+                    $container->get( 'booking_repository' ),
+                    $container->get( 'booking_service' )
                 );
             }
         );
@@ -93,6 +95,14 @@ class API_Service_Provider extends Service_Provider {
             'staff_controller',
             function ( $container ) {
                 return new Staff_Controller( $container );
+            }
+        );
+
+        // Calendar Controller
+        $container->register(
+            'calendar_controller',
+            function ( $container ) {
+                return new Calendar_Controller( $container );
             }
         );
 
