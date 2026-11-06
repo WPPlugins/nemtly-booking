@@ -138,6 +138,9 @@ class Service_Container {
         // Register Calendar Controller routes
         $calendar_controller = $this->container->get( 'calendar_controller' );
         $calendar_controller->register_routes();
+        // Register Coupon Controller routes
+        $coupon_controller = $this->container->get( 'coupon_controller' );
+        $coupon_controller->register_routes();
         // Register Google Auth Controller routes
         $google_auth_controller = $this->container->get( 'google_auth_controller' );
         $google_auth_controller->register_routes();

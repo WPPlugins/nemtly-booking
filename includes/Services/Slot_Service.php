@@ -287,6 +287,7 @@ class Slot_Service {
 			$slot_start_min = $this->to_minutes( $slot['start'] );
 
 			$available_staff = [];
+			$anyone_working  = false;
 			foreach ( $staff as $row ) {
 				$duration     = $this->staff_service->resolve_duration( $event, $row );
 				$slot_end_min = $slot_start_min + $duration;
@@ -295,12 +296,19 @@ class Slot_Service {
 					continue;
 				}
 
+				$anyone_working = true;
+
 				$busy_for_staff = isset( $busy[ $row['user_id'] ] ) ? $busy[ $row['user_id'] ] : [];
 				if ( $this->overlaps_busy( $busy_for_staff, $slot_start_min - $buffer_before, $slot_end_min + $buffer_after ) ) {
 					continue;
 				}
 
 				$available_staff[] = $row['user_id'];
+			}
+
+			// Nobody works then (a lunch break, say): that's no slot at all, not a full one.
+			if ( ! $anyone_working ) {
+				continue;
 			}
 
 			$booked = isset( $booking_counts[ $slot['start'] ] ) ? $booking_counts[ $slot['start'] ] : 0;

@@ -199,11 +199,12 @@ class Dashboard_Shortcode {
         $current_url          = remove_query_arg( [ 'booking_cancelled', 'booking_rescheduled' ] );
         $cancellation_service = $this->cancellation_service;
         $reschedule_service   = $this->reschedule_service;
+        $event_repository     = new \NemtlyBooking\Repositories\Event_Repository();
         // The picker is only needed when at least one booking shows a Reschedule button.
         if ( array_filter( $bookings, [ $this->reschedule_service, 'can_reschedule' ] ) ) {
             $this->enqueue_reschedule_assets();
         }
-        // Variables needed in template: $email, $bookings, $current_url, $cancellation_service, $reschedule_service
+        // Variables needed in template: $email, $bookings, $current_url, $cancellation_service, $reschedule_service, $event_repository
         $template = NEMTLY_BOOKING_PATH . 'templates/dashboard-list.php';
         if ( file_exists( $template ) ) {
             include $template;

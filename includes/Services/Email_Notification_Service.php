@@ -516,7 +516,7 @@ class Email_Notification_Service {
             case 'booking_confirmation':
                 $subject = sprintf(
                     /* translators: %1$s: Site name, %2$s: Event title */
-                    __( '[%1$s] Booking Confirmation - %2$s', 'nemtly-booking' ),
+                    __( '[%1$s] Booking Received - %2$s', 'nemtly-booking' ),
                     $site_name,
                     $event->get_title()
                 );
@@ -679,7 +679,7 @@ class Email_Notification_Service {
         return __(
             'Hello {attendee_name},
 
-Thank you for your booking! This email confirms your reservation for:
+Thank you for your booking! We have received your reservation for:
 
 Event: {event_title}
 Date: {event_date}
@@ -956,6 +956,7 @@ Best regards,
      */
     private function get_email_placeholders( Event $event, Booking $booking ) {
         $event_location = get_post_meta( $event->get_id(), 'nemtly_location', true );
+        $meeting_url    = $booking->get_meeting_url( $event );
         $attendee_phone = $booking->get_attendee_phone();
         $booking_meta   = $booking->get_booking_meta();
 
@@ -972,13 +973,36 @@ Best regards,
             'event_title'     => $event->get_title(),
             'event_date'      => $formatted_date,
             'event_time'      => $formatted_time,
-            'event_location'  => ! empty( $event_location ) ? $event_location : __( 'Not specified', 'nemtly-booking' ),
+            'event_location'  => $this->format_location( (string) $event_location, $meeting_url, $event->get_virtual_url() ),
+            'meeting_url'     => $meeting_url,
             'booking_uuid'    => $booking->get_booking_uuid(),
             'booking_status'  => ucfirst( $booking->get_booking_status() ),
             'booking_date'    => $booking->get_booking_date(),
             'booking_created' => $booking->get_created_at(),
             'custom_fields'   => ( new Booking_Form_Service() )->format_answers( $booking_meta['custom_fields'] ?? [] ),
         ] + $this->get_approval_placeholders( $booking_meta, $booking );
+    }
+
+    /**
+     * Text for {event_location}: the venue, and for an online session the link once the booking is confirmed.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param string $venue       The event's venue.
+     * @param string $meeting_url The link this booking may see, or ''.
+     * @param string $virtual_url The event's link, whoever may see it.
+     *
+     * @return string Location text.
+     */
+    private function format_location( string $venue, string $meeting_url, string $virtual_url ) {
+        $online = '' !== $virtual_url ? __( 'Online', 'nemtly-booking' ) : '';
+        if ( '' !== $meeting_url ) {
+            /* translators: %s: online meeting URL */
+            $online = sprintf( __( 'Online: %s', 'nemtly-booking' ), $meeting_url );
+        }
+        $parts = array_filter( [ $venue, $online ] );
+
+        return $parts ? implode( ' · ', $parts ) : __( 'Not specified', 'nemtly-booking' );
     }
 
     /**

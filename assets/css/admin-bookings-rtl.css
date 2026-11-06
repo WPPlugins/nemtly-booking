@@ -1417,6 +1417,75 @@ select {
 		font-size: 0.8125rem;
 		border-radius: 0.25rem;
 	}
+/* Add and Edit Booking forms */
+.nb-form-row {
+		margin-bottom: 1.5rem;
+	}
+.nb-form-columns {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+		gap: 1rem;
+	}
+.nb-form-actions {
+		display: flex;
+		gap: 0.5rem;
+		margin-top: 2rem;
+		padding-top: 1rem;
+		border-top: 1px solid #D6D4CD;
+	}
+.nb-field-error .components-base-control__help {
+		color: #7F1B15;
+	}
+.nb-has-error input,
+	.nb-has-error select,
+	.nb-has-error textarea {
+		border-color: #B3261E;
+	}
+.nb-slot-picker-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+		gap: 0.5rem;
+	}
+.nb-slot-btn {
+		padding: 0.75rem;
+		font: inherit;
+		font-size: 0.875rem;
+		text-align: center;
+		color: #0F0F10;
+		background: #FFFFFF;
+		border: 1px solid #D6D4CD;
+		border-radius: 0.5rem;
+		cursor: pointer;
+		transition:
+			background-color 150ms ease,
+			border-color 150ms ease,
+			color 150ms ease;
+	}
+.nb-slot-btn:focus-visible {
+		outline: 2px solid #252525;
+		outline-offset: 2px;
+	}
+.nb-slot-btn:hover:not(:disabled) {
+		border-color: #9A9AA3;
+	}
+.nb-slot-btn--selected,
+	.nb-slot-btn--selected:hover:not(:disabled) {
+		color: #FFFFFF;
+		background: #252525;
+		border-color: #252525;
+	}
+.nb-slot-btn--full {
+		color: #9A9AA3;
+		background: #F8F6F1;
+		cursor: not-allowed;
+	}
+.nb-slot-btn__time {
+		font-weight: 500;
+	}
+.nb-slot-btn__info {
+		margin-top: 0.25rem;
+		font-size: 0.75rem;
+	}
 .nb-sr-only {
   position: absolute;
   width: 1px;
@@ -2208,6 +2277,10 @@ select {
 .nb-border-neutral-500 {
   --tw-border-opacity: 1;
   border-color: rgb(154 154 163 / var(--tw-border-opacity, 1));
+}
+.nb-border-neutral-900 {
+  --tw-border-opacity: 1;
+  border-color: rgb(15 15 16 / var(--tw-border-opacity, 1));
 }
 .nb-border-red-200 {
   --tw-border-opacity: 1;
@@ -3438,6 +3511,12 @@ select {
 
   .\32xl\:nb-inline {
     display: inline;
+  }
+}
+@media print {
+
+  .print\:nb-hidden {
+    display: none;
   }
 }
 
@@ -5581,6 +5660,10 @@ select {
   --tw-border-opacity: 1;
   border-color: rgb(154 154 163 / var(--tw-border-opacity, 1));
 }
+.nb-border-neutral-900 {
+  --tw-border-opacity: 1;
+  border-color: rgb(15 15 16 / var(--tw-border-opacity, 1));
+}
 .nb-border-red-200 {
   --tw-border-opacity: 1;
   border-color: rgb(254 202 202 / var(--tw-border-opacity, 1));
@@ -6810,6 +6893,12 @@ select {
 
   .\32xl\:nb-inline {
     display: inline;
+  }
+}
+@media print {
+
+  .print\:nb-hidden {
+    display: none;
   }
 }
 

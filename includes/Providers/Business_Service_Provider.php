@@ -14,6 +14,7 @@ use NemtlyBooking\Core\Service_Provider;
 use NemtlyBooking\Core\Container;
 use NemtlyBooking\Services\Event_Service;
 use NemtlyBooking\Services\Booking_Service;
+use NemtlyBooking\Services\Attendee_Export_Service;
 use NemtlyBooking\Services\Booking_Form_Service;
 use NemtlyBooking\Services\Notification_Service;
 use NemtlyBooking\Services\Email_Notification_Service;
@@ -22,6 +23,7 @@ use NemtlyBooking\Services\Event_Types_Service;
 use NemtlyBooking\Services\Settings_Service;
 use NemtlyBooking\Services\Slot_Service;
 use NemtlyBooking\Services\Staff_Service;
+use NemtlyBooking\Services\Coupon_Service;
 use NemtlyBooking\Services\Recurrence_Calculator;
 
 /**
@@ -60,6 +62,17 @@ class Business_Service_Provider extends Service_Provider {
                     $container->get( 'event_manager' ),
                     $container->get( 'staff_service' ),
                     $container->get( 'slot_service' )
+                );
+            }
+        );
+
+        // Attendee Export Service
+        $container->register(
+            'attendee_export_service',
+            function ( $container ) {
+                return new Attendee_Export_Service(
+                    $container->get( 'booking_repository' ),
+                    $container->get( 'payment_repository' )
                 );
             }
         );
@@ -128,6 +141,14 @@ class Business_Service_Provider extends Service_Provider {
             'staff_service',
             function () {
                 return new Staff_Service();
+            }
+        );
+
+        // Coupon Service
+        $container->register(
+            'coupon_service',
+            function ( $container ) {
+                return new Coupon_Service( $container->get( 'coupon_repository' ) );
             }
         );
 

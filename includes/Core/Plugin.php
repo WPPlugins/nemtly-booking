@@ -178,6 +178,9 @@ class Plugin {
         register_deactivation_hook( NEMTLY_BOOKING_FILE, [ $this, 'deactivate' ] );
         add_action( 'init', [ $this, 'init' ] );
 
+        // Plugin updates don't fire the activation hook, so sync the tables here too.
+        add_action( 'init', [ $this, 'maybe_update_tables' ], 5 );
+
         // Boot telemetry on init so its translated strings load at the correct time
         // (weekly opt-in usage report + deactivation survey).
         add_action( 'init', [ Telemetry_Manager::class, 'init' ] );
@@ -201,6 +204,9 @@ class Plugin {
 
         // Staff keep their role through any role change (profile form, bulk edit, REST)
         add_action( 'set_user_role', [ $this->container->get( 'staff_service' ), 'keep_staff_role' ] );
+
+        // Price displays read this option; unless a site stores one, it follows the currency setting.
+        add_filter( 'default_option_nemtly_currency_symbol', [ $this->container->get( 'settings_service' ), 'get_currency_symbol' ] );
 
         // Initialize admin functionality
         if ( is_admin() ) {
@@ -304,6 +310,27 @@ class Plugin {
     }
 
     /**
+     * Sync the database tables once after the plugin version changes.
+     *
+     * Plugin updates don't fire the activation hook, so a table added in a release
+     * would otherwise be missing on every updated site. This only runs dbDelta on the
+     * current schema, so it is not version migration code: it converts no old data.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @return void
+     */
+    public function maybe_update_tables()
+    {
+        if ( NEMTLY_BOOKING_VERSION === get_option( 'nemtly_booking_db_version' ) ) {
+            return;
+        }
+
+        $this->create_tables();
+        update_option( 'nemtly_booking_db_version', NEMTLY_BOOKING_VERSION );
+    }
+
+    /**
      * Plugin activation
      *
      * @since PBOOKING_SINCE
@@ -312,6 +339,7 @@ class Plugin {
     {
         // Create database tables if needed
         $this->create_tables();
+        update_option( 'nemtly_booking_db_version', NEMTLY_BOOKING_VERSION );
 
         // Register the staff role and its capability
         \NemtlyBooking\Services\Staff_Service::register_role();
@@ -426,6 +454,46 @@ class Plugin {
             KEY booking_id (booking_id),
             KEY transaction_id (transaction_id),
             KEY status (status)
+        ) $charset_collate;";
+
+        $coupons_table = nemtly_booking_get_coupons_table();
+
+        $sql .= "CREATE TABLE {$coupons_table} (
+            id bigint(20) NOT NULL AUTO_INCREMENT,
+            code varchar(50) NOT NULL,
+            description text DEFAULT NULL,
+            discount_type varchar(20) NOT NULL DEFAULT 'percentage',
+            discount_value decimal(10,2) NOT NULL,
+            start_date date DEFAULT NULL,
+            expiry_date date DEFAULT NULL,
+            usage_limit int(11) DEFAULT NULL,
+            usage_limit_per_email int(11) DEFAULT 1,
+            usage_count int(11) NOT NULL DEFAULT 0,
+            minimum_amount decimal(10,2) DEFAULT NULL,
+            maximum_discount decimal(10,2) DEFAULT NULL,
+            applicable_events text DEFAULT NULL,
+            applicable_categories text DEFAULT NULL,
+            status varchar(20) NOT NULL DEFAULT 'active',
+            created_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY  (id),
+            UNIQUE KEY code (code),
+            KEY status (status)
+        ) $charset_collate;";
+
+        $coupon_usage_table = nemtly_booking_get_coupon_usage_table();
+
+        $sql .= "CREATE TABLE {$coupon_usage_table} (
+            id bigint(20) NOT NULL AUTO_INCREMENT,
+            coupon_id bigint(20) NOT NULL,
+            booking_id bigint(20) NOT NULL,
+            attendee_email varchar(255) NOT NULL,
+            discount_amount decimal(10,2) NOT NULL DEFAULT 0,
+            used_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY  (id),
+            UNIQUE KEY coupon_booking (coupon_id, booking_id),
+            KEY coupon_email (coupon_id, attendee_email(191)),
+            KEY booking_id (booking_id)
         ) $charset_collate;";
 
         require_once ABSPATH . 'wp-admin/includes/upgrade.php';

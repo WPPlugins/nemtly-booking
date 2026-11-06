@@ -3302,6 +3302,10 @@ fieldset.nb-field {
   --tw-border-opacity: 1;
   border-color: rgb(154 154 163 / var(--tw-border-opacity, 1));
 }
+.nb-border-neutral-900 {
+  --tw-border-opacity: 1;
+  border-color: rgb(15 15 16 / var(--tw-border-opacity, 1));
+}
 .nb-border-red-200 {
   --tw-border-opacity: 1;
   border-color: rgb(254 202 202 / var(--tw-border-opacity, 1));
@@ -4605,6 +4609,13 @@ fieldset.nb-field {
 
   .\32xl\:nb-inline {
     display: inline;
+  }
+}
+
+@media print {
+
+  .print\:nb-hidden {
+    display: none;
   }
 }
 

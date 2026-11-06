@@ -4,7 +4,7 @@ Tags: booking, appointments, event calendar, appointment scheduling, booking cal
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 2.5.0
+Stable tag: 2.6.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -100,6 +100,8 @@ Schedule classes, training sessions, or courses. Set capacity limits, recurring 
 ### Video Tutorials
 
 * [Install to first booking](https://www.youtube.com/watch?v=ygvW9QaA-e4)
+* [Build an appointment booking system](https://www.youtube.com/watch?v=l9vmNdS8Ls0)
+* [Add custom questions with the booking form builder](https://www.youtube.com/watch?v=7mE1R8ojUL8)
 * [Multi-staff booking](https://www.youtube.com/watch?v=DylS_NNuD08)
 * [Weekly group classes with a waitlist](https://www.youtube.com/watch?v=-LdJGFFdJIc)
 * [Take card payments with Stripe](https://www.youtube.com/watch?v=Eid-WMMZCaE)
@@ -190,7 +192,7 @@ There are no limits. Create as many events and accept as many bookings as you ne
 
 = Can customers reschedule or cancel bookings? =
 
-Customers can view their bookings through the customer dashboard. Admins can manage booking statuses (confirm, cancel, or reject) from the admin panel.
+Customers can reschedule their own bookings from the customer dashboard once you turn it on under Settings > Rescheduling, where you also set a deadline and a limit per booking. Admins can confirm, cancel, or reject bookings from the admin panel.
 
 = Does it work with page builders like Elementor? =
 
@@ -198,7 +200,7 @@ Yes. The Event Calendar is available as a native Elementor widget with live edit
 
 = Are there video tutorials? =
 
-Yes. Step-by-step videos covering setup, multi-staff booking, group classes, and Stripe payments are on the [Nemtly YouTube channel](https://www.youtube.com/@nemtly).
+Yes. Step-by-step videos covering setup, appointment booking, the booking form builder, multi-staff booking, group classes, and Stripe payments are on the [Nemtly YouTube channel](https://www.youtube.com/@nemtly).
 
 = Is the plugin translation-ready? =
 
@@ -215,6 +217,18 @@ Yes. All strings use the `nemtly-booking` text domain and are translation-ready.
 7. The same booking flow on a phone
 
 == Changelog ==
+
+= 2.6.0 06-11-2026 =
+* New - Attendee list with a session filter, CSV export and print sheet
+* New - Use business hours button in the event editor
+* Improved - Multiple choice questions are now called Radio
+* Improved - Staff column in the admin Bookings list
+* Fix - Online meeting links stay private until a booking is confirmed
+* Fix - Pending bookings are no longer told they are confirmed
+* Fix - Prices show the site's currency symbol
+* Fix - Slots are hidden when no assigned staff member is working
+* Fix - The first multiple-choice label selects its option
+* Fix - Add and Edit Booking form styles are restored
 
 = 2.5.0 25-10-2026 =
 * New - Booking form builder: add your own questions to the booking form, site-wide or per event

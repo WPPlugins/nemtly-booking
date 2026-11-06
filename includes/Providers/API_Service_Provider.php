@@ -21,6 +21,7 @@ use NemtlyBooking\API\Payment_Controller;
 use NemtlyBooking\API\Google_Auth_Controller;
 use NemtlyBooking\API\Staff_Controller;
 use NemtlyBooking\API\Calendar_Controller;
+use NemtlyBooking\API\Coupon_Controller;
 use NemtlyBooking\Integrations\Google\Google_OAuth_Provider;
 
 /**
@@ -103,6 +104,14 @@ class API_Service_Provider extends Service_Provider {
             'calendar_controller',
             function ( $container ) {
                 return new Calendar_Controller( $container );
+            }
+        );
+
+        // Coupon Controller
+        $container->register(
+            'coupon_controller',
+            function ( $container ) {
+                return new Coupon_Controller( $container );
             }
         );
 

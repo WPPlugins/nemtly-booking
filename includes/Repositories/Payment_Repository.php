@@ -123,6 +123,42 @@ class Payment_Repository implements Payment_Repository_Interface {
     }
 
     /**
+     * Find the latest payment of each booking in one query.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param int[] $booking_ids Booking IDs.
+     *
+     * @return array<int,Payment> Booking ID => latest payment; bookings without a payment are left out.
+     */
+    public function find_latest_by_booking_ids( array $booking_ids ): array {
+        global $wpdb;
+
+        $booking_ids = array_values( array_unique( array_filter( array_map( 'absint', $booking_ids ) ) ) );
+        if ( empty( $booking_ids ) ) {
+            return [];
+        }
+
+        $placeholders = implode( ', ', array_fill( 0, count( $booking_ids ), '%d' ) );
+        $results      = $wpdb->get_results(
+            $wpdb->prepare(
+                // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Table name is controlled by plugin, IN list holds only placeholders
+                "SELECT * FROM {$this->table_name} WHERE payable_type = 'booking' AND payable_id IN ({$placeholders}) ORDER BY created_at ASC, id ASC",
+                $booking_ids
+            ),
+            ARRAY_A
+        );
+
+        $latest = [];
+        foreach ( (array) $results as $row ) {
+            // Rows arrive oldest first, so the last one written for a booking is its latest.
+            $latest[ (int) $row['payable_id'] ] = new Payment( $row );
+        }
+
+        return $latest;
+    }
+
+    /**
      * Create payment
      *
      * @param mixed $data Payment object or data array.

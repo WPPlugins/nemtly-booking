@@ -333,6 +333,7 @@ class Admin {
                 'timezones'           => \DateTimeZone::listIdentifiers( \DateTimeZone::ALL ),
                 'templates'           => \NemtlyBooking\Core\Event_Templates::get_all(),
                 'businessHours'       => $plugin_settings['business_hours'] ?? $business_hours_default,
+                'currencySymbol'      => get_option( 'nemtly_currency_symbol', '$' ),
                 // Seeds an event's own question list when its override is switched on.
                 'formFields'          => $plugin_settings['booking_form_fields'] ?? [],
                 // Shown as "Use site default (…)" on the event's Approval choice.

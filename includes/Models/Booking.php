@@ -447,6 +447,28 @@ class Booking implements Payable {
     }
 
     /**
+     * The link this booking's customer joins an online session with.
+     *
+     * A pending, cancelled or rejected booking gets none, so an unpaid or refused
+     * customer can't reach the session.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param Event $event The booked event.
+     *
+     * @return string Meeting URL, or '' when there is none or the booking isn't confirmed.
+     */
+    public function get_meeting_url( Event $event ): string {
+        if ( ! $this->is_confirmed() ) {
+            return '';
+        }
+
+        $meta = $this->get_booking_meta();
+
+        return ! empty( $meta['meeting']['url'] ) ? (string) $meta['meeting']['url'] : $event->get_virtual_url();
+    }
+
+    /**
      * Check if booking is pending
      *
      * @return bool

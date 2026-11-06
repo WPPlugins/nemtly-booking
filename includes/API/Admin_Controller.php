@@ -121,43 +121,6 @@ class Admin_Controller extends Nemtly_API {
                 ],
             ]
         );
-
-        // Export data endpoint
-        register_rest_route(
-            $this->namespace,
-            '/' . $this->rest_base . '/export',
-            [
-                [
-                    'methods'             => \WP_REST_Server::CREATABLE,
-                    'callback'            => [ $this, 'export_data' ],
-                    'permission_callback' => [ $this, 'check_admin_permissions' ],
-                    'args'                => [
-                        'type'      => [
-                            'type'        => 'string',
-                            'required'    => true,
-                            'enum'        => [ 'events', 'bookings', 'all' ],
-                            'description' => __( 'Data type to export.', 'nemtly-booking' ),
-                        ],
-                        'format'    => [
-                            'type'        => 'string',
-                            'default'     => 'csv',
-                            'enum'        => [ 'csv', 'json' ],
-                            'description' => __( 'Export format.', 'nemtly-booking' ),
-                        ],
-                        'date_from' => [
-                            'type'        => 'string',
-                            'format'      => 'date',
-                            'description' => __( 'Start date for export.', 'nemtly-booking' ),
-                        ],
-                        'date_to'   => [
-                            'type'        => 'string',
-                            'format'      => 'date',
-                            'description' => __( 'End date for export.', 'nemtly-booking' ),
-                        ],
-                    ],
-                ],
-            ]
-        );
     }
 
     /**
@@ -346,47 +309,6 @@ class Admin_Controller extends Nemtly_API {
         } catch ( \Exception $e ) {
             return new WP_Error(
                 'admin_system_status_error',
-                $e->getMessage(),
-                [ 'status' => 500 ]
-            );
-        }
-    }
-
-    /**
-     * Export data
-     *
-     * @since PBOOKING_SINCE
-     *
-     * @param WP_REST_Request $request Full details about the request.
-     *
-     * @return WP_REST_Response|WP_Error Response object on success, or WP_Error object on failure.
-     */
-    public function export_data( $request ) {
-        $type      = $request->get_param( 'type' );
-        $format    = $request->get_param( 'format' );
-        $date_from = $request->get_param( 'date_from' );
-        $date_to   = $request->get_param( 'date_to' );
-
-        try {
-            $export_data = $this->prepare_export_data( $type, $date_from, $date_to );
-            $filename    = $this->generate_export_filename( $type, $format );
-
-            if ( 'csv' === $format ) {
-                $this->export_csv( $export_data, $filename );
-            } else {
-                $this->export_json( $export_data, $filename );
-            }
-
-            return rest_ensure_response(
-                [
-					'success'  => true,
-					'message'  => __( 'Export completed successfully.', 'nemtly-booking' ),
-					'filename' => $filename,
-				]
-            );
-        } catch ( \Exception $e ) {
-            return new WP_Error(
-                'admin_export_error',
                 $e->getMessage(),
                 [ 'status' => 500 ]
             );
@@ -674,60 +596,5 @@ class Admin_Controller extends Nemtly_API {
         return [
             'bookings_table' => $exists,
         ];
-    }
-
-    /**
-     * Prepare export data
-     *
-     * @since PBOOKING_SINCE
-     *
-     * @param string $type Data type to export.
-     * @param string $date_from Start date.
-     * @param string $date_to End date.
-     *
-     * @return array Export data.
-     */
-    private function prepare_export_data( $type, $date_from, $date_to ) {
-        // Implementation for export data preparation
-        return [];
-    }
-
-    /**
-     * Generate export filename
-     *
-     * @since PBOOKING_SINCE
-     *
-     * @param string $type Data type.
-     * @param string $format Export format.
-     *
-     * @return string Filename.
-     */
-    private function generate_export_filename( $type, $format ) {
-        $timestamp = gmdate( 'Y-m-d_H-i-s' );
-        return "nemtly-booking-{$type}-{$timestamp}.{$format}";
-    }
-
-    /**
-     * Export CSV data
-     *
-     * @since PBOOKING_SINCE
-     *
-     * @param array  $data Export data.
-     * @param string $filename Filename.
-     */
-    private function export_csv( $data, $filename ) {
-        // Implementation for CSV export
-    }
-
-    /**
-     * Export JSON data
-     *
-     * @since PBOOKING_SINCE
-     *
-     * @param array  $data Export data.
-     * @param string $filename Filename.
-     */
-    private function export_json( $data, $filename ) {
-        // Implementation for JSON export
     }
 }

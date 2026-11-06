@@ -7,6 +7,7 @@
  * @var string            $current_url Current URL for pagination/actions.
  * @var NemtlyBooking\Services\Attendee_Cancellation_Service $cancellation_service Cancellation rules.
  * @var NemtlyBooking\Services\Attendee_Reschedule_Service   $reschedule_service   Reschedule rules.
+ * @var NemtlyBooking\Repositories\Event_Repository          $event_repository     Finds each booking's event.
  * @package Nemtly_Booking
  */
 
@@ -45,6 +46,7 @@ defined( 'ABSPATH' ) || exit;
             <table class="nb-table">
                 <thead>
                     <tr>
+                        <th><?php esc_html_e( 'Event', 'nemtly-booking' ); ?></th>
                         <th><?php esc_html_e( 'Date', 'nemtly-booking' ); ?></th>
                         <th><?php esc_html_e( 'Time', 'nemtly-booking' ); ?></th>
                         <th><?php esc_html_e( 'Status', 'nemtly-booking' ); ?></th>
@@ -53,7 +55,10 @@ defined( 'ABSPATH' ) || exit;
                 </thead>
                 <tbody>
                     <?php foreach ( $bookings as $booking ) : ?>
+                        <?php $booking_event = $event_repository->find( $booking->get_event_id() ); ?>
+                        <?php $meeting_url = $booking_event ? $booking->get_meeting_url( $booking_event ) : ''; ?>
                         <tr>
+                            <td><?php echo esc_html( $booking_event ? $booking_event->get_title() : '' ); ?></td>
                             <td><?php echo esc_html( $booking->get_booking_date() ); ?></td>
                             <td><?php echo esc_html( $booking->get_booking_start() ); ?></td>
                             <td>
@@ -69,6 +74,11 @@ defined( 'ABSPATH' ) || exit;
                                 </span>
                             </td>
                             <td>
+                                <?php if ( '' !== $meeting_url ) : ?>
+                                    <a class="nb-btn nb-btn-small nb-btn-outline" href="<?php echo esc_url( $meeting_url ); ?>" target="_blank" rel="noopener noreferrer">
+                                        <?php esc_html_e( 'Join meeting', 'nemtly-booking' ); ?>
+                                    </a>
+                                <?php endif; ?>
                                 <?php if ( $reschedule_service->can_reschedule( $booking ) ) : ?>
                                     <button type="button" class="nb-btn nb-btn-small nb-btn-outline nemtly-reschedule-booking"
                                         data-booking-id="<?php echo esc_attr( $booking->get_id() ); ?>"

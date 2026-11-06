@@ -15,6 +15,7 @@ use NemtlyBooking\Core\Container;
 use NemtlyBooking\Repositories\Event_Repository;
 use NemtlyBooking\Repositories\Booking_Repository;
 use NemtlyBooking\Repositories\User_Repository;
+use NemtlyBooking\Repositories\Coupon_Repository;
 
 /**
  * Repository Service Provider class
@@ -52,6 +53,14 @@ class Repository_Service_Provider extends Service_Provider {
             'user_repository',
             function () {
                 return new User_Repository();
+            }
+        );
+
+        // Coupon Repository
+        $container->register(
+            'coupon_repository',
+            function () {
+                return new Coupon_Repository();
             }
         );
 

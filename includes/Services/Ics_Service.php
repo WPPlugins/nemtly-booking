@@ -132,7 +132,7 @@ class Ics_Service {
         $times = self::get_times( $booking, $event, wp_timezone_string() );
         $meta  = $booking->get_booking_meta();
 
-        $meeting_url = ! empty( $meta['meeting']['url'] ) ? (string) $meta['meeting']['url'] : $event->get_virtual_url();
+        $meeting_url = $booking->get_meeting_url( $event );
         $location    = '' !== $meeting_url ? $meeting_url : $event->get_location();
 
         $description = [];

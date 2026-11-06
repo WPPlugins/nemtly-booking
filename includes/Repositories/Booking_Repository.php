@@ -212,48 +212,10 @@ class Booking_Repository {
             'attendee_email' => '',
             'date_from'      => '',
             'date_to'        => '',
+            'session_start'  => '',
         ];
         $args     = wp_parse_args( $args, $defaults );
-        // Build WHERE clause
-        $where_conditions = [];
-        $where_values     = [];
-        if ( ! empty( $args['status'] ) ) {
-            $where_conditions[] = 'booking_status = %s';
-            $where_values[]     = $args['status'];
-        }
-        if ( ! empty( $args['event_id'] ) ) {
-            $where_conditions[] = 'event_id = %d';
-            $where_values[]     = (int) $args['event_id'];
-        }
-        if ( ! empty( $args['user_id'] ) ) {
-            $where_conditions[] = 'user_id = %d';
-            $where_values[]     = (int) $args['user_id'];
-        }
-        if ( ! empty( $args['staff_id'] ) ) {
-            $where_conditions[] = 'staff_id = %d';
-            $where_values[]     = (int) $args['staff_id'];
-        }
-        // Search functionality
-        if ( ! empty( $args['search'] ) ) {
-            $search_term        = '%' . $wpdb->esc_like( $args['search'] ) . '%';
-            $where_conditions[] = '(attendee_name LIKE %s OR attendee_email LIKE %s OR booking_uuid LIKE %s)';
-            $where_values[]     = $search_term;
-            $where_values[]     = $search_term;
-            $where_values[]     = $search_term;
-        }
-        if ( ! empty( $args['attendee_email'] ) ) {
-            $where_conditions[] = 'attendee_email = %s';
-            $where_values[]     = $args['attendee_email'];
-        }
-        // Date range filtering
-        if ( ! empty( $args['date_from'] ) ) {
-            $where_conditions[] = 'booking_date >= %s';
-            $where_values[]     = $args['date_from'];
-        }
-        if ( ! empty( $args['date_to'] ) ) {
-            $where_conditions[] = 'booking_date <= %s';
-            $where_values[]     = $args['date_to'];
-        }
+        [ $where_clause, $where_values ] = $this->build_where( $args );
         // Build ORDER BY clause
         $allowed_orderby = [ 'id', 'created_at', 'updated_at', 'booking_date', 'attendee_name' ];
         $orderby         = in_array( $args['orderby'], $allowed_orderby, true ) ? $args['orderby'] : 'created_at';
@@ -262,7 +224,6 @@ class Booking_Repository {
         $limit  = absint( $args['per_page'] );
         $offset = ( absint( $args['page'] ) - 1 ) * $limit;
         // Construct the base query with proper preparation
-        $where_clause = ! empty( $where_conditions ) ? 'WHERE ' . implode( ' AND ', $where_conditions ) : '';
         // Prepare the query with values - table name and column names are controlled by plugin
         if ( ! empty( $where_values ) ) {
             $results = $wpdb->get_results(
@@ -271,7 +232,7 @@ class Booking_Repository {
                     "SELECT id, event_id, user_id, staff_id, booking_uuid, booking_status, attendee_name, attendee_email,
                             attendee_phone, booking_date, booking_start, booking_end, booking_meta, created_at, updated_at
                             FROM {$this->table_name} {$where_clause} " // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-                    . "ORDER BY {$orderby} {$order} " // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+                    . "ORDER BY {$orderby} {$order}, id {$order} " // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
                     . 'LIMIT %d OFFSET %d',
                     array_merge( $where_values, [ $limit, $offset ] )
                 ),
@@ -283,7 +244,7 @@ class Booking_Repository {
                     "SELECT id, event_id, user_id, staff_id, booking_uuid, booking_status, attendee_name, attendee_email,
                             attendee_phone, booking_date, booking_start, booking_end, booking_meta, created_at, updated_at
                             FROM {$this->table_name} {$where_clause} " // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-                    . "ORDER BY {$orderby} {$order} " // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+                    . "ORDER BY {$orderby} {$order}, id {$order} " // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
                     . 'LIMIT %d OFFSET %d',
                     [ $limit, $offset ]
                 ),
@@ -678,38 +639,7 @@ class Booking_Repository {
      */
     public function count( array $args = [] ): int {
         global $wpdb;
-        $where_conditions = [];
-        $where_values     = [];
-        if ( ! empty( $args['status'] ) ) {
-            $where_conditions[] = 'booking_status = %s';
-            $where_values[]     = $args['status'];
-        }
-        if ( ! empty( $args['event_id'] ) ) {
-            $where_conditions[] = 'event_id = %d';
-            $where_values[]     = (int) $args['event_id'];
-        }
-        if ( ! empty( $args['user_id'] ) ) {
-            $where_conditions[] = 'user_id = %d';
-            $where_values[]     = (int) $args['user_id'];
-        }
-        // Search functionality
-        if ( ! empty( $args['search'] ) ) {
-            $search_term        = '%' . $wpdb->esc_like( $args['search'] ) . '%';
-            $where_conditions[] = '(attendee_name LIKE %s OR attendee_email LIKE %s OR booking_uuid LIKE %s)';
-            $where_values[]     = $search_term;
-            $where_values[]     = $search_term;
-            $where_values[]     = $search_term;
-        }
-        // Date range filtering
-        if ( ! empty( $args['date_from'] ) ) {
-            $where_conditions[] = 'booking_date >= %s';
-            $where_values[]     = $args['date_from'];
-        }
-        if ( ! empty( $args['date_to'] ) ) {
-            $where_conditions[] = 'booking_date <= %s';
-            $where_values[]     = $args['date_to'];
-        }
-        $where_clause = ! empty( $where_conditions ) ? 'WHERE ' . implode( ' AND ', $where_conditions ) : '';
+        [ $where_clause, $where_values ] = $this->build_where( $args );
         // Prepare the query with values - table name is controlled by plugin
         if ( ! empty( $where_values ) ) {
             return (int) $wpdb->get_var(
@@ -725,6 +655,115 @@ class Booking_Repository {
                 "SELECT COUNT(*) FROM {$this->table_name} {$where_clause}"
             );
         }
+    }
+
+    /**
+     * Build the WHERE clause shared by list, count and export queries.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param array $args Query arguments. `status` may be a string or an array of statuses;
+     *                    `session_start` (H:i) narrows to one start time.
+     *
+     * @return array{0: string, 1: array} The WHERE clause (empty when unfiltered) and its prepare() values.
+     */
+    private function build_where( array $args ): array {
+        global $wpdb;
+        $where_conditions = [];
+        $where_values     = [];
+        if ( ! empty( $args['status'] ) ) {
+            $statuses = array_values( array_filter( (array) $args['status'], 'is_string' ) );
+            if ( ! empty( $statuses ) ) {
+                $where_conditions[] = 'booking_status IN (' . implode( ', ', array_fill( 0, count( $statuses ), '%s' ) ) . ')';
+                $where_values       = array_merge( $where_values, $statuses );
+            }
+        }
+        if ( ! empty( $args['event_id'] ) ) {
+            $where_conditions[] = 'event_id = %d';
+            $where_values[]     = (int) $args['event_id'];
+        }
+        if ( ! empty( $args['user_id'] ) ) {
+            $where_conditions[] = 'user_id = %d';
+            $where_values[]     = (int) $args['user_id'];
+        }
+        if ( ! empty( $args['staff_id'] ) ) {
+            $where_conditions[] = 'staff_id = %d';
+            $where_values[]     = (int) $args['staff_id'];
+        }
+        if ( ! empty( $args['search'] ) ) {
+            $search_term        = '%' . $wpdb->esc_like( $args['search'] ) . '%';
+            $where_conditions[] = '(attendee_name LIKE %s OR attendee_email LIKE %s OR booking_uuid LIKE %s)';
+            $where_values[]     = $search_term;
+            $where_values[]     = $search_term;
+            $where_values[]     = $search_term;
+        }
+        if ( ! empty( $args['attendee_email'] ) ) {
+            $where_conditions[] = 'attendee_email = %s';
+            $where_values[]     = $args['attendee_email'];
+        }
+        if ( ! empty( $args['date_from'] ) ) {
+            $where_conditions[] = 'booking_date >= %s';
+            $where_values[]     = $args['date_from'];
+        }
+        if ( ! empty( $args['date_to'] ) ) {
+            $where_conditions[] = 'booking_date <= %s';
+            $where_values[]     = $args['date_to'];
+        }
+        if ( ! empty( $args['session_start'] ) ) {
+            $where_conditions[] = 'TIME(booking_start) = %s';
+            $where_values[]     = $args['session_start'];
+        }
+
+        $where_clause = ! empty( $where_conditions ) ? 'WHERE ' . implode( ' AND ', $where_conditions ) : '';
+
+        return [ $where_clause, $where_values ];
+    }
+
+    /**
+     * List the sessions (date and start time) an event has bookings for.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param int      $event_id Event ID.
+     * @param int      $staff_id Optional staff user ID to restrict to their own bookings.
+     * @param string[] $statuses Optional booking statuses to count; every status when empty.
+     *
+     * @return array[] Rows of `[ date, start, count ]`, oldest first. `start` is H:i, empty when the booking has no time.
+     */
+    public function find_sessions( int $event_id, int $staff_id = 0, array $statuses = [] ): array {
+        global $wpdb;
+
+        if ( $event_id <= 0 ) {
+            return [];
+        }
+
+        [ $where_clause, $where_values ] = $this->build_where(
+            [
+                'event_id' => $event_id,
+                'staff_id' => $staff_id,
+                'status'   => $statuses,
+            ]
+        );
+
+        $results = $wpdb->get_results(
+            $wpdb->prepare(
+                // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name is controlled by plugin, WHERE clause holds only placeholders
+                "SELECT booking_date, TIME(booking_start) AS session_start, COUNT(*) AS total FROM {$this->table_name} {$where_clause} GROUP BY booking_date, TIME(booking_start) ORDER BY booking_date ASC, session_start ASC",
+                $where_values
+            ),
+            ARRAY_A
+        );
+
+        $sessions = [];
+        foreach ( (array) $results as $row ) {
+            $sessions[] = [
+                'date'  => (string) $row['booking_date'],
+                'start' => empty( $row['session_start'] ) ? '' : substr( (string) $row['session_start'], 0, 5 ),
+                'count' => (int) $row['total'],
+            ];
+        }
+
+        return $sessions;
     }
 
     /**

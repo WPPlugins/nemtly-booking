@@ -2190,7 +2190,8 @@ class Events_Controller extends Nemtly_API {
             'event_end_time_utc'    => $event_end_time_utc ? $event_end_time_utc : '',
             'event_duration'        => $event_duration,
             'location'              => $location,
-            'virtual_url'           => $virtual_url,
+            // The endpoint is public; customers get the link through their confirmed booking.
+            'virtual_url'           => $this->permission_check() ? $virtual_url : '',
             'approval_required_for' => $approval_kinds,
             'max_attendees'         => $max_attendees,
             'booking_cutoff'        => $booking_cutoff,

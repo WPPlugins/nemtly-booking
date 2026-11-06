@@ -70,6 +70,24 @@ if ( ! defined( 'NEMTLY_BOOKING_TABLE_NOTIFICATIONS' ) ) {
 }
 
 /**
+ * Coupons table
+ *
+ * @since PBOOKING_SINCE
+ */
+if ( ! defined( 'NEMTLY_BOOKING_TABLE_COUPONS' ) ) {
+    define( 'NEMTLY_BOOKING_TABLE_COUPONS', 'nemtly_coupons' );
+}
+
+/**
+ * Coupon usage table
+ *
+ * @since PBOOKING_SINCE
+ */
+if ( ! defined( 'NEMTLY_BOOKING_TABLE_COUPON_USAGE' ) ) {
+    define( 'NEMTLY_BOOKING_TABLE_COUPON_USAGE', 'nemtly_coupon_usage' );
+}
+
+/**
  * Helper function to get full table name with WordPress prefix
  *
  * @param string $table_constant The table constant name.
@@ -85,6 +103,8 @@ function nemtly_booking_get_table_name( $table_constant ) {
         'nemtly_booking_logs',
         'nemtly_event_patterns',
         'nemtly_notifications',
+        'nemtly_coupons',
+        'nemtly_coupon_usage',
     ];
 
     // Validate the provided table constant using whitelist approach
@@ -147,4 +167,22 @@ function nemtly_booking_get_event_patterns_table() {
  */
 function nemtly_booking_get_notifications_table() {
     return nemtly_booking_get_table_name( NEMTLY_BOOKING_TABLE_NOTIFICATIONS );
+}
+
+/**
+ * Get the coupons table name with WordPress prefix
+ *
+ * @return string Full coupons table name.
+ */
+function nemtly_booking_get_coupons_table() {
+    return nemtly_booking_get_table_name( NEMTLY_BOOKING_TABLE_COUPONS );
+}
+
+/**
+ * Get the coupon usage table name with WordPress prefix
+ *
+ * @return string Full coupon usage table name.
+ */
+function nemtly_booking_get_coupon_usage_table() {
+    return nemtly_booking_get_table_name( NEMTLY_BOOKING_TABLE_COUPON_USAGE );
 }

@@ -17,6 +17,7 @@ use WP_REST_Response;
 use WP_REST_Server;
 use WP_Error;
 use NemtlyBooking\Services\Booking_Service;
+use NemtlyBooking\Services\Attendee_Export_Service;
 use NemtlyBooking\Services\Staff_Service;
 use NemtlyBooking\Repositories\Booking_Repository;
 use NemtlyBooking\Repositories\Event_Repository;
@@ -184,6 +185,51 @@ class Booking_Controller extends Nemtly_API {
                     'args'                => $this->get_endpoint_args_for_item_schema(),
                 ],
                 'schema' => [ $this, 'get_public_item_schema' ],
+            ]
+        );
+
+        // Sessions (date + start time) an event has bookings for, feeding the Session filter.
+        register_rest_route(
+            $this->namespace,
+            '/' . $this->rest_base . '/sessions',
+            [
+                [
+                    'methods'             => WP_REST_Server::READABLE,
+                    'callback'            => [ $this, 'get_sessions' ],
+                    'permission_callback' => [ $this, 'permission_check' ],
+                    'args'                => [
+                        'event_id' => [
+                            'description' => __( 'Event to list sessions for.', 'nemtly-booking' ),
+                            'type'        => 'integer',
+                            'required'    => true,
+                            'minimum'     => 1,
+                        ],
+                        'status'   => $this->get_collection_params()['status'],
+                    ],
+                ],
+            ]
+        );
+
+        // Attendee list download, honouring the same filters as the collection.
+        register_rest_route(
+            $this->namespace,
+            '/' . $this->rest_base . '/export',
+            [
+                [
+                    'methods'             => WP_REST_Server::READABLE,
+                    'callback'            => [ $this, 'export_items' ],
+                    'permission_callback' => [ $this, 'permission_check' ],
+                    'args'                => array_merge(
+                        array_diff_key( $this->get_collection_params(), array_flip( [ 'per_page', 'page', 'orderby', 'order' ] ) ),
+                        [
+                            'format' => [
+                                'description' => __( 'Export format.', 'nemtly-booking' ),
+                                'type'        => 'string',
+                                'default'     => 'csv',
+                            ],
+                        ]
+                    ),
+                ],
             ]
         );
 
@@ -434,41 +480,7 @@ class Booking_Controller extends Nemtly_API {
             'page'     => $page,
         ];
 
-        // Only add status if it's not empty
-        $status = $request->get_param( 'status' );
-        if ( ! empty( $status ) ) {
-            $args['status'] = $status;
-        }
-
-        // Only add event_id if it's not 0
-        $event_id = $request->get_param( 'event_id' );
-        if ( ! empty( $event_id ) && '0' !== $event_id ) {
-            $args['event_id'] = intval( $event_id );
-        }
-
-        // Only add user_id if it's not 0
-        $user_id = $request->get_param( 'user_id' );
-        if ( ! empty( $user_id ) && '0' !== $user_id ) {
-            $args['user_id'] = intval( $user_id );
-        }
-
-        // Only add date_from if it's not empty
-        $date_from = $request->get_param( 'date_from' );
-        if ( ! empty( $date_from ) ) {
-            $args['date_from'] = $date_from;
-        }
-
-        // Only add date_to if it's not empty
-        $date_to = $request->get_param( 'date_to' );
-        if ( ! empty( $date_to ) ) {
-            $args['date_to'] = $date_to;
-        }
-
-        // Only add search if it's not empty
-        $search = $request->get_param( 'search' );
-        if ( ! empty( $search ) ) {
-            $args['search'] = $search;
-        }
+        $args = array_merge( $args, $this->get_filter_args( $request ) );
 
         // Sorting (repository validates against an allowlist of columns).
         $orderby = $request->get_param( 'orderby' );
@@ -484,8 +496,8 @@ class Booking_Controller extends Nemtly_API {
         $args = array_filter(
             $args,
             function ( $value ) {
-				return ! empty( $value );
-			}
+                return ! empty( $value );
+            }
         );
 
         // A staff member only ever sees their own bookings. Forced after
@@ -529,6 +541,136 @@ class Booking_Controller extends Nemtly_API {
                 [ 'status' => 500 ]
             );
         }
+    }
+
+    /**
+     * Read the booking filters shared by the list and the attendee export.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param WP_REST_Request $request Full data about the request.
+     *
+     * @return array Repository filters; empty filters are omitted.
+     */
+    private function get_filter_args( $request ): array {
+        $args = [];
+
+        $status = $request->get_param( 'status' );
+        if ( ! empty( $status ) ) {
+            $args['status'] = $status;
+        }
+
+        $event_id = $request->get_param( 'event_id' );
+        if ( ! empty( $event_id ) && '0' !== $event_id ) {
+            $args['event_id'] = intval( $event_id );
+        }
+
+        $user_id = $request->get_param( 'user_id' );
+        if ( ! empty( $user_id ) && '0' !== $user_id ) {
+            $args['user_id'] = intval( $user_id );
+        }
+
+        foreach ( [ 'date_from', 'date_to', 'search', 'session_start' ] as $key ) {
+            $value = $request->get_param( $key );
+            if ( ! empty( $value ) ) {
+                $args[ $key ] = $value;
+            }
+        }
+
+        return $args;
+    }
+
+    /**
+     * List the sessions an event has bookings for.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param WP_REST_Request $request Full data about the request.
+     *
+     * @return WP_REST_Response
+     */
+    public function get_sessions( $request ) {
+        $sessions = $this->booking_repository->find_sessions(
+            absint( $request->get_param( 'event_id' ) ),
+            $this->get_forced_staff_scope(),
+            (array) $request->get_param( 'status' )
+        );
+
+        return rest_ensure_response(
+            [
+                'success' => true,
+                'result'  => $sessions,
+            ]
+        );
+    }
+
+    /**
+     * Download the attendee list matching the current filters.
+     *
+     * The body is streamed from `rest_pre_serve_request` so large events never
+     * build the whole file in memory.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param WP_REST_Request $request Full data about the request.
+     *
+     * @return WP_REST_Response|WP_Error
+     */
+    public function export_items( $request ) {
+        $export_service = $this->container->get( 'attendee_export_service' );
+
+        /**
+         * Filters the available attendee export formats.
+         *
+         * @since PBOOKING_SINCE
+         *
+         * @param array $formats Format key => callable( resource $handle, array $filters ) that writes the file.
+         */
+        $formats = apply_filters( 'nemtly_booking_export_formats', [ 'csv' => [ $export_service, 'stream_csv' ] ] );
+        $format  = (string) $request->get_param( 'format' );
+        if ( ! isset( $formats[ $format ] ) || ! is_callable( $formats[ $format ] ) ) {
+            return new WP_Error(
+                'booking_export_format',
+                __( 'Unsupported export format.', 'nemtly-booking' ),
+                [ 'status' => 400 ]
+            );
+        }
+
+        $filters     = $this->get_filter_args( $request );
+        $staff_scope = $this->get_forced_staff_scope();
+        if ( $staff_scope > 0 ) {
+            $filters['staff_id'] = $staff_scope;
+        }
+
+        $event_slug = ! empty( $filters['event_id'] ) ? (string) get_post_field( 'post_name', $filters['event_id'] ) : '';
+        $date       = ! empty( $filters['date_from'] ) && ( $filters['date_to'] ?? '' ) === $filters['date_from'] ? $filters['date_from'] : '';
+        $filename   = Attendee_Export_Service::build_filename( $event_slug, $date );
+        if ( 'csv' !== $format ) {
+            $filename = preg_replace( '/\.csv$/', '.' . sanitize_key( $format ), $filename );
+        }
+
+        add_filter(
+            'rest_pre_serve_request',
+            function ( $served, $result, $served_request ) use ( $request, $formats, $format, $filters, $filename ) {
+                if ( $served_request !== $request ) {
+                    return $served;
+                }
+
+                header( 'Content-Type: ' . ( 'csv' === $format ? 'text/csv' : 'application/octet-stream' ) . '; charset=utf-8' );
+                header( 'Content-Disposition: attachment; filename="' . $filename . '"' );
+                header( 'X-Content-Type-Options: nosniff' );
+
+                $handle = fopen( 'php://output', 'w' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- Streaming the download.
+                call_user_func( $formats[ $format ], $handle, $filters );
+                fclose( $handle ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Streaming the download.
+
+                return true;
+            },
+            10,
+            3
+        );
+
+        return new WP_REST_Response( null, 200 );
     }
 
     /**
@@ -1229,7 +1371,7 @@ class Booking_Controller extends Nemtly_API {
             'event_id'       => $booking->get_event_id(),
             'user_id'        => $booking->get_user_id(),
             'staff_id'       => $booking->get_staff_id(),
-            'staff_name'     => $this->get_staff_name( $booking ),
+            'staff_name'     => Attendee_Export_Service::staff_name( $booking ),
             'attendee_name'  => $booking->get_attendee_name(),
             'attendee_email' => $booking->get_attendee_email(),
             'attendee_phone' => $booking->get_attendee_phone(),
@@ -1250,6 +1392,7 @@ class Booking_Controller extends Nemtly_API {
             'payment'        => $payment,
             // Only confirmed bookings are worth adding to a calendar.
             'calendar_links' => $event && $booking->is_confirmed() ? $this->ics_service->get_calendar_links( $booking, $event ) : null,
+            'meeting_url'    => $event ? $booking->get_meeting_url( $event ) : '',
         ];
     }
 
@@ -1351,34 +1494,6 @@ class Booking_Controller extends Nemtly_API {
     }
 
     /**
-     * Get the display name of the staff member assigned to a booking.
-     *
-     * Falls back to the name recorded on the booking so a deleted user does not
-     * leave the booking looking unassigned.
-     *
-     * @since PBOOKING_SINCE
-     *
-     * @param \NemtlyBooking\Models\Booking $booking The booking.
-     *
-     * @return string Staff display name, empty when the booking has no staff.
-     */
-    private function get_staff_name( $booking ): string {
-        $staff_id = $booking->get_staff_id();
-        if ( empty( $staff_id ) ) {
-            return '';
-        }
-
-        $user = get_userdata( $staff_id );
-        if ( $user ) {
-            return $user->display_name;
-        }
-
-        $meta = $booking->get_booking_meta();
-
-        return isset( $meta['staff_name'] ) ? (string) $meta['staff_name'] : '';
-    }
-
-    /**
      * Get the booking schema
      *
      * @return array
@@ -1468,7 +1583,7 @@ class Booking_Controller extends Nemtly_API {
      */
     public function get_collection_params() {
         return [
-            'per_page'  => [
+            'per_page'      => [
                 'description'       => __( 'Maximum number of items to be returned in result set.', 'nemtly-booking' ),
                 'type'              => 'integer',
                 'default'           => 10,
@@ -1477,7 +1592,7 @@ class Booking_Controller extends Nemtly_API {
                 'sanitize_callback' => 'absint',
                 'validate_callback' => 'rest_validate_request_arg',
             ],
-            'page'      => [
+            'page'          => [
                 'description'       => __( 'Current page of the collection.', 'nemtly-booking' ),
                 'type'              => 'integer',
                 'default'           => 1,
@@ -1485,39 +1600,62 @@ class Booking_Controller extends Nemtly_API {
                 'sanitize_callback' => 'absint',
                 'validate_callback' => 'rest_validate_request_arg',
             ],
-            'status'    => [
-                'description' => __( 'Filter bookings by status.', 'nemtly-booking' ),
-                'type'        => 'string',
-                'enum'        => [ '', 'pending', 'confirmed', 'cancelled', 'waitlisted' ],
+            'status'        => [
+                'description'       => __( 'Filter bookings by status. Accepts one status or a list.', 'nemtly-booking' ),
+                'type'              => [ 'string', 'array' ],
+                'items'             => [
+                    'type' => 'string',
+                    'enum' => Status::booking_statuses(),
+                ],
+                'sanitize_callback' => function ( $value ) {
+                    return array_values( array_unique( array_filter( array_map( 'strval', (array) $value ) ) ) );
+                },
+                // An unknown status is an error: dropping it would remove the filter and return every booking.
+                'validate_callback' => function ( $value ) {
+                    foreach ( (array) $value as $status ) {
+                        if ( ! is_string( $status ) || ( '' !== $status && ! in_array( $status, Status::booking_statuses(), true ) ) ) {
+                            return false;
+                        }
+                    }
+
+                    return true;
+                },
             ],
-            'event_id'  => [
+            'session_start' => [
+                'description'       => __( 'Only bookings starting at this time (H:i), to pick one session.', 'nemtly-booking' ),
+                'type'              => 'string',
+                'validate_callback' => function ( $value ) {
+                    return '' === $value || 1 === preg_match( '/^([01]\d|2[0-3]):[0-5]\d$/', (string) $value );
+                },
+            ],
+            'event_id'      => [
                 'description' => __( 'Filter bookings by event ID.', 'nemtly-booking' ),
                 'type'        => 'integer',
                 'default'     => 0,
             ],
-            'user_id'   => [
+            'user_id'       => [
                 'description' => __( 'Filter bookings by user ID.', 'nemtly-booking' ),
                 'type'        => 'integer',
                 'default'     => 0,
             ],
-            'search'    => [
+            'search'        => [
                 'description' => __( 'Search bookings by customer name or email.', 'nemtly-booking' ),
                 'type'        => 'string',
                 'default'     => '',
             ],
-            'date_from' => [
+            'date_from'     => [
                 'description' => __( 'Filter bookings from this date.', 'nemtly-booking' ),
                 'type'        => 'string',
                 'format'      => 'date',
                 'default'     => '',
             ],
-            'date_to'   => [
+            'date_to'       => [
                 'description' => __( 'Filter bookings to this date.', 'nemtly-booking' ),
                 'type'        => 'string',
                 'format'      => 'date',
                 'default'     => '',
             ],
-            'orderby'   => [
+            'orderby'       => [
                 'description'       => __( 'Sort bookings by column.', 'nemtly-booking' ),
                 'type'              => 'string',
                 'default'           => 'created_at',
@@ -1525,7 +1663,7 @@ class Booking_Controller extends Nemtly_API {
                 'sanitize_callback' => 'sanitize_text_field',
                 'validate_callback' => 'rest_validate_request_arg',
             ],
-            'order'     => [
+            'order'         => [
                 'description'       => __( 'Order sort ascending or descending.', 'nemtly-booking' ),
                 'type'              => 'string',
                 'default'           => 'DESC',

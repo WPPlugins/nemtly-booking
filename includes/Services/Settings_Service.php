@@ -29,6 +29,44 @@ class Settings_Service {
     private $option_name = 'nemtly_booking_settings';
 
     /**
+     * Symbols for the codes in src/js/admin/utils/currencies.js. Any other code
+     * is shown as the code itself, which is never ambiguous.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @var array
+     */
+    private const CURRENCY_SYMBOLS = [
+        'USD' => '$',
+        'EUR' => '€',
+        'GBP' => '£',
+        'CAD' => 'C$',
+        'AUD' => 'A$',
+        'NZD' => 'NZ$',
+        'JPY' => '¥',
+        'CNY' => 'CN¥',
+        'HKD' => 'HK$',
+        'SGD' => 'S$',
+        'INR' => '₹',
+        'BDT' => '৳',
+        'IDR' => 'Rp',
+        'MYR' => 'RM',
+        'PHP' => '₱',
+        'THB' => '฿',
+        'VND' => '₫',
+        'KRW' => '₩',
+        'TWD' => 'NT$',
+        'ILS' => '₪',
+        'TRY' => '₺',
+        'NGN' => '₦',
+        'ZAR' => 'R',
+        'PLN' => 'zł',
+        'UAH' => '₴',
+        'BRL' => 'R$',
+        'MXN' => 'MX$',
+    ];
+
+    /**
      * Default settings
      *
      * @since PBOOKING_SINCE
@@ -165,6 +203,23 @@ class Settings_Service {
         }
 
         return null !== $default_value ? $default_value : ( $this->default_settings[ $key ] ?? null );
+    }
+
+    /**
+     * The symbol for the site's currency setting.
+     *
+     * Hooked to `default_option_nemtly_currency_symbol`: every price display reads
+     * that option, which nothing stores, so without this they all showed "$" whatever
+     * the currency. A site that stores the option itself still overrides this.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @return string Currency symbol, or the code and a space when it has none.
+     */
+    public function get_currency_symbol() {
+        $code = (string) $this->get_setting( 'currency', 'USD' );
+
+        return self::CURRENCY_SYMBOLS[ $code ] ?? $code . ' ';
     }
 
     /**
