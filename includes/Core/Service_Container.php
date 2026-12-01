@@ -94,9 +94,16 @@ class Service_Container {
         $this->container->get( 'ics_service' )->register();
         // Refund held card bookings that are rejected (spec 10)
         $this->container->get( 'payment_service' )->register();
+        // Give coupon uses back when bookings are cancelled or rejected
+        $this->container->get( 'pricing_service' )->register();
+        // Attach invoice PDFs to customer booking emails
+        $this->container->get( 'invoice_service' )->register();
+        // Meeting links for online events (before the emails, so they carry the link)
+        $this->container->get( 'meeting_service' )->register();
         // Initialize shortcodes
         $this->container->get( 'shortcodes' );
         $this->container->get( 'dashboard_shortcode' );
+        $this->container->get( 'team_panel_shortcode' );
         $this->container->get( 'single_event_shortcode' );
         // Initialize Google Calendar sync (registers booking hooks)
         $google_calendar_service = new Google_Calendar_Service(
@@ -106,6 +113,8 @@ class Service_Container {
         add_action( 'nemtly_booking_event_booking_confirmed', [ $google_calendar_service, 'push_booking' ] );
         add_action( 'nemtly_booking_event_booking_cancelled', [ $google_calendar_service, 'remove_booking' ] );
         add_action( 'nemtly_booking_event_booking_rescheduled', [ $google_calendar_service, 'update_booking' ] );
+        // Hide slots that overlap Busy entries in Google, when switched on.
+        ( new \NemtlyBooking\Integrations\Google\Google_Busy_Times( new Google_OAuth_Provider() ) )->register();
     }
 
     /**

@@ -31,6 +31,8 @@ class Event_Creator {
     const META_LOCATION              = 'nemtly_location';
     const META_VIRTUAL_URL           = 'nemtly_virtual_url';
     const META_APPROVAL_REQUIRED_FOR = 'nemtly_approval_required_for';
+    const META_DEPOSIT               = 'nemtly_deposit';
+    const META_MEETING_PROVIDER      = 'nemtly_meeting_provider';
     const META_MAX_ATTENDEES         = 'nemtly_max_attendees';
     const META_BOOKING_CUTOFF        = 'nemtly_booking_cutoff';
     const META_ALLOW_WAITLIST        = 'nemtly_allow_waitlist';
@@ -65,6 +67,19 @@ class Event_Creator {
      */
     public static function encode_approval_kinds( ?array $kinds ): string {
         return null === $kinds ? '' : (string) wp_json_encode( $kinds );
+    }
+
+    /**
+     * Encode deposit rules for post meta.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param array|null $deposit Sanitized rules, or null for the site default.
+     *
+     * @return string
+     */
+    public static function encode_deposit( ?array $deposit ): string {
+        return null === $deposit ? '' : (string) wp_json_encode( $deposit );
     }
 
     /**
@@ -155,6 +170,8 @@ class Event_Creator {
             'location'              => \sanitize_text_field( $event_data['location'] ?? '' ),
             'virtual_url'           => \esc_url_raw( $event_data['virtual_url'] ?? '' ),
             'approval_required_for' => \NemtlyBooking\Models\Event::sanitize_approval_kinds( $event_data['approval_required_for'] ?? null ),
+            'deposit'               => \NemtlyBooking\Models\Event::sanitize_deposit( $event_data['deposit'] ?? null ),
+            'meeting_provider'      => \sanitize_key( (string) ( $event_data['meeting_provider'] ?? '' ) ),
             'max_attendees'         => \absint( $event_data['max_attendees'] ?? 0 ),
             'booking_cutoff'        => \absint( $event_data['booking_cutoff'] ?? 0 ),
             'allow_waitlist'        => (bool) ( $event_data['allow_waitlist'] ?? false ),
@@ -271,6 +288,8 @@ class Event_Creator {
             self::META_LOCATION              => $event_data['location'],
             self::META_VIRTUAL_URL           => $event_data['virtual_url'],
             self::META_APPROVAL_REQUIRED_FOR => self::encode_approval_kinds( $event_data['approval_required_for'] ),
+            self::META_DEPOSIT               => self::encode_deposit( $event_data['deposit'] ),
+            self::META_MEETING_PROVIDER      => $event_data['meeting_provider'],
             self::META_MAX_ATTENDEES         => $event_data['max_attendees'],
             self::META_BOOKING_CUTOFF        => $event_data['booking_cutoff'],
             self::META_ALLOW_WAITLIST        => $event_data['allow_waitlist'],

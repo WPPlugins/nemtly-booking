@@ -39,6 +39,8 @@ class Event_Repository {
                     Event_Creator::META_LOCATION           => $event->get_location(),
                     Event_Creator::META_VIRTUAL_URL        => $event->get_virtual_url(),
                     Event_Creator::META_APPROVAL_REQUIRED_FOR => Event_Creator::encode_approval_kinds( $event->get_approval_required_for() ),
+                    Event_Creator::META_DEPOSIT            => Event_Creator::encode_deposit( $event->get_deposit() ),
+                    Event_Creator::META_MEETING_PROVIDER   => $event->get_meeting_provider(),
                     Event_Creator::META_MAX_ATTENDEES      => $event->get_max_attendees(),
                     Event_Creator::META_BOOKING_CUTOFF     => $event->get_booking_cutoff(),
                     Event_Creator::META_ALLOW_WAITLIST     => $event->get_allow_waitlist(),
@@ -96,6 +98,8 @@ class Event_Repository {
                 'location'              => \get_post_meta( $post->ID, Event_Creator::META_LOCATION, true ),
                 'virtual_url'           => \get_post_meta( $post->ID, Event_Creator::META_VIRTUAL_URL, true ),
                 'approval_required_for' => \get_post_meta( $post->ID, Event_Creator::META_APPROVAL_REQUIRED_FOR, true ),
+                'deposit'               => \get_post_meta( $post->ID, Event_Creator::META_DEPOSIT, true ),
+                'meeting_provider'      => \get_post_meta( $post->ID, Event_Creator::META_MEETING_PROVIDER, true ),
                 'max_attendees'         => \get_post_meta( $post->ID, Event_Creator::META_MAX_ATTENDEES, true ),
                 'booking_cutoff'        => \get_post_meta( $post->ID, Event_Creator::META_BOOKING_CUTOFF, true ),
                 'allow_waitlist'        => \get_post_meta( $post->ID, Event_Creator::META_ALLOW_WAITLIST, true ),
@@ -151,6 +155,8 @@ class Event_Repository {
         \update_post_meta( $event->get_id(), Event_Creator::META_LOCATION, $event->get_location() );
         \update_post_meta( $event->get_id(), Event_Creator::META_VIRTUAL_URL, $event->get_virtual_url() );
         \update_post_meta( $event->get_id(), Event_Creator::META_APPROVAL_REQUIRED_FOR, Event_Creator::encode_approval_kinds( $event->get_approval_required_for() ) );
+        \update_post_meta( $event->get_id(), Event_Creator::META_DEPOSIT, Event_Creator::encode_deposit( $event->get_deposit() ) );
+        \update_post_meta( $event->get_id(), Event_Creator::META_MEETING_PROVIDER, $event->get_meeting_provider() );
         \update_post_meta( $event->get_id(), Event_Creator::META_MAX_ATTENDEES, $event->get_max_attendees() );
         \update_post_meta( $event->get_id(), Event_Creator::META_BOOKING_CUTOFF, $event->get_booking_cutoff() );
         \update_post_meta( $event->get_id(), Event_Creator::META_ALLOW_WAITLIST, $event->get_allow_waitlist() );
@@ -226,6 +232,8 @@ class Event_Repository {
                     'location'              => get_post_meta( $post->ID, Event_Creator::META_LOCATION, true ),
                     'virtual_url'           => get_post_meta( $post->ID, Event_Creator::META_VIRTUAL_URL, true ),
                     'approval_required_for' => get_post_meta( $post->ID, Event_Creator::META_APPROVAL_REQUIRED_FOR, true ),
+                    'deposit'               => get_post_meta( $post->ID, Event_Creator::META_DEPOSIT, true ),
+                    'meeting_provider'      => get_post_meta( $post->ID, Event_Creator::META_MEETING_PROVIDER, true ),
                     'max_attendees'         => get_post_meta( $post->ID, Event_Creator::META_MAX_ATTENDEES, true ),
                     'booking_cutoff'        => get_post_meta( $post->ID, Event_Creator::META_BOOKING_CUTOFF, true ),
                     'allow_waitlist'        => get_post_meta( $post->ID, Event_Creator::META_ALLOW_WAITLIST, true ),

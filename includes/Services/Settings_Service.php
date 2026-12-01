@@ -97,11 +97,43 @@ class Settings_Service {
         'accept_manual_payment'       => false,
         'manual_payment_label'        => '',
         'manual_payment_instructions' => '',
+        'coupons_enabled'             => false,
+
+        // Tax — one site-wide rate (see Pricing_Service).
+        'tax_enabled'                 => false,
+        'tax_label'                   => 'Tax',
+        'tax_rate'                    => 0,
+        'prices_include_tax'          => false,
+        'tax_number'                  => '',
+
+        // Invoices — one PDF per paid booking (see Invoice_Service). Empty name/logo fall back to the site's.
+        'invoice_enabled'             => true,
+        'invoice_business_name'       => '',
+        'invoice_business_address'    => '',
+        'invoice_logo_id'             => 0,
+        'invoice_address_field'       => '', // key of a booking form question
+        'invoice_prefix'              => 'INV-',
+        'invoice_footer'              => '',
+
+        // Deposits — global rules; events can override (Event::sanitize_deposit()).
+        'deposit_enabled'             => false,
+        'deposit_type'                => 'percentage',
+        'deposit_value'               => 25,
+        'deposit_allow_full'          => true,
+        'deposit_non_refundable'      => false,
+        'balance_link_days'           => 3, // days before the start; 0 = with the confirmation
+
+        // What a customer cancellation does with card payments: manual, automatic_full or no_refund.
+        'refund_policy'               => 'manual',
+
+        // Google: hide slots that overlap Busy entries in the connected calendars (Google_Busy_Times).
+        'gcal_busy_enabled'           => false,
 
         // Booking Settings
         // Kinds of booking held for approval by default (Event::APPROVAL_KINDS); events can override.
         'approval_required_for'       => [],
-        'cancellation_deadline'       => 24, // hours
+        'cancellation_allowed'        => false,
+        'cancellation_deadline'       => 24, // hours before the start
         'reschedule_allowed'          => false,
         'reschedule_deadline'         => 24, // hours before the current start
         'reschedule_max'              => 1, // reschedules per booking
@@ -110,6 +142,7 @@ class Settings_Service {
         // 0 means "not selected"; consumers fall back to a search-by-shortcode
         // or omit the link entirely.
         'dashboard_page_id'           => 0,
+        'team_panel_page_id'          => 0,
 
         // Business Hours — global default availability for new slot-based events.
         'business_hours'              => [
@@ -448,7 +481,44 @@ class Settings_Service {
                 case 'email_attach_ics':
                 case 'accept_stripe':
                 case 'accept_manual_payment':
+                case 'coupons_enabled':
+                case 'tax_enabled':
+                case 'prices_include_tax':
+                case 'deposit_enabled':
+                case 'deposit_allow_full':
+                case 'deposit_non_refundable':
+                case 'invoice_enabled':
+                case 'gcal_busy_enabled':
                     $sanitized[ $key ] = (bool) $value;
+                    break;
+
+                case 'invoice_business_address':
+                case 'invoice_footer':
+                    $sanitized[ $key ] = sanitize_textarea_field( $value );
+                    break;
+
+                case 'invoice_logo_id':
+                    $sanitized[ $key ] = absint( $value );
+                    break;
+
+                case 'tax_rate':
+                    $sanitized[ $key ] = min( 100.0, max( 0.0, round( (float) $value, 4 ) ) );
+                    break;
+
+                case 'deposit_type':
+                    $sanitized[ $key ] = 'fixed' === $value ? 'fixed' : 'percentage';
+                    break;
+
+                case 'deposit_value':
+                    $sanitized[ $key ] = max( 0.0, round( (float) $value, 2 ) );
+                    break;
+
+                case 'balance_link_days':
+                    $sanitized[ $key ] = min( 365, max( 0, intval( $value ) ) );
+                    break;
+
+                case 'refund_policy':
+                    $sanitized[ $key ] = in_array( $value, [ 'manual', 'automatic_full', 'no_refund' ], true ) ? $value : 'manual';
                     break;
 
                 case 'manual_payment_label':
@@ -463,6 +533,7 @@ class Settings_Service {
                 case 'cancellation_deadline':
                 case 'reschedule_deadline':
                 case 'dashboard_page_id':
+                case 'team_panel_page_id':
                     $sanitized[ $key ] = intval( $value );
                     break;
 

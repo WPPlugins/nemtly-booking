@@ -66,4 +66,34 @@ interface Payment_Gateway_Interface {
      * @return mixed Event object or null if invalid.
      */
     public function verify_webhook( $payload, $sig_header );
+
+    /**
+     * Start a hosted checkout page and return its URL.
+     *
+     * The payment it takes must reach the gateway's normal "payment succeeded"
+     * handling with $metadata attached, so it is recorded like any other.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param float  $amount      Amount.
+     * @param string $currency    Currency.
+     * @param array  $metadata    Metadata for the payment.
+     * @param string $description Line item shown to the customer.
+     * @param string $success_url Where to send the customer after paying.
+     * @param string $cancel_url  Where to send the customer if they go back.
+     *
+     * @return array `{ id, url }`.
+     */
+    public function create_checkout( $amount, $currency, $metadata, $description, $success_url, $cancel_url );
+
+    /**
+     * Look up a checkout started earlier.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param string $id Checkout ID.
+     *
+     * @return array|null `{ id, url, open, amount }` in normal units, or null when it can't be found.
+     */
+    public function get_checkout( $id );
 }

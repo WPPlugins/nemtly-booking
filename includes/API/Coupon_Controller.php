@@ -24,13 +24,6 @@ use NemtlyBooking\Exceptions\Validation_Exception;
 class Coupon_Controller extends Nemtly_API {
 
 	/**
-	 * Unknown coupon codes one address may try per hour.
-	 *
-	 * @var int
-	 */
-	public const FAILED_ATTEMPT_LIMIT = 20;
-
-	/**
 	 * Rest base for the current object
 	 *
 	 * @var string
@@ -277,26 +270,6 @@ class Coupon_Controller extends Nemtly_API {
 	 * @return \WP_REST_Response|WP_Error
 	 */
 	public function validate_coupon( $request ) {
-		$attempts_key = $this->failed_attempts_key();
-		$attempts     = (int) get_transient( $attempts_key );
-
-		/**
-		 * Filters how many unknown coupon codes one address may try per hour.
-		 *
-		 * Raise it on sites behind a proxy that hides visitors' addresses.
-		 *
-		 * @since PBOOKING_SINCE
-		 *
-		 * @param int $limit Failed attempts allowed per hour.
-		 */
-		if ( $attempts >= (int) apply_filters( 'nemtly_booking_coupon_failed_attempt_limit', self::FAILED_ATTEMPT_LIMIT ) ) {
-			return new WP_Error(
-				'coupon_too_many_attempts',
-				__( 'Too many incorrect coupon codes. Please try again later.', 'nemtly-booking' ),
-				[ 'status' => 429 ]
-			);
-		}
-
 		$event = $this->container->get( 'event_repository' )->find( (int) $request['event_id'] );
 		if ( ! $event || 'publish' !== get_post_status( $event->get_id() ) ) {
 			return new WP_Error( 'not_found', __( 'Event not found.', 'nemtly-booking' ), [ 'status' => 404 ] );
@@ -309,8 +282,9 @@ class Coupon_Controller extends Nemtly_API {
 		);
 
 		if ( is_wp_error( $result ) ) {
-			if ( 'coupon_not_found' === $result->get_error_code() ) {
-				set_transient( $attempts_key, $attempts + 1, HOUR_IN_SECONDS );
+			// The lockout is a real error (429); other refusals are a normal "not valid" answer.
+			if ( 'coupon_too_many_attempts' === $result->get_error_code() ) {
+				return $result;
 			}
 
 			return rest_ensure_response(
@@ -333,22 +307,6 @@ class Coupon_Controller extends Nemtly_API {
 				'total'         => $result['total'],
 			]
 		);
-	}
-
-	/**
-	 * Transient key counting one address's unknown coupon codes.
-	 *
-	 * Uses the connection's address only. get_client_ip() also trusts headers a
-	 * client can set, and a guesser could change those on every request.
-	 *
-	 * @since PBOOKING_SINCE
-	 *
-	 * @return string
-	 */
-	private function failed_attempts_key(): string {
-		$address = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
-
-		return 'nemtly_coupon_attempts_' . md5( $address );
 	}
 
 	/**

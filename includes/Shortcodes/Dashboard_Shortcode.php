@@ -52,6 +52,12 @@ class Dashboard_Shortcode {
      * @var Attendee_Reschedule_Service
      */
     private $reschedule_service;
+    /**
+     * Invoice Service instance
+     *
+     * @var \NemtlyBooking\Services\Invoice_Service
+     */
+    private $invoice_service;
 
     /**
      * Constructor
@@ -63,13 +69,15 @@ class Dashboard_Shortcode {
      * @param Attendee_Session_Service      $session_service      Attendee Session Service instance.
      * @param Attendee_Cancellation_Service $cancellation_service Attendee Cancellation Service instance.
      * @param Attendee_Reschedule_Service   $reschedule_service   Attendee Reschedule Service instance.
+     * @param \NemtlyBooking\Services\Invoice_Service $invoice_service Invoice Service instance.
      */
-    public function __construct( Token_Service $token_service, Booking_Repository $booking_repository, Attendee_Session_Service $session_service, Attendee_Cancellation_Service $cancellation_service, Attendee_Reschedule_Service $reschedule_service ) {
+    public function __construct( Token_Service $token_service, Booking_Repository $booking_repository, Attendee_Session_Service $session_service, Attendee_Cancellation_Service $cancellation_service, Attendee_Reschedule_Service $reschedule_service, \NemtlyBooking\Services\Invoice_Service $invoice_service ) {
         $this->token_service        = $token_service;
         $this->booking_repository   = $booking_repository;
         $this->session_service      = $session_service;
         $this->cancellation_service = $cancellation_service;
         $this->reschedule_service   = $reschedule_service;
+        $this->invoice_service      = $invoice_service;
         $this->init_hooks();
     }
 
@@ -196,15 +204,16 @@ class Dashboard_Shortcode {
                 'order'          => 'DESC',
             ]
         );
-        $current_url          = remove_query_arg( [ 'booking_cancelled', 'booking_rescheduled' ] );
+        $current_url          = remove_query_arg( [ 'booking_cancelled', 'booking_rescheduled', 'balance_paid', 'balance_error' ] );
         $cancellation_service = $this->cancellation_service;
         $reschedule_service   = $this->reschedule_service;
+        $invoice_service      = $this->invoice_service;
         $event_repository     = new \NemtlyBooking\Repositories\Event_Repository();
         // The picker is only needed when at least one booking shows a Reschedule button.
         if ( array_filter( $bookings, [ $this->reschedule_service, 'can_reschedule' ] ) ) {
             $this->enqueue_reschedule_assets();
         }
-        // Variables needed in template: $email, $bookings, $current_url, $cancellation_service, $reschedule_service, $event_repository
+        // Variables needed in template: $email, $bookings, $current_url, $cancellation_service, $reschedule_service, $invoice_service, $event_repository
         $template = NEMTLY_BOOKING_PATH . 'templates/dashboard-list.php';
         if ( file_exists( $template ) ) {
             include $template;
@@ -243,7 +252,7 @@ class Dashboard_Shortcode {
             'nemtlyReschedule',
             [
                 'firstDay'  => (int) get_option( 'start_of_week', 0 ),
-                'reloadUrl' => esc_url_raw( add_query_arg( 'booking_rescheduled', '1', remove_query_arg( [ 'booking_cancelled', 'booking_rescheduled' ] ) ) ),
+                'reloadUrl' => esc_url_raw( add_query_arg( 'booking_rescheduled', '1', remove_query_arg( [ 'booking_cancelled', 'booking_rescheduled', 'balance_paid', 'balance_error' ] ) ) ),
             ]
         );
     }

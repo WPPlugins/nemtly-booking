@@ -2050,6 +2050,33 @@ fieldset.nb-field {
 		padding-top: 0.5rem;
 		color: var(--nb-text);
 	}
+.nb-order-summary__meta--after {
+		margin: 0.5rem 0 0;
+	}
+.nb-order-summary__line--due {
+		margin-top: 0.5rem;
+		font-weight: 600;
+		color: var(--nb-text);
+	}
+.nb-order-summary__line--discount {
+		color: var(--nb-accent-strong);
+	}
+/* Coupon code on the details step */
+.nb-coupon {
+		margin-bottom: 1.25rem;
+	}
+.nb-coupon__row,
+	.nb-coupon__applied {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+	}
+.nb-coupon__applied {
+		justify-content: space-between;
+		font-size: 0.875rem;
+		font-weight: 600;
+		color: var(--nb-accent-strong);
+	}
 .nb-pay-methods {
 		display: grid;
 		grid-template-columns: 1fr 1fr;
@@ -2543,6 +2570,12 @@ fieldset.nb-field {
   top: 0px;
   bottom: 0px;
 }
+.-nb-right-1 {
+  right: -0.25rem;
+}
+.-nb-top-1 {
+  top: -0.25rem;
+}
 .nb-bottom-0 {
   bottom: 0px;
 }
@@ -2657,6 +2690,9 @@ fieldset.nb-field {
 }
 .nb-ml-1 {
   margin-left: 0.25rem;
+}
+.nb-ml-2 {
+  margin-left: 0.5rem;
 }
 .nb-ml-3 {
   margin-left: 0.75rem;
@@ -2784,6 +2820,9 @@ fieldset.nb-field {
 .nb-h-2 {
   height: 0.5rem;
 }
+.nb-h-2\.5 {
+  height: 0.625rem;
+}
 .nb-h-28 {
   height: 7rem;
 }
@@ -2828,6 +2867,9 @@ fieldset.nb-field {
 }
 .nb-h-px {
   height: 1px;
+}
+.nb-max-h-12 {
+  max-height: 3rem;
 }
 .nb-max-h-40 {
   max-height: 10rem;
@@ -2880,6 +2922,9 @@ fieldset.nb-field {
 .nb-w-2 {
   width: 0.5rem;
 }
+.nb-w-2\.5 {
+  width: 0.625rem;
+}
 .nb-w-2\/3 {
   width: 66.666667%;
 }
@@ -2931,8 +2976,14 @@ fieldset.nb-field {
 .nb-w-8 {
   width: 2rem;
 }
+.nb-w-auto {
+  width: auto;
+}
 .nb-w-full {
   width: 100%;
+}
+.nb-min-w-0 {
+  min-width: 0px;
 }
 .nb-min-w-5 {
   min-width: 1.25rem;
@@ -3251,6 +3302,9 @@ fieldset.nb-field {
 .nb-border-t-2 {
   border-top-width: 2px;
 }
+.nb-border-solid {
+  border-style: solid;
+}
 .nb-border-dashed {
   border-style: dashed;
 }
@@ -3289,6 +3343,9 @@ fieldset.nb-field {
 .nb-border-info-500 {
   --tw-border-opacity: 1;
   border-color: rgb(59 130 246 / var(--tw-border-opacity, 1));
+}
+.nb-border-neutral-0\/30 {
+  border-color: rgb(255 255 255 / 0.3);
 }
 .nb-border-neutral-200 {
   --tw-border-opacity: 1;
@@ -3415,6 +3472,9 @@ fieldset.nb-field {
 .nb-bg-neutral-0 {
   --tw-bg-opacity: 1;
   background-color: rgb(255 255 255 / var(--tw-bg-opacity, 1));
+}
+.nb-bg-neutral-0\/10 {
+  background-color: rgb(255 255 255 / 0.1);
 }
 .nb-bg-neutral-0\/70 {
   background-color: rgb(255 255 255 / 0.7);
@@ -3677,6 +3737,9 @@ fieldset.nb-field {
 .nb-pb-2 {
   padding-bottom: 0.5rem;
 }
+.nb-pl-1 {
+  padding-left: 0.25rem;
+}
 .nb-pl-10 {
   padding-left: 2.5rem;
 }
@@ -3694,6 +3757,9 @@ fieldset.nb-field {
 }
 .nb-pl-6 {
   padding-left: 1.5rem;
+}
+.nb-pr-2\.5 {
+  padding-right: 0.625rem;
 }
 .nb-pr-3 {
   padding-right: 0.75rem;
@@ -3727,6 +3793,9 @@ fieldset.nb-field {
 }
 .nb-align-top {
   vertical-align: top;
+}
+.nb-align-middle {
+  vertical-align: middle;
 }
 .nb-font-mono {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
@@ -3800,6 +3869,9 @@ fieldset.nb-field {
 }
 .nb-leading-8 {
   line-height: 2rem;
+}
+.nb-leading-none {
+  line-height: 1;
 }
 .nb-leading-snug {
   line-height: 1.375;
@@ -4034,6 +4106,9 @@ fieldset.nb-field {
 .nb-opacity-60 {
   opacity: 0.6;
 }
+.nb-opacity-75 {
+  opacity: 0.75;
+}
 .nb-shadow {
   --tw-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
   --tw-shadow-colored: 0 1px 3px 0 var(--tw-shadow-color), 0 1px 2px -1px var(--tw-shadow-color);
@@ -4246,6 +4321,10 @@ fieldset.nb-field {
   background-color: rgb(67 56 202 / var(--tw-bg-opacity, 1));
 }
 
+.hover\:nb-bg-neutral-0\/20:hover {
+  background-color: rgb(255 255 255 / 0.2);
+}
+
 .hover\:nb-bg-neutral-200:hover {
   --tw-bg-opacity: 1;
   background-color: rgb(231 229 223 / var(--tw-bg-opacity, 1));
@@ -4264,6 +4343,16 @@ fieldset.nb-field {
 .hover\:nb-text-accent-500:hover {
   --tw-text-opacity: 1;
   color: rgb(37 37 37 / var(--tw-text-opacity, 1));
+}
+
+.hover\:nb-text-accent-600:hover {
+  --tw-text-opacity: 1;
+  color: rgb(18 18 18 / var(--tw-text-opacity, 1));
+}
+
+.hover\:nb-text-accent-700:hover {
+  --tw-text-opacity: 1;
+  color: rgb(13 13 14 / var(--tw-text-opacity, 1));
 }
 
 .hover\:nb-text-blue-800:hover {
@@ -4304,6 +4393,11 @@ fieldset.nb-field {
 .hover\:nb-text-indigo-900:hover {
   --tw-text-opacity: 1;
   color: rgb(49 46 129 / var(--tw-text-opacity, 1));
+}
+
+.hover\:nb-text-neutral-0:hover {
+  --tw-text-opacity: 1;
+  color: rgb(255 255 255 / var(--tw-text-opacity, 1));
 }
 
 .hover\:nb-text-neutral-700:hover {
@@ -4373,6 +4467,16 @@ fieldset.nb-field {
 .focus\:nb-bg-accent-50:focus {
   --tw-bg-opacity: 1;
   background-color: rgb(236 234 228 / var(--tw-bg-opacity, 1));
+}
+
+.focus\:nb-text-accent-700:focus {
+  --tw-text-opacity: 1;
+  color: rgb(13 13 14 / var(--tw-text-opacity, 1));
+}
+
+.focus\:nb-text-neutral-0:focus {
+  --tw-text-opacity: 1;
+  color: rgb(255 255 255 / var(--tw-text-opacity, 1));
 }
 
 .focus\:\!nb-outline-none:focus {
@@ -4471,6 +4575,21 @@ fieldset.nb-field {
 
 .nb-group:hover .group-hover\:nb-opacity-100 {
   opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+
+  @keyframes nb-ping {
+
+    75%, 100% {
+      transform: scale(2);
+      opacity: 0;
+    }
+  }
+
+  .motion-safe\:nb-animate-ping {
+    animation: nb-ping 1s cubic-bezier(0, 0, 0.2, 1) infinite;
+  }
 }
 
 @media (min-width: 640px) {

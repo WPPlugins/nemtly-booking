@@ -51,6 +51,7 @@ class Staff_Admin {
 		add_action( 'edit_user_profile', [ $this, 'render_profile_section' ] );
 		add_action( 'personal_options_update', [ $this, 'save_profile_section' ] );
 		add_action( 'edit_user_profile_update', [ $this, 'save_profile_section' ] );
+		add_action( 'user_profile_update_errors', [ $this, 'report_refused_disable' ], 10, 3 );
 		add_action( 'admin_menu', [ $this, 'add_staff_menu' ] );
 		add_action( 'admin_enqueue_scripts', [ $this, 'enqueue_scripts' ] );
 	}
@@ -102,15 +103,60 @@ class Staff_Admin {
 			return;
 		}
 
-		$this->staff_service->set_staff_enabled( (int) $user_id, ! empty( $_POST['nemtly_staff_enabled'] ) );
+		if ( ! $this->refused_disable( (int) $user_id ) ) {
+			$this->staff_service->set_staff_enabled( (int) $user_id, ! empty( $_POST['nemtly_staff_enabled'] ) );
+		}
 
 		$raw          = isset( $_POST['nemtly_staff_availability'] ) ? sanitize_text_field( wp_unslash( $_POST['nemtly_staff_availability'] ) ) : '';
 		$availability = json_decode( $raw, true );
+		$raw_off      = isset( $_POST['nemtly_staff_time_off'] ) ? sanitize_text_field( wp_unslash( $_POST['nemtly_staff_time_off'] ) ) : '';
+		$time_off     = json_decode( $raw_off, true );
 		// phpcs:enable WordPress.Security.NonceVerification.Missing
 
 		if ( is_array( $availability ) ) {
 			$this->staff_service->set_availability( (int) $user_id, $availability );
 		}
+		if ( is_array( $time_off ) ) {
+			$this->staff_service->set_time_off( (int) $user_id, $time_off );
+		}
+	}
+
+	/**
+	 * Show on the profile screen why "Available for bookings" stayed ticked.
+	 *
+	 * @since PBOOKING_SINCE
+	 *
+	 * @param \WP_Error $errors Profile update errors.
+	 * @param bool      $update Whether an existing user is being saved.
+	 * @param \stdClass $user   The user being saved.
+	 *
+	 * @return void
+	 */
+	public function report_refused_disable( $errors, $update, $user ) {
+		$refusal = $update ? $this->refused_disable( (int) $user->ID ) : null;
+		if ( $refusal ) {
+			$errors->add( $refusal->get_error_code(), esc_html( $refusal->get_error_message() ) );
+		}
+	}
+
+	/**
+	 * The reason this profile save may not switch a bookable person off.
+	 *
+	 * @since PBOOKING_SINCE
+	 *
+	 * @param int $user_id The user being saved.
+	 *
+	 * @return \WP_Error|null Null when the save doesn't switch them off, or may.
+	 */
+	private function refused_disable( int $user_id ) {
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Core checks the update-user nonce before saving a profile.
+		$unticked = isset( $_POST['nemtly_staff_submitted'] ) && empty( $_POST['nemtly_staff_enabled'] );
+
+		if ( ! $unticked || ! current_user_can( 'manage_options' ) || ! $this->staff_service->is_staff( $user_id ) ) {
+			return null;
+		}
+
+		return $this->staff_service->upcoming_bookings_error( $user_id );
 	}
 
 	/**
@@ -134,7 +180,7 @@ class Staff_Admin {
 			Staff_Service::CAP_VIEW_OWN,
 			'nemtly-staff-bookings',
 			[ $this, 'render_bookings_page' ],
-			'dashicons-calendar-alt',
+			Admin::menu_icon(),
 			30
 		);
 	}
@@ -163,6 +209,7 @@ class Staff_Admin {
 		if ( in_array( $hook, [ 'profile.php', 'user-edit.php' ], true ) && current_user_can( 'manage_options' ) ) {
 			// Core screen: its own stylesheet, without the Tailwind reset that would restyle core's headings.
 			$this->enqueue_app( 'staff-profile-app', 'nemtly-staff-profile', 'staff-profile-app' );
+			Help_Videos::enqueue();
 			return;
 		}
 

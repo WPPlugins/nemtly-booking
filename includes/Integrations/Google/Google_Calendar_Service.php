@@ -1,7 +1,7 @@
 <?php
 /**
- * DESCRIPTION: Pushes, moves and removes events in Google Calendar when bookings are confirmed, rescheduled or cancelled.
- * Stores the Google Calendar event ID on the booking meta for later updates and deletion.
+ * DESCRIPTION: Pushes, moves and removes events in Google Calendar when bookings are confirmed, rescheduled or cancelled,
+ * in the site's calendar and the staff member's own; stores each event ID on the booking meta.
  *
  * @package NemtlyBooking\Integrations\Google
  */
@@ -28,6 +28,11 @@ class Google_Calendar_Service {
      * Booking meta key used to store the Google Calendar event ID.
      */
     const GCAL_EVENT_META_KEY = 'google_calendar_event_id';
+
+    /**
+     * Booking meta key for the event in the staff member's own Google Calendar.
+     */
+    const GCAL_STAFF_EVENT_META_KEY = 'google_calendar_staff_event_id';
 
     /**
      * OAuth provider instance.
@@ -66,45 +71,45 @@ class Google_Calendar_Service {
      * @return void
      */
     public function push_booking( $booking_data ) {
-        if ( ! $this->oauth_provider->is_connected() ) {
-            return;
-        }
-
         $booking = new Booking( $booking_data );
-        $event   = $this->event_repository->find( $booking->get_event_id() );
+        $this->push_to( $booking, $this->targets( $booking ) );
+    }
 
+    /**
+     * Insert the booking into the given calendars and store the new event IDs.
+     *
+     * @param Booking $booking Booking.
+     * @param array   $targets Map of booking meta key => account, from targets().
+     *
+     * @return void
+     */
+    private function push_to( Booking $booking, array $targets ): void {
+        $event = $targets ? $this->event_repository->find( $booking->get_event_id() ) : null;
         if ( ! $event ) {
             return;
         }
 
-        $calendar_id = get_option( Google_OAuth_Provider::CALENDAR_ID_OPTION, 'primary' );
-        $client      = $this->oauth_provider->get_client();
-
-        if ( ! $client ) {
+        $ids = [];
+        foreach ( $targets as $meta_key => $account ) {
+            try {
+                $service          = new Calendar( $this->oauth_provider->get_client( $account ) );
+                $created          = $service->events->insert( $this->oauth_provider->get_calendar_id( $account ), $this->build_google_event( $booking, $event ) );
+                $ids[ $meta_key ] = $created->getId();
+            } catch ( \Exception $e ) {
+                // Log but do not surface to end users — calendar sync failure must not break booking flow.
+                error_log( 'Nemtly Google Calendar push failed: ' . $e->getMessage() );
+            }
+        }
+        if ( ! $ids ) {
             return;
         }
 
-        try {
-            $service = new Calendar( $client );
-
-            $google_event = $this->build_google_event( $booking, $event );
-            $created      = $service->events->insert( $calendar_id, $google_event );
-
-            // Store the Google Calendar event ID in booking meta so we can delete it later.
-            $meta = $booking->get_booking_meta();
-            if ( ! is_array( $meta ) ) {
-                $meta = [];
-            }
-            $meta[ self::GCAL_EVENT_META_KEY ] = $created->getId();
-            $booking->set_booking_meta( $meta );
-
-            $booking_repo = new \NemtlyBooking\Repositories\Booking_Repository();
-            $booking_repo->update( $booking );
-
-        } catch ( \Exception $e ) {
-            // Log but do not surface to end users — calendar sync failure must not break booking flow.
-            error_log( 'Nemtly Google Calendar push failed: ' . $e->getMessage() );
-        }
+        // Re-read the booking: other listeners (the Meet link) may have saved meta since the hook fired.
+        $booking_repo = new \NemtlyBooking\Repositories\Booking_Repository();
+        $fresh        = $booking_repo->find( $booking->get_id() );
+        $fresh        = $fresh ? $fresh : $booking;
+        $fresh->set_booking_meta( array_merge( (array) $fresh->get_booking_meta(), $ids ) );
+        $booking_repo->update( $fresh );
     }
 
     /**
@@ -117,32 +122,20 @@ class Google_Calendar_Service {
      * @return void
      */
     public function remove_booking( $booking_data ) {
-        if ( ! $this->oauth_provider->is_connected() ) {
-            return;
-        }
+        $booking = new Booking( $booking_data );
+        $meta    = $booking->get_booking_meta();
 
-        $booking    = new Booking( $booking_data );
-        $meta       = $booking->get_booking_meta();
-        $gcal_event = is_array( $meta ) && ! empty( $meta[ self::GCAL_EVENT_META_KEY ] )
-            ? $meta[ self::GCAL_EVENT_META_KEY ]
-            : null;
+        foreach ( $this->targets( $booking ) as $meta_key => $account ) {
+            if ( ! is_array( $meta ) || empty( $meta[ $meta_key ] ) ) {
+                continue;
+            }
 
-        if ( ! $gcal_event ) {
-            return;
-        }
-
-        $calendar_id = get_option( Google_OAuth_Provider::CALENDAR_ID_OPTION, 'primary' );
-        $client      = $this->oauth_provider->get_client();
-
-        if ( ! $client ) {
-            return;
-        }
-
-        try {
-            $service = new Calendar( $client );
-            $service->events->delete( $calendar_id, $gcal_event );
-        } catch ( \Exception $e ) {
-            error_log( 'Nemtly Google Calendar delete failed: ' . $e->getMessage() );
+            try {
+                $service = new Calendar( $this->oauth_provider->get_client( $account ) );
+                $service->events->delete( $this->oauth_provider->get_calendar_id( $account ), $meta[ $meta_key ] );
+            } catch ( \Exception $e ) {
+                error_log( 'Nemtly Google Calendar delete failed: ' . $e->getMessage() );
+            }
         }
     }
 
@@ -159,40 +152,65 @@ class Google_Calendar_Service {
      * @return void
      */
     public function update_booking( $booking_data ) {
-        if ( ! $this->oauth_provider->is_connected() ) {
+        $booking = new Booking( $booking_data );
+        $meta    = $booking->get_booking_meta();
+        $targets = $this->targets( $booking );
+
+        // A confirmed booking missing from a connected calendar (for example, confirmed
+        // before Google was connected) is pushed there now instead.
+        $missing = array_filter(
+            $targets,
+            function ( $meta_key ) use ( $meta ) {
+                return empty( $meta[ $meta_key ] );
+            },
+            ARRAY_FILTER_USE_KEY
+        );
+        if ( $missing && $booking->is_confirmed() ) {
+            $this->push_to( $booking, $missing );
+        }
+
+        $event = $targets ? $this->event_repository->find( $booking->get_event_id() ) : null;
+        if ( ! $event ) {
             return;
         }
 
-        $booking    = new Booking( $booking_data );
-        $meta       = $booking->get_booking_meta();
-        $gcal_event = is_array( $meta ) && ! empty( $meta[ self::GCAL_EVENT_META_KEY ] )
-            ? $meta[ self::GCAL_EVENT_META_KEY ]
-            : null;
-
-        if ( ! $gcal_event ) {
-            if ( $booking->is_confirmed() ) {
-                $this->push_booking( $booking_data );
+        foreach ( $targets as $meta_key => $account ) {
+            if ( empty( $meta[ $meta_key ] ) ) {
+                continue;
             }
-            return;
+
+            try {
+                $service = new Calendar( $this->oauth_provider->get_client( $account ) );
+                $service->events->patch(
+                    $this->oauth_provider->get_calendar_id( $account ),
+                    $meta[ $meta_key ],
+                    $this->build_google_event( $booking, $event )
+                );
+            } catch ( \Exception $e ) {
+                error_log( 'Nemtly Google Calendar update failed: ' . $e->getMessage() );
+            }
+        }
+    }
+
+    /**
+     * The connected calendars a booking belongs in: the site's, and the staff member's own.
+     *
+     * @param Booking $booking Booking.
+     *
+     * @return array Map of booking meta key => account (0 for the site, else the staff user ID).
+     */
+    private function targets( Booking $booking ): array {
+        $targets = [];
+        if ( $this->oauth_provider->is_connected() ) {
+            $targets[ self::GCAL_EVENT_META_KEY ] = 0;
         }
 
-        $event  = $this->event_repository->find( $booking->get_event_id() );
-        $client = $this->oauth_provider->get_client();
-
-        if ( ! $event || ! $client ) {
-            return;
+        $staff_id = (int) $booking->get_staff_id();
+        if ( $staff_id && $this->oauth_provider->is_connected( $staff_id ) ) {
+            $targets[ self::GCAL_STAFF_EVENT_META_KEY ] = $staff_id;
         }
 
-        try {
-            $service = new Calendar( $client );
-            $service->events->patch(
-                get_option( Google_OAuth_Provider::CALENDAR_ID_OPTION, 'primary' ),
-                $gcal_event,
-                $this->build_google_event( $booking, $event )
-            );
-        } catch ( \Exception $e ) {
-            error_log( 'Nemtly Google Calendar update failed: ' . $e->getMessage() );
-        }
+        return $targets;
     }
 
     /**
@@ -261,6 +279,13 @@ class Google_Calendar_Service {
 
         $google_event->setStart( $start );
         $google_event->setEnd( $end );
+
+        // Tag it as ours so busy times (Google_Busy_Times) don't count the booking twice.
+        $google_event->setExtendedProperties(
+            new \Google\Service\Calendar\EventExtendedProperties(
+                [ 'private' => [ Google_Busy_Times::OWN_EVENT_PROPERTY => $booking->get_booking_uuid() ] ]
+            )
+        );
 
         return apply_filters( 'nemtly_google_calendar_event', $google_event, $booking, $event );
     }

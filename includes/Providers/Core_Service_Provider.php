@@ -95,8 +95,16 @@ class Core_Service_Provider extends Service_Provider {
                     $c->get( 'booking_repository' ),
                     $c->get( 'attendee_session_service' ),
                     $c->get( 'attendee_cancellation_service' ),
-                    $c->get( 'attendee_reschedule_service' )
+                    $c->get( 'attendee_reschedule_service' ),
+                    $c->get( 'invoice_service' )
                 );
+            }
+        );
+        // Team panel — the front-end page for staff and managers.
+        $container->register(
+            'team_panel_shortcode',
+            function ( $c ) {
+                return new \NemtlyBooking\Shortcodes\Team_Panel_Shortcode( $c->get( 'settings_service' ) );
             }
         );
         // Single Event Shortcode — server-rendered hero + booking-wizard mount.

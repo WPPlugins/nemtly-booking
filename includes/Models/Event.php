@@ -128,6 +128,20 @@ class Event {
     private $approval_required_for;
 
     /**
+     * Deposit rules, or null to use the site default (see sanitize_deposit())
+     *
+     * @var array|null
+     */
+    private $deposit;
+
+    /**
+     * Meeting provider that creates a link per session ('' = the typed virtual_url)
+     *
+     * @var string
+     */
+    private $meeting_provider;
+
+    /**
      * Maximum attendees allowed
      *
      * @var int
@@ -269,6 +283,8 @@ class Event {
      * @type string $location           The event location.
      * @type string $virtual_url        The meeting link for a virtual or hybrid event.
      * @type array|null $approval_required_for Kinds of booking held for approval (see APPROVAL_KINDS), or null for the site default.
+     * @type array|null $deposit            Deposit rules (see sanitize_deposit()), or null for the site default.
+     * @type string     $meeting_provider   Meeting provider ID (e.g. google_meet), or '' for the typed link.
      * @type int    $max_attendees      The maximum number of attendees.
      * @type int    $booking_cutoff     The booking cutoff time in hours.
      * @type bool   $allow_waitlist     Whether to allow waitlist.
@@ -299,6 +315,8 @@ class Event {
         $this->location              = ! empty( $args['location'] ) ? $args['location'] : '';
         $this->virtual_url           = ! empty( $args['virtual_url'] ) ? $args['virtual_url'] : '';
         $this->approval_required_for = self::sanitize_approval_kinds( $args['approval_required_for'] ?? null );
+        $this->deposit               = self::sanitize_deposit( $args['deposit'] ?? null );
+        $this->meeting_provider      = sanitize_key( (string) ( $args['meeting_provider'] ?? '' ) );
         $this->max_attendees         = ! empty( $args['max_attendees'] ) ? (int) $args['max_attendees'] : 0;
         $this->booking_cutoff        = ! empty( $args['booking_cutoff'] ) ? (int) $args['booking_cutoff'] : 0;
         $this->allow_waitlist        = ! empty( $args['allow_waitlist'] ) ? (bool) $args['allow_waitlist'] : false;
@@ -611,6 +629,93 @@ class Event {
      */
     public function set_approval_required_for( $kinds ): void {
         $this->approval_required_for = self::sanitize_approval_kinds( $kinds );
+    }
+
+    /**
+     * Deposit rules for this event.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @return array|null Null when the event uses the site default.
+     */
+    public function get_deposit(): ?array {
+        return $this->deposit;
+    }
+
+    /**
+     * Meeting provider that creates this event's links.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @return string Provider ID, or '' when the typed virtual_url is used.
+     */
+    public function get_meeting_provider(): string {
+        return $this->meeting_provider;
+    }
+
+    /**
+     * Set the meeting provider.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param string $provider Provider ID, or '' for the typed link.
+     *
+     * @return void
+     */
+    public function set_meeting_provider( string $provider ): void {
+        $this->meeting_provider = sanitize_key( $provider );
+    }
+
+    /**
+     * Set this event's deposit rules.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param array|string|null $deposit Rules, their JSON, or null/'' for the site default.
+     *
+     * @return void
+     */
+    public function set_deposit( $deposit ): void {
+        $this->deposit = self::sanitize_deposit( $deposit );
+    }
+
+    /**
+     * Normalise per-event deposit rules.
+     *
+     * `{ mode: 'none' }` takes no deposit. `{ mode: 'custom', type, value, allow_full,
+     * non_refundable }` overrides every site setting. Anything else is null: use the site default.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param array|string|null $deposit Rules, their JSON (as stored in post meta), or null/''.
+     *
+     * @return array|null
+     */
+    public static function sanitize_deposit( $deposit ): ?array {
+        if ( is_string( $deposit ) ) {
+            $deposit = '' === $deposit ? null : json_decode( $deposit, true );
+        }
+
+        $mode = is_array( $deposit ) ? ( $deposit['mode'] ?? '' ) : '';
+
+        if ( 'none' === $mode ) {
+            return [ 'mode' => 'none' ];
+        }
+
+        if ( 'custom' !== $mode ) {
+            return null;
+        }
+
+        $type  = 'fixed' === ( $deposit['type'] ?? '' ) ? 'fixed' : 'percentage';
+        $value = max( 0.0, (float) ( $deposit['value'] ?? 0 ) );
+
+        return [
+            'mode'           => 'custom',
+            'type'           => $type,
+            'value'          => 'percentage' === $type ? min( 100.0, $value ) : $value,
+            'allow_full'     => ! empty( $deposit['allow_full'] ),
+            'non_refundable' => ! empty( $deposit['non_refundable'] ),
+        ];
     }
 
     /**
@@ -1059,6 +1164,8 @@ class Event {
             'location'              => $this->location,
             'virtual_url'           => $this->virtual_url,
             'approval_required_for' => $this->approval_required_for,
+            'deposit'               => $this->deposit,
+            'meeting_provider'      => $this->meeting_provider,
             'max_attendees'         => $this->max_attendees,
             'booking_cutoff'        => $this->booking_cutoff,
             'allow_waitlist'        => $this->allow_waitlist,

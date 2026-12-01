@@ -73,7 +73,8 @@ class Settings_Controller extends Nemtly_API {
             [
                 'methods'             => 'GET',
                 'callback'            => [ $this, 'get_event_types' ],
-                'permission_callback' => [ $this, 'check_admin_permissions' ],
+                // The event editor reads these, including in the Team panel.
+                'permission_callback' => [ $this, 'check_event_editor_permissions' ],
             ]
         );
 
@@ -113,7 +114,7 @@ class Settings_Controller extends Nemtly_API {
                         'description' => __( 'Page role to create.', 'nemtly-booking' ),
                         'type'        => 'string',
                         'required'    => true,
-                        'enum'        => [ 'dashboard' ],
+                        'enum'        => [ 'dashboard', 'team' ],
                     ],
                 ],
             ]
@@ -148,6 +149,9 @@ class Settings_Controller extends Nemtly_API {
             // unpublished dashboard page would fail validation and block every save.
             if ( ! $this->validate_page_id( $settings['dashboard_page_id'] ?? 0 ) ) {
                 $settings['dashboard_page_id'] = 0;
+            }
+            if ( ! $this->validate_page_id( $settings['team_panel_page_id'] ?? 0 ) ) {
+                $settings['team_panel_page_id'] = 0;
             }
 
             return new WP_REST_Response(
@@ -372,6 +376,17 @@ class Settings_Controller extends Nemtly_API {
     }
 
     /**
+     * Admins, or Team panel managers who edit events.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @return bool
+     */
+    public function check_event_editor_permissions() {
+        return current_user_can( 'manage_options' ) || current_user_can( \NemtlyBooking\Services\Staff_Service::CAP_EDIT_EVENTS );
+    }
+
+    /**
      * Get settings schema for REST API
      *
      * @since PBOOKING_SINCE
@@ -472,6 +487,113 @@ class Settings_Controller extends Nemtly_API {
                 'type'        => 'string',
                 'required'    => false,
             ],
+            'coupons_enabled'             => [
+                'description' => __( 'Show the coupon field on booking forms', 'nemtly-booking' ),
+                'type'        => 'boolean',
+                'required'    => false,
+            ],
+            'tax_enabled'                 => [
+                'description' => __( 'Charge tax on paid bookings', 'nemtly-booking' ),
+                'type'        => 'boolean',
+                'required'    => false,
+            ],
+            'tax_label'                   => [
+                'description' => __( 'Name of the tax shown to customers, e.g. VAT or GST', 'nemtly-booking' ),
+                'type'        => 'string',
+                'required'    => false,
+            ],
+            'tax_rate'                    => [
+                'description' => __( 'Tax rate in percent', 'nemtly-booking' ),
+                'type'        => 'number',
+                'minimum'     => 0,
+                'maximum'     => 100,
+                'required'    => false,
+            ],
+            'prices_include_tax'          => [
+                'description' => __( 'Event prices already include tax', 'nemtly-booking' ),
+                'type'        => 'boolean',
+                'required'    => false,
+            ],
+            'tax_number'                  => [
+                'description' => __( 'Business tax registration number, shown on invoices', 'nemtly-booking' ),
+                'type'        => 'string',
+                'required'    => false,
+            ],
+            'invoice_enabled'             => [
+                'description' => __( 'Attach the invoice PDF to booking emails', 'nemtly-booking' ),
+                'type'        => 'boolean',
+                'required'    => false,
+            ],
+            'invoice_business_name'       => [
+                'description' => __( 'Business name on invoices; empty uses the site title', 'nemtly-booking' ),
+                'type'        => 'string',
+                'required'    => false,
+            ],
+            'invoice_business_address'    => [
+                'description' => __( 'Business address on invoices', 'nemtly-booking' ),
+                'type'        => 'string',
+                'required'    => false,
+            ],
+            'invoice_logo_id'             => [
+                'description' => __( 'Media library image ID for the invoice logo; 0 uses the site logo', 'nemtly-booking' ),
+                'type'        => 'integer',
+                'minimum'     => 0,
+                'required'    => false,
+            ],
+            'invoice_address_field'       => [
+                'description' => __( 'Booking form question whose answer is the customer address on invoices', 'nemtly-booking' ),
+                'type'        => 'string',
+                'required'    => false,
+            ],
+            'invoice_prefix'              => [
+                'description' => __( 'Text before the booking number in the invoice number', 'nemtly-booking' ),
+                'type'        => 'string',
+                'required'    => false,
+            ],
+            'invoice_footer'              => [
+                'description' => __( 'Note at the bottom of invoices', 'nemtly-booking' ),
+                'type'        => 'string',
+                'required'    => false,
+            ],
+            'deposit_enabled'             => [
+                'description' => __( 'Take a deposit on paid card bookings', 'nemtly-booking' ),
+                'type'        => 'boolean',
+                'required'    => false,
+            ],
+            'deposit_type'                => [
+                'description' => __( 'Deposit type', 'nemtly-booking' ),
+                'type'        => 'string',
+                'enum'        => [ 'percentage', 'fixed' ],
+                'required'    => false,
+            ],
+            'deposit_value'               => [
+                'description' => __( 'Deposit percentage or fixed amount', 'nemtly-booking' ),
+                'type'        => 'number',
+                'minimum'     => 0,
+                'required'    => false,
+            ],
+            'deposit_allow_full'          => [
+                'description' => __( 'Customers may pay in full instead of the deposit', 'nemtly-booking' ),
+                'type'        => 'boolean',
+                'required'    => false,
+            ],
+            'deposit_non_refundable'      => [
+                'description' => __( 'Keep the deposit when a booking is cancelled', 'nemtly-booking' ),
+                'type'        => 'boolean',
+                'required'    => false,
+            ],
+            'balance_link_days'           => [
+                'description' => __( 'Days before the session to email the balance link; 0 sends it with the confirmation', 'nemtly-booking' ),
+                'type'        => 'integer',
+                'minimum'     => 0,
+                'required'    => false,
+            ],
+            'refund_policy'               => [
+                'description' => __( 'What a customer cancellation does with card payments', 'nemtly-booking' ),
+                'type'        => 'string',
+                'enum'        => [ 'manual', 'automatic_full', 'no_refund' ],
+                'required'    => false,
+            ],
             'google_client_id'            => [
                 'description' => __( 'Google OAuth 2.0 Client ID', 'nemtly-booking' ),
                 'type'        => 'string',
@@ -487,9 +609,22 @@ class Settings_Controller extends Nemtly_API {
                 'type'        => 'string',
                 'required'    => false,
             ],
+            'gcal_busy_enabled'           => [
+                'description' => __( 'Hide booking times that overlap Busy entries in connected Google calendars', 'nemtly-booking' ),
+                'type'        => 'boolean',
+                'required'    => false,
+            ],
 
             'dashboard_page_id'           => [
                 'description'       => __( 'WordPress page hosting the customer dashboard shortcode', 'nemtly-booking' ),
+                'type'              => 'integer',
+                'required'          => false,
+                'sanitize_callback' => 'absint',
+                'validate_callback' => [ $this, 'validate_page_id' ],
+            ],
+
+            'team_panel_page_id'          => [
+                'description'       => __( 'WordPress page hosting the Team panel for staff and managers', 'nemtly-booking' ),
                 'type'              => 'integer',
                 'required'          => false,
                 'sanitize_callback' => 'absint',

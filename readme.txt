@@ -4,7 +4,7 @@ Tags: booking, appointments, event calendar, appointment scheduling, booking cal
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 2.6.0
+Stable tag: 2.7.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -14,7 +14,7 @@ Book appointments and events 24/7 with Stripe payments, Google Calendar sync, re
 
 **Nemtly Booking** lets your customers book appointments and events 24/7, with real-time availability, Stripe payments, Google Calendar sync, and automated email reminders. Whether you run workshops, manage client consultations, or schedule fitness classes, get a fully functional booking system on your WordPress site in minutes.
 
-https://www.youtube.com/watch?v=ygvW9QaA-e4
+https://www.youtube.com/watch?v=aOLBnISpPoA
 
 ### Appointment Scheduling
 
@@ -38,7 +38,7 @@ https://www.youtube.com/watch?v=ygvW9QaA-e4
 * Create one-time, recurring, and slot-based events
 * Category and tag organization for filtering
 * Set pricing per event, free or paid with Stripe
-* Google Calendar two-way sync: set it up once and forget it
+* Google Calendar sync: confirmed bookings appear on your Google Calendar automatically
 
 ### Customer Experience
 
@@ -156,7 +156,7 @@ Yes. Create a recurring pattern like "Every Tuesday and Thursday, 9 AM to 5 PM, 
 
 = Does it sync with Google Calendar? =
 
-Yes. Two-way sync: your WordPress events push to Google Calendar and vice versa. Set it up once in Settings and it stays in sync automatically via OAuth2.
+Yes. Confirmed bookings are added to your Google Calendar, moved when rescheduled and removed when cancelled. Sync goes one way, from Nemtly Booking to Google: events you add in Google don't block booking times. Set it up once in Settings and it runs automatically via OAuth2.
 
 = Can several staff members take bookings for the same service? =
 
@@ -192,7 +192,7 @@ There are no limits. Create as many events and accept as many bookings as you ne
 
 = Can customers reschedule or cancel bookings? =
 
-Customers can reschedule their own bookings from the customer dashboard once you turn it on under Settings > Rescheduling, where you also set a deadline and a limit per booking. Admins can confirm, cancel, or reject bookings from the admin panel.
+Yes. Customers can reschedule or cancel their own bookings from the customer dashboard once you turn each one on under Settings > Cancel & Reschedule, where you also set the deadlines and a limit on reschedules per booking. Admins can confirm, cancel, or reject bookings from the admin panel.
 
 = Does it work with page builders like Elementor? =
 
@@ -206,6 +206,22 @@ Yes. Step-by-step videos covering setup, appointment booking, the booking form b
 
 Yes. All strings use the `nemtly-booking` text domain and are translation-ready. You can translate it using any standard WordPress translation method.
 
+== External services ==
+
+Nemtly Booking shows "Watch how" links to tutorial videos. The list of links is a JSON file in a public GitHub repository, so new videos appear without a plugin update.
+
+Your server downloads this file from raw.githubusercontent.com when an administrator opens a Nemtly Booking screen and the cached copy has expired (every 12 hours, or after 1 hour if the last download failed). No site or user data is added to the request. GitHub receives your server's IP address, as with any web request. Videos open on YouTube only when you click a link.
+
+This service is provided by GitHub: [terms of service](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service), [privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+
+= Stripe =
+
+Used only when you turn on card payments. The booking form loads Stripe's payment fields from js.stripe.com, and your server talks to api.stripe.com to create payments and refunds. Stripe receives the amount, currency, the event name and the booking ID. Customers type their card details straight into Stripe's fields; they never pass through your site. Stripe: [terms of service](https://stripe.com/legal/ssa), [privacy policy](https://stripe.com/privacy).
+
+= Google Calendar and Google Meet =
+
+Used only when you connect Google Calendar in Settings, or a staff member connects their own calendar. Your server signs in with Google and calls the Google Calendar API to add, move and remove booking entries, read busy times so they block slots, and create Google Meet links for online events. Google receives the event title, time and location, and the customer's name, email, phone (if given) and booking reference. Google: [terms of service](https://policies.google.com/terms), [privacy policy](https://policies.google.com/privacy).
+
 == Screenshots ==
 
 1. Set up one-on-one appointments, group classes, and date-based events in a guided wizard, on desktop or phone
@@ -217,6 +233,30 @@ Yes. All strings use the `nemtly-booking` text domain and are translation-ready.
 7. The same booking flow on a phone
 
 == Changelog ==
+
+= 2.7.0 02-12-2026 =
+* New - Coupons at checkout
+* New - Site-wide tax rate
+* New - Deposits, with an emailed link to pay the balance
+* New - Record payments taken at the venue
+* New - Refunds on cancellation, and manual refunds
+* New - PDF invoices for paid bookings
+* New - Google Calendar busy times block booking slots
+* New - Staff can connect their own Google Calendar
+* New - Google Meet links for online events
+* New - Staff time off
+* New - Team panel for staff and managers, outside wp-admin
+* New - "Watch how" tutorial links in the admin
+* New - Customers can cancel their own bookings
+* New - Designs for the Nemtly Events block
+* New - Event Duration block
+* Fix - Reminder emails send again
+* Fix - Group class seats are counted correctly, and the last seat can't be booked twice
+* Fix - Google Calendar connects first time and uses the chosen calendar
+* Fix - Duplicated events keep all their settings
+* Fix - The Book Now popup no longer closes on its own
+* Fix - Booking Trigger block colors and the Event Card Grid pattern
+* Fix - Tighter permission checks on the REST API
 
 = 2.6.0 06-11-2026 =
 * New - Attendee list with a session filter, CSV export and print sheet
@@ -308,7 +348,7 @@ Yes. All strings use the `nemtly-booking` text domain and are translation-ready.
 * New: Booking Calendar block and `[nemtly_booking_calendar]` shortcode for inline booking on any page
 * New: Nemtly Events block, a Query Loop variation for displaying events anywhere in the Block Editor
 * New: Availability recurrence patterns for slot-based events: recurring availability windows that generate automatically
-* New: Google Calendar two-way sync via OAuth2
+* New: Google Calendar sync via OAuth2
 * New: Stripe Payment Element with webhook verification
 * New: Manual payment recording for offline payments
 * New: Price field for events
@@ -325,7 +365,7 @@ Yes. All strings use the `nemtly-booking` text domain and are translation-ready.
 * New: Booking Calendar block and `[nemtly_booking_calendar]` shortcode for inline booking on any page
 * New: Nemtly Events block, a Query Loop variation for displaying events anywhere in the Block Editor
 * New: Availability recurrence patterns for slot-based events: recurring availability windows that generate automatically
-* New: Google Calendar two-way sync via OAuth2
+* New: Google Calendar sync via OAuth2
 * New: Stripe Payment Element with webhook verification
 * New: Manual payment recording for offline payments
 * New: Price field for events

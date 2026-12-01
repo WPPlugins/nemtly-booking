@@ -65,11 +65,13 @@ class Block_Registry {
         $this->register_block( Event_Date::class );
         $this->register_block( Event_Location::class );
         $this->register_block( Event_Price::class );
+        $this->register_block( Event_Duration::class );
         $this->register_block( Booking_Trigger::class );
         $this->register_block( Query_Loop_Variation::class );
         $this->register_block( Event_Calendar::class );
         $this->register_block( Booking_Calendar::class );
         $this->register_block( Event_Countdown::class );
+        $this->register_block( Team_Panel::class );
     }
 
     /**

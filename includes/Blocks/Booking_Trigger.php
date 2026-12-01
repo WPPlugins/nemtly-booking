@@ -130,6 +130,25 @@ class Booking_Trigger extends Abstract_Block {
             $post_id
         );
 
+        $color_classes = [];
+        $color_styles  = '';
+        $colors        = $attributes['style']['color'] ?? [];
+
+        // The block's colors belong on the button, not on the full-width row around it.
+        if ( ! empty( $attributes['backgroundColor'] ) ) {
+            $color_classes[] = 'has-background has-' . sanitize_html_class( $attributes['backgroundColor'] ) . '-background-color';
+        } elseif ( ! empty( $colors['background'] ) ) {
+            $color_classes[] = 'has-background';
+            $color_styles   .= 'background-color:' . $colors['background'] . ';';
+        }
+
+        if ( ! empty( $attributes['textColor'] ) ) {
+            $color_classes[] = 'has-text-color has-' . sanitize_html_class( $attributes['textColor'] ) . '-color';
+        } elseif ( ! empty( $colors['text'] ) ) {
+            $color_classes[] = 'has-text-color';
+            $color_styles   .= 'color:' . $colors['text'] . ';';
+        }
+
         $data_attributes = sprintf(
             'data-event-id="%s" data-event-title="%s"',
             esc_attr( $post_id ),
@@ -137,11 +156,12 @@ class Booking_Trigger extends Abstract_Block {
         );
 
         $output = sprintf(
-            '<div %1$s><button class="%2$s" %3$s>%4$s</button></div>',
+            '<div %1$s><button class="%2$s"%5$s %3$s>%4$s</button></div>',
             $wrapper_attributes,
-            esc_attr( $data['button_class'] ),
+            esc_attr( trim( $data['button_class'] . ' ' . implode( ' ', $color_classes ) ) ),
             $data_attributes,
-            esc_html( $data['button_text'] )
+            esc_html( $data['button_text'] ),
+            $color_styles ? ' style="' . esc_attr( safecss_filter_attr( $color_styles ) ) . '"' : ''
         );
 
         /**

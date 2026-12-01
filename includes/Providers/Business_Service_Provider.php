@@ -24,6 +24,9 @@ use NemtlyBooking\Services\Settings_Service;
 use NemtlyBooking\Services\Slot_Service;
 use NemtlyBooking\Services\Staff_Service;
 use NemtlyBooking\Services\Coupon_Service;
+use NemtlyBooking\Services\Pricing_Service;
+use NemtlyBooking\Services\Invoice_Service;
+use NemtlyBooking\Services\Meeting_Service;
 use NemtlyBooking\Services\Recurrence_Calculator;
 
 /**
@@ -139,8 +142,8 @@ class Business_Service_Provider extends Service_Provider {
         // Staff Service
         $container->register(
             'staff_service',
-            function () {
-                return new Staff_Service();
+            function () use ( $container ) {
+                return new Staff_Service( $container->get( 'booking_repository' ) );
             }
         );
 
@@ -149,6 +152,34 @@ class Business_Service_Provider extends Service_Provider {
             'coupon_service',
             function ( $container ) {
                 return new Coupon_Service( $container->get( 'coupon_repository' ) );
+            }
+        );
+
+        // Pricing Service — price, coupon and tax for a booking.
+        $container->register(
+            'pricing_service',
+            function ( $container ) {
+                return new Pricing_Service( $container->get( 'settings_service' ), $container->get( 'coupon_service' ) );
+            }
+        );
+
+        // Invoice Service — the PDF invoice for a paid booking.
+        $container->register(
+            'invoice_service',
+            function ( $container ) {
+                return new Invoice_Service( $container->get( 'settings_service' ), $container->get( 'payment_repository' ), $container->get( 'event_repository' ) );
+            }
+        );
+
+        // Meeting Service — Meet links per session for online events.
+        $container->register(
+            'meeting_service',
+            function ( $container ) {
+                return new Meeting_Service(
+                    $container->get( 'booking_repository' ),
+                    $container->get( 'event_repository' ),
+                    [ new \NemtlyBooking\Integrations\Google\Google_Meet_Provider( new \NemtlyBooking\Integrations\Google\Google_OAuth_Provider() ) ]
+                );
             }
         );
 

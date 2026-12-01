@@ -16,6 +16,17 @@ namespace NemtlyBooking\Core;
 class Pattern_Manager {
 
 	/**
+	 * Shows a pattern in the Nemtly Events block's Choose screen and Change design button.
+	 *
+	 * Once a variation has patterns of its own, core offers only those.
+	 *
+	 * @since PBOOKING_SINCE
+	 *
+	 * @var string
+	 */
+	const VARIATION_BLOCK_TYPE = 'core/query/nemtly/events';
+
+	/**
 	 * Initialize patterns.
 	 *
 	 * @since PBOOKING_SINCE
@@ -43,9 +54,124 @@ class Pattern_Manager {
 	 * @since PBOOKING_SINCE
 	 */
 	public function register_patterns() {
+		$this->register_event_list_designs();
 		$this->register_event_card_grid();
 		$this->register_event_overlay_grid();
 		$this->register_sidebar_event_info();
+	}
+
+	/**
+	 * Register the Nemtly Events designs. Each is a whole query loop built from ordinary
+	 * blocks, so users can restyle, reorder, add or remove anything inside it.
+	 *
+	 * Only offered on the Nemtly Events block: core keeps a plain Query Loop's post type
+	 * when it applies a pattern, which would list posts through these layouts.
+	 *
+	 * @since PBOOKING_SINCE
+	 */
+	private function register_event_list_designs() {
+		$button = '<!-- wp:nemtly/booking-trigger {"text":"' . esc_attr__( 'Book Now', 'nemtly-booking' ) . '"} /-->';
+		$title  = '<!-- wp:post-title {"isLink":true,"level":3,"style":{"spacing":{"margin":{"top":"0","bottom":"0"}},"typography":{"fontSize":"1.25rem"}}} /-->';
+		$blurb  = '<!-- wp:post-excerpt {"moreText":"","excerptLength":18,"style":{"typography":{"fontSize":"0.9rem"}}} /-->';
+		$date   = '<!-- wp:nemtly/event-date {"showIcon":false,"style":{"typography":{"fontSize":"0.9rem"}}} /-->';
+		$length = '<!-- wp:nemtly/event-duration {"style":{"typography":{"fontSize":"0.9rem"}}} /-->';
+		$price  = '<!-- wp:nemtly/price /-->';
+
+		// Date, duration and price in a line. Slot-based events simply show no date.
+		$details = '<!-- wp:group {"style":{"spacing":{"blockGap":"0.75rem"}},"layout":{"type":"flex","flexWrap":"wrap"}} -->
+<div class="wp-block-group">' . $date . $length . $price . '</div>
+<!-- /wp:group -->';
+
+		$designs = [
+			'event-list-rows'  => [
+				'title'       => __( 'Event Rows', 'nemtly-booking' ),
+				'description' => __( 'One event per row, with its details and a button. Needs no photos.', 'nemtly-booking' ),
+				'perPage'     => 12,
+				'template'    => '<!-- wp:post-template {"style":{"spacing":{"blockGap":"0"}}} -->
+<!-- wp:group {"style":{"border":{"bottom":{"color":"#e5e7eb","style":"solid","width":"1px"}},"spacing":{"padding":{"top":"1.25rem","bottom":"1.25rem"},"blockGap":"0.5rem"}}} -->
+<div class="wp-block-group" style="border-bottom-color:#e5e7eb;border-bottom-style:solid;border-bottom-width:1px;padding-top:1.25rem;padding-bottom:1.25rem">' . $title . $blurb . '<!-- wp:group {"style":{"spacing":{"blockGap":"0.75rem"}},"layout":{"type":"flex","flexWrap":"wrap","justifyContent":"space-between"}} -->
+<div class="wp-block-group">' . $details . $button . '</div>
+<!-- /wp:group --></div>
+<!-- /wp:group -->
+<!-- /wp:post-template -->',
+			],
+			'event-list-cards' => [
+				'wide'        => true,
+				'title'       => __( 'Event Text Cards', 'nemtly-booking' ),
+				'description' => __( 'A 3-column grid of cards without photos.', 'nemtly-booking' ),
+				'perPage'     => 9,
+				'template'    => '<!-- wp:post-template {"layout":{"type":"grid","columnCount":3}} -->
+<!-- wp:group {"className":"nemtly-design-card","style":{"border":{"width":"1px","color":"#e5e7eb"},"spacing":{"padding":{"top":"1.25rem","right":"1.25rem","bottom":"1.25rem","left":"1.25rem"},"blockGap":"0.75rem"}}} -->
+<div class="wp-block-group nemtly-design-card has-border-color" style="border-color:#e5e7eb;border-width:1px;padding-top:1.25rem;padding-right:1.25rem;padding-bottom:1.25rem;padding-left:1.25rem">' . $title . $blurb . $details . $button . '</div>
+<!-- /wp:group -->
+<!-- /wp:post-template -->',
+			],
+			'event-list-photo' => [
+				'wide'        => true,
+				'title'       => __( 'Event Photo Cards', 'nemtly-booking' ),
+				'description' => __( 'A 3-column grid of cards with each event\'s featured image on top.', 'nemtly-booking' ),
+				'perPage'     => 9,
+				'template'    => '<!-- wp:post-template {"layout":{"type":"grid","columnCount":3}} -->
+<!-- wp:group {"className":"nemtly-design-card","style":{"border":{"width":"1px","color":"#e5e7eb"},"spacing":{"blockGap":"0"}}} -->
+<div class="wp-block-group nemtly-design-card has-border-color" style="border-color:#e5e7eb;border-width:1px"><!-- wp:post-featured-image {"isLink":true,"aspectRatio":"4/3"} /-->
+
+<!-- wp:group {"className":"nemtly-design-card__body","style":{"spacing":{"padding":{"top":"1.25rem","right":"1.25rem","bottom":"1.25rem","left":"1.25rem"},"blockGap":"0.75rem"}}} -->
+<div class="wp-block-group nemtly-design-card__body" style="padding-top:1.25rem;padding-right:1.25rem;padding-bottom:1.25rem;padding-left:1.25rem">' . $title . $details . $button . '</div>
+<!-- /wp:group --></div>
+<!-- /wp:group -->
+<!-- /wp:post-template -->',
+			],
+			'event-list-menu'  => [
+				'title'       => __( 'Event Price Menu', 'nemtly-booking' ),
+				'description' => __( 'A classic price list, with dotted lines from each name to its price.', 'nemtly-booking' ),
+				'perPage'     => 20,
+				'template'    => '<!-- wp:post-template {"style":{"spacing":{"blockGap":"1.5rem"}}} -->
+<!-- wp:group {"style":{"spacing":{"blockGap":"0.25rem"}}} -->
+<div class="wp-block-group"><!-- wp:group {"className":"nemtly-design-menu-line","style":{"spacing":{"blockGap":"0.75rem"}},"layout":{"type":"flex","flexWrap":"wrap","verticalAlignment":"center"}} -->
+<div class="wp-block-group nemtly-design-menu-line">' . $title . '<!-- wp:separator {"className":"nemtly-design-leader"} -->
+<hr class="wp-block-separator has-alpha-channel-opacity nemtly-design-leader"/>
+<!-- /wp:separator -->' . $price . $button . '</div>
+<!-- /wp:group -->
+
+<!-- wp:group {"style":{"spacing":{"blockGap":"0.75rem"}},"layout":{"type":"flex","flexWrap":"wrap"}} -->
+<div class="wp-block-group">' . $date . $length . $blurb . '</div>
+<!-- /wp:group --></div>
+<!-- /wp:group -->
+<!-- /wp:post-template -->',
+			],
+		];
+
+		$tail = '<!-- wp:query-pagination {"layout":{"type":"flex","justifyContent":"center"}} -->
+<!-- wp:query-pagination-previous /-->
+
+<!-- wp:query-pagination-numbers /-->
+
+<!-- wp:query-pagination-next /-->
+<!-- /wp:query-pagination -->
+
+<!-- wp:query-no-results -->
+<!-- wp:paragraph -->
+<p>' . esc_html__( 'No events found.', 'nemtly-booking' ) . '</p>
+<!-- /wp:paragraph -->
+<!-- /wp:query-no-results -->';
+
+		foreach ( $designs as $slug => $design ) {
+			// Three columns get cramped at a theme's normal content width.
+			$wide = ! empty( $design['wide'] );
+
+			register_block_pattern(
+				'nemtly-booking/' . $slug,
+				[
+					'title'       => $design['title'],
+					'description' => $design['description'],
+					'categories'  => [ 'nemtly-events' ],
+					'blockTypes'  => [ self::VARIATION_BLOCK_TYPE ],
+					'content'     => '<!-- wp:query {"query":{"postType":"nemtly_event","perPage":' . $design['perPage'] . ',"offset":0,"order":"asc","orderBy":"date","inherit":false,"nemtlyEventType":""},"namespace":"nemtly/events"' . ( $wide ? ',"align":"wide"' : '' ) . '} -->
+<div class="wp-block-query' . ( $wide ? ' alignwide' : '' ) . '">' . $design['template'] . $tail . '</div>
+<!-- /wp:query -->',
+				]
+			);
+		}
 	}
 
 	/**
@@ -60,11 +186,11 @@ class Pattern_Manager {
 				'title'       => __( 'Event Card Grid', 'nemtly-booking' ),
 				'description' => __( 'A 3-column card grid showing event image, date, title, excerpt, and price.', 'nemtly-booking' ),
 				'categories'  => [ 'nemtly-events' ],
-				'blockTypes'  => [ 'core/query' ],
+				'blockTypes'  => [ 'core/query', self::VARIATION_BLOCK_TYPE ],
 				'content'     => '<!-- wp:query {"query":{"postType":"nemtly_event","perPage":6,"offset":0,"order":"asc","orderBy":"date","inherit":false},"namespace":"nemtly/events","displayLayout":{"type":"flex","columns":3}} -->
 <div class="wp-block-query"><!-- wp:post-template {"layout":{"type":"grid","columnCount":3}} -->
 <!-- wp:group {"style":{"border":{"width":"1px","color":"#e5e7eb","radius":"8px"},"spacing":{"padding":{"top":"0","right":"0","bottom":"0","left":"0"}}}} -->
-<div class="wp-block-group" style="border-width:1px;border-color:#e5e7eb;border-radius:8px;padding-top:0;padding-right:0;padding-bottom:0;padding-left:0"><!-- wp:post-featured-image {"isLink":true,"height":"200px","style":{"border":{"radius":{"topLeft":"8px","topRight":"8px"}}}} /-->
+<div class="wp-block-group has-border-color" style="border-width:1px;border-color:#e5e7eb;border-radius:8px;padding-top:0;padding-right:0;padding-bottom:0;padding-left:0"><!-- wp:post-featured-image {"isLink":true,"height":"200px","style":{"border":{"radius":{"topLeft":"8px","topRight":"8px"}}}} /-->
 
 <!-- wp:group {"style":{"spacing":{"padding":{"top":"1.25rem","right":"1.25rem","bottom":"1.25rem","left":"1.25rem"},"blockGap":"0.5rem"}}} -->
 <div class="wp-block-group" style="padding-top:1.25rem;padding-right:1.25rem;padding-bottom:1.25rem;padding-left:1.25rem"><!-- wp:nemtly/event-date {"showTime":false,"showIcon":true,"style":{"typography":{"fontSize":"0.875rem"},"color":{"text":"#6b7280"}}} /-->
@@ -108,7 +234,7 @@ class Pattern_Manager {
 				'title'       => __( 'Event Overlay Grid', 'nemtly-booking' ),
 				'description' => __( 'A 3-column grid with featured image as background, title overlay, and event details below.', 'nemtly-booking' ),
 				'categories'  => [ 'nemtly-events' ],
-				'blockTypes'  => [ 'core/query' ],
+				'blockTypes'  => [ 'core/query', self::VARIATION_BLOCK_TYPE ],
 				'content'     => '<!-- wp:query {"query":{"postType":"nemtly_event","perPage":9,"offset":0,"order":"asc","orderBy":"date","inherit":false},"namespace":"nemtly/events","displayLayout":{"type":"flex","columns":3}} -->
 <div class="wp-block-query"><!-- wp:post-template {"layout":{"type":"grid","columnCount":3}} -->
 <!-- wp:group {"style":{"border":{"radius":"12px"},"spacing":{"padding":{"top":"0","right":"0","bottom":"0","left":"0"},"blockGap":"0"},"shadow":"0 1px 3px rgba(0,0,0,0.12)"}} -->

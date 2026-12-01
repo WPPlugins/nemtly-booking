@@ -199,13 +199,16 @@ class Slot_Service {
 			}
 		}
 
+		// Busy times from the site's calendar (Google), when that's switched on.
+		$external = $this->external_busy( 0, $date );
+
 		// Build slot response with availability info
 		$slots = [];
 		foreach ( $raw_slots as $slot ) {
 			$booked          = isset( $booking_counts[ $slot['start'] ] ) ? $booking_counts[ $slot['start'] ] : 0;
 			$is_unlimited    = 0 === $max_attendees;
 			$spots_remaining = $is_unlimited ? 999 : ( $max_attendees - $booked );
-			$available       = $is_unlimited || $spots_remaining > 0;
+			$available       = ( $is_unlimited || $spots_remaining > 0 ) && ! $this->slot_is_externally_busy( $external, $event, $slot['start'], $slot['end'] );
 
 			$slots[] = [
 				'start'           => $slot['start'],
@@ -266,7 +269,8 @@ class Slot_Service {
 		// Working windows per staff member, already intersected with the event's.
 		$staff_windows = [];
 		foreach ( $staff as $row ) {
-			$staff_windows[ $row['user_id'] ] = $this->resolve_staff_windows( $windows, $row['user_id'], $day_key );
+			// Time off: no windows at all that day.
+			$staff_windows[ $row['user_id'] ] = $this->staff_service->is_off( (int) $row['user_id'], $date ) ? [] : $this->resolve_staff_windows( $windows, $row['user_id'], $day_key );
 		}
 
 		// One query for every candidate staff member, across every event.
@@ -274,6 +278,9 @@ class Slot_Service {
 			wp_list_pluck( $staff, 'user_id' ),
 			$date
 		);
+		foreach ( $staff as $row ) {
+			$busy[ $row['user_id'] ] = array_merge( $busy[ $row['user_id'] ] ?? [], $this->external_busy( (int) $row['user_id'], $date ) );
+		}
 
 		// One-on-one: each staff member is their own capacity of one, so a slot is
 		// full only once every staff member is taken. Group events keep a single
@@ -298,7 +305,7 @@ class Slot_Service {
 
 				$anyone_working = true;
 
-				$busy_for_staff = isset( $busy[ $row['user_id'] ] ) ? $busy[ $row['user_id'] ] : [];
+				$busy_for_staff = $this->without_own_session( isset( $busy[ $row['user_id'] ] ) ? $busy[ $row['user_id'] ] : [], $event, $slot['start'] );
 				if ( $this->overlaps_busy( $busy_for_staff, $slot_start_min - $buffer_before, $slot_end_min + $buffer_after ) ) {
 					continue;
 				}
@@ -379,17 +386,77 @@ class Slot_Service {
 		$start_minutes = $this->to_minutes( $start );
 		$end_minutes   = $start_minutes + $duration;
 
-		if ( ! $this->fits_windows( $this->resolve_staff_windows( $windows, $staff_id, $day_key ), $start_minutes, $end_minutes ) ) {
+		if ( $this->staff_service->is_off( $staff_id, $date ) || ! $this->fits_windows( $this->resolve_staff_windows( $windows, $staff_id, $day_key ), $start_minutes, $end_minutes ) ) {
 			return false;
 		}
 
 		$busy = $this->booking_repository->find_busy_intervals_for_staff( [ $staff_id ], $date, $exclude_booking_id );
+		// Booking time: ask Google again rather than trust the cached busy times.
+		$busy = array_merge( $busy[ $staff_id ] ?? [], $this->external_busy( $staff_id, $date, true ) );
 
 		return ! $this->overlaps_busy(
-			isset( $busy[ $staff_id ] ) ? $busy[ $staff_id ] : [],
+			$this->without_own_session( $busy, $event, $start ),
 			$start_minutes - $event->get_buffer_before(),
 			$end_minutes + $event->get_buffer_after()
 		);
+	}
+
+	/**
+	 * Check that the site's own calendar is free for a slot on an event without staff.
+	 *
+	 * Used at booking time; it asks Google again instead of using cached busy times.
+	 *
+	 * @since PBOOKING_SINCE
+	 *
+	 * @param Event  $event The event.
+	 * @param string $date  Date (Y-m-d).
+	 * @param string $start Slot start (H:i).
+	 *
+	 * @return bool
+	 */
+	public function is_site_free( Event $event, string $date, string $start ): bool {
+		$end = $this->to_minutes( $start ) + $event->get_duration();
+
+		return ! $this->slot_is_externally_busy( $this->external_busy( 0, $date, true ), $event, $start, sprintf( '%02d:%02d', intdiv( $end, 60 ), $end % 60 ) );
+	}
+
+	/**
+	 * Busy times from outside Nemtly (such as Google Calendar) for one account and day.
+	 *
+	 * @since PBOOKING_SINCE
+	 *
+	 * @param int    $user_id Staff user ID, or 0 for the site account.
+	 * @param string $date    Date (Y-m-d).
+	 * @param bool   $fresh   Skip any cache (booking time).
+	 *
+	 * @return array Intervals as [ 'start' => 'H:i', 'end' => 'H:i' ] (end may be '24:00').
+	 */
+	private function external_busy( int $user_id, string $date, bool $fresh = false ): array {
+		/**
+		 * Filters the busy times that block slots, from calendars outside Nemtly.
+		 *
+		 * @since PBOOKING_SINCE
+		 *
+		 * @param array  $busy    Intervals as [ 'start' => 'H:i', 'end' => 'H:i' ], site time, within $date. Empty by default.
+		 * @param int    $user_id Staff user ID whose slots are being worked out, or 0 for an event without staff.
+		 * @param string $date    Date (Y-m-d).
+		 * @param bool   $fresh   True at booking time: don't serve cached data.
+		 */
+		return (array) apply_filters( 'nemtly_booking_busy_times', [], $user_id, $date, $fresh );
+	}
+
+	/**
+	 * Whether a slot, with the event's buffers, overlaps any outside busy time.
+	 *
+	 * @param array  $external Intervals from external_busy().
+	 * @param Event  $event    The event.
+	 * @param string $start    Slot start (H:i).
+	 * @param string $end      Slot end (H:i).
+	 *
+	 * @return bool
+	 */
+	private function slot_is_externally_busy( array $external, Event $event, string $start, string $end ): bool {
+		return $external && $this->overlaps_busy( $external, $this->to_minutes( $start ) - $event->get_buffer_before(), $this->to_minutes( $end ) + $event->get_buffer_after() );
 	}
 
 	/**
@@ -472,6 +539,34 @@ class Slot_Service {
 		}
 
 		return false;
+	}
+
+	/**
+	 * Drop a shared session's own bookings from a staff member's busy times.
+	 *
+	 * In a group class or event every seat in a session has the same
+	 * instructor, so the other seats are classmates, not clashes. Capacity
+	 * is counted separately. One-on-one bookings are always clashes.
+	 *
+	 * @since PBOOKING_SINCE
+	 *
+	 * @param array  $busy  Busy intervals from find_busy_intervals_for_staff().
+	 * @param Event  $event The event being booked.
+	 * @param string $start Session start (H:i).
+	 *
+	 * @return array Busy intervals that block the session.
+	 */
+	private function without_own_session( array $busy, Event $event, string $start ): array {
+		if ( Status::EVENT_TYPE_ONE_ON_ONE === $event->get_event_type() ) {
+			return $busy;
+		}
+
+		return array_filter(
+			$busy,
+			function ( $interval ) use ( $event, $start ) {
+				return ! ( isset( $interval['event_id'] ) && (int) $interval['event_id'] === $event->get_id() && substr( $interval['start'], 11, 5 ) === $start );
+			}
+		);
 	}
 
 	/**
@@ -829,17 +924,17 @@ class Slot_Service {
 				$dates,
 				function ( $date ) use ( $availability, $staff_ids, &$works_on ) {
 					$day_key = $this->get_day_key( $date );
-					if ( ! isset( $works_on[ $day_key ] ) ) {
-						$works_on[ $day_key ] = false;
-						foreach ( $staff_ids as $id ) {
-							if ( ! empty( $this->resolve_staff_windows( $availability[ $day_key ] ?? [], $id, $day_key ) ) ) {
-								$works_on[ $day_key ] = true;
-								break;
-							}
+					foreach ( $staff_ids as $id ) {
+						// Who works which weekday repeats, so resolve it once per person and day.
+						if ( ! isset( $works_on[ $id ][ $day_key ] ) ) {
+							$works_on[ $id ][ $day_key ] = ! empty( $this->resolve_staff_windows( $availability[ $day_key ] ?? [], $id, $day_key ) );
+						}
+						if ( $works_on[ $id ][ $day_key ] && ! $this->staff_service->is_off( $id, $date ) ) {
+							return true;
 						}
 					}
 
-					return $works_on[ $day_key ];
+					return false;
 				}
 			)
 		);

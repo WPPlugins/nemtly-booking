@@ -450,7 +450,7 @@ class Events_Controller extends Nemtly_API {
 				];
 			}
 			$filter_meta_query = $meta_query;
-			$period = $request->get_param( 'period' ) ? sanitize_text_field( $request->get_param( 'period' ) ) : '';
+			$period            = $request->get_param( 'period' ) ? sanitize_text_field( $request->get_param( 'period' ) ) : '';
 			if ( in_array( $period, [ 'upcoming', 'past' ], true ) ) {
 				$meta_query[] = $this->get_period_meta_query( $period );
 			}
@@ -695,6 +695,26 @@ class Events_Controller extends Nemtly_API {
         }
 
         return $counts;
+    }
+
+    /**
+     * Admins, and Team panel managers who edit events (everything but deleting).
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param WP_REST_Request|null $request Request, when called as a route permission.
+     *
+     * @return bool
+     */
+    public function permission_check( $request = null ) {
+        if ( parent::permission_check() ) {
+            return true;
+        }
+        if ( ! current_user_can( \NemtlyBooking\Services\Staff_Service::CAP_EDIT_EVENTS ) ) {
+            return false;
+        }
+
+        return ! $request instanceof WP_REST_Request || 'DELETE' !== $request->get_method();
     }
 
     /**
@@ -1908,6 +1928,8 @@ class Events_Controller extends Nemtly_API {
             'location'              => $request->get_param( 'location' ),
             'virtual_url'           => $request->get_param( 'virtual_url' ),
             'approval_required_for' => $request->get_param( 'approval_required_for' ),
+            'deposit'               => $request->get_param( 'deposit' ),
+            'meeting_provider'      => (string) $request->get_param( 'meeting_provider' ),
             'max_attendees'         => $request->get_param( 'max_attendees' ),
             'booking_cutoff'        => $request->get_param( 'booking_cutoff' ),
             'allow_waitlist'        => $request->get_param( 'allow_waitlist' ),
@@ -2041,6 +2063,12 @@ class Events_Controller extends Nemtly_API {
         // has_param, not a null check: null means "use the site default".
         if ( $request->has_param( 'approval_required_for' ) ) {
             $update_data['approval_required_for'] = $request->get_param( 'approval_required_for' );
+        }
+        if ( $request->has_param( 'deposit' ) ) {
+            $update_data['deposit'] = $request->get_param( 'deposit' );
+        }
+        if ( $request->has_param( 'meeting_provider' ) ) {
+            $update_data['meeting_provider'] = (string) $request->get_param( 'meeting_provider' );
         }
         // Use a null check (not truthy) — max_attendees = 0 means "unlimited" and is a valid value.
         if ( $request->get_param( 'max_attendees' ) !== null ) {
@@ -2193,6 +2221,8 @@ class Events_Controller extends Nemtly_API {
             // The endpoint is public; customers get the link through their confirmed booking.
             'virtual_url'           => $this->permission_check() ? $virtual_url : '',
             'approval_required_for' => $approval_kinds,
+            'deposit'               => \NemtlyBooking\Models\Event::sanitize_deposit( get_post_meta( $post->ID, Event_Creator::META_DEPOSIT, true ) ),
+            'meeting_provider'      => (string) get_post_meta( $post->ID, Event_Creator::META_MEETING_PROVIDER, true ),
             'max_attendees'         => $max_attendees,
             'booking_cutoff'        => $booking_cutoff,
             'allow_waitlist'        => (bool) $allow_waitlist,
@@ -2208,7 +2238,9 @@ class Events_Controller extends Nemtly_API {
             'buffer_after'          => (int) $buffer_after,
             'event_type'            => $event_type ? $event_type : 'one-on-one',
             'availability'          => is_array( $availability ) ? $availability : [],
-            'staff'                 => is_array( $staff ) ? $staff : [],
+            // Only people who are still bookable: the booking form drops the
+            // others, so the editor must not offer them either.
+            'staff'                 => $this->container->get( 'staff_service' )->get_bookable_staff_rows( is_array( $staff ) ? $staff : [] ),
             'styling'               => is_array( $styling ) ? $styling : [],
             'booking_fields'        => $this->container->get( 'booking_form_service' )->get_event_override( $post->ID ),
             'featured_image'        => $featured_image_url,
@@ -2357,6 +2389,16 @@ class Events_Controller extends Nemtly_API {
                 'virtual_url'           => [
                     'description' => __( 'Meeting link for a virtual or hybrid event.', 'nemtly-booking' ),
                     'type'        => 'string',
+                    'context'     => [ 'view', 'edit' ],
+                ],
+                'meeting_provider'      => [
+                    'description' => __( 'Meeting provider that creates a link per session (google_meet), or empty to use virtual_url.', 'nemtly-booking' ),
+                    'type'        => 'string',
+                    'context'     => [ 'view', 'edit' ],
+                ],
+                'deposit'               => [
+                    'description' => __( 'Deposit rules: { mode: none } or { mode: custom, type, value, allow_full, non_refundable }, or null to use the site default.', 'nemtly-booking' ),
+                    'type'        => [ 'object', 'null' ],
                     'context'     => [ 'view', 'edit' ],
                 ],
                 'approval_required_for' => [
@@ -2768,6 +2810,8 @@ class Events_Controller extends Nemtly_API {
             'location'              => get_post_meta( $post->ID, Event_Creator::META_LOCATION, true ),
             'virtual_url'           => get_post_meta( $post->ID, Event_Creator::META_VIRTUAL_URL, true ),
             'approval_required_for' => get_post_meta( $post->ID, Event_Creator::META_APPROVAL_REQUIRED_FOR, true ),
+            'deposit'               => get_post_meta( $post->ID, Event_Creator::META_DEPOSIT, true ),
+            'meeting_provider'      => get_post_meta( $post->ID, Event_Creator::META_MEETING_PROVIDER, true ),
             'max_attendees'         => get_post_meta( $post->ID, Event_Creator::META_MAX_ATTENDEES, true ),
             'booking_cutoff'        => get_post_meta( $post->ID, Event_Creator::META_BOOKING_CUTOFF, true ),
             'allow_waitlist'        => get_post_meta( $post->ID, Event_Creator::META_ALLOW_WAITLIST, true ),
@@ -2775,6 +2819,7 @@ class Events_Controller extends Nemtly_API {
             'recurrence_count'      => get_post_meta( $post->ID, Event_Creator::META_RECURRENCE_COUNT, true ),
             'recurrence_end'        => get_post_meta( $post->ID, Event_Creator::META_RECURRENCE_END, true ),
             'price'                 => get_post_meta( $post->ID, Event_Creator::META_PRICE, true ),
+            'event_type'            => get_post_meta( $post->ID, Event_Creator::META_EVENT_TYPE, true ),
             'post_status'           => 'draft', // Always create duplicates as drafts
         ];
         // Create the duplicate event
@@ -2787,6 +2832,29 @@ class Events_Controller extends Nemtly_API {
                 [ 'status' => 400 ]
             );
         }
+        // create_event() fills these with defaults, so a copy would lose its staff and hours.
+        $copied_meta = [
+            Event_Creator::META_BUFFER_BEFORE,
+            Event_Creator::META_BUFFER_AFTER,
+            Event_Creator::META_AVAILABILITY,
+            Event_Creator::META_STAFF,
+            Event_Creator::META_STYLING,
+            Event_Creator::META_EVENT_TIMEZONE,
+            Event_Creator::META_FEATURED_IMAGE,
+        ];
+        foreach ( $copied_meta as $meta_key ) {
+            if ( metadata_exists( 'post', $post->ID, $meta_key ) ) {
+                update_post_meta( $result, $meta_key, wp_slash( get_post_meta( $post->ID, $meta_key, true ) ) );
+            }
+        }
+        $this->container->get( 'booking_form_service' )->save_event_override(
+            (int) $result,
+            $this->container->get( 'booking_form_service' )->get_event_override( $post->ID )
+        );
+        foreach ( get_object_taxonomies( $post->post_type ) as $taxonomy ) {
+            wp_set_object_terms( $result, wp_get_object_terms( $post->ID, $taxonomy, [ 'fields' => 'ids' ] ), $taxonomy );
+        }
+
         $duplicated_post = get_post( $result );
         $data            = $this->prepare_item_for_response( $duplicated_post, $request );
 

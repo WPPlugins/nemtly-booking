@@ -40,18 +40,27 @@ class Payment_Controller extends WP_REST_Controller {
 	private $booking_service;
 
 	/**
+	 * Payment service, for refunds.
+	 *
+	 * @var \NemtlyBooking\Services\Payment_Service
+	 */
+	private $payment_service;
+
+	/**
 	 * Constructor
 	 *
 	 * @param Payment_Repository_Interface                           $payment_repository Payment repository.
 	 * @param \NemtlyBooking\Interfaces\Booking_Repository_Interface $booking_repository Booking repository.
 	 * @param \NemtlyBooking\Services\Booking_Service                $booking_service    Booking service.
+	 * @param \NemtlyBooking\Services\Payment_Service                $payment_service    Payment service.
 	 */
-	public function __construct( $payment_repository, $booking_repository, $booking_service ) {
+	public function __construct( $payment_repository, $booking_repository, $booking_service, $payment_service ) {
 		$this->namespace          = 'nemtly-booking/v1';
 		$this->rest_base          = 'payments';
 		$this->payment_repository = $payment_repository;
 		$this->booking_repository = $booking_repository;
 		$this->booking_service    = $booking_service;
+		$this->payment_service    = $payment_service;
 	}
 
 	/**
@@ -103,6 +112,25 @@ class Payment_Controller extends WP_REST_Controller {
 						'booking_id' => array(
 							'description' => __( 'Unique identifier for the booking.', 'nemtly-booking' ),
 							'type'        => 'integer',
+						),
+					),
+				),
+			)
+		);
+
+		// Refund a card payment: all that's left, or `amount`.
+		register_rest_route(
+			$this->namespace,
+			'/' . $this->rest_base . '/(?P<id>[\d]+)/refund',
+			array(
+				array(
+					'methods'             => WP_REST_Server::CREATABLE,
+					'callback'            => array( $this, 'refund_payment' ),
+					'permission_callback' => array( $this, 'get_items_permissions_check' ),
+					'args'                => array(
+						'amount' => array(
+							'description' => __( 'Amount to refund; leave out to refund everything not yet refunded.', 'nemtly-booking' ),
+							'type'        => 'number',
 						),
 					),
 				),
@@ -206,6 +234,37 @@ class Payment_Controller extends WP_REST_Controller {
 		}
 
 		return rest_ensure_response( $data );
+	}
+
+	/**
+	 * Refund a card payment through Stripe.
+	 *
+	 * @since PBOOKING_SINCE
+	 *
+	 * @param WP_REST_Request $request Request object.
+	 *
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public function refund_payment( $request ) {
+		$payment = $this->payment_repository->find( (int) $request['id'] );
+		if ( ! $payment ) {
+			return new WP_Error( 'rest_not_found', __( 'Payment not found.', 'nemtly-booking' ), array( 'status' => 404 ) );
+		}
+
+		$amount  = $request->get_param( 'amount' );
+		$updated = $this->payment_service->refund( $payment, null === $amount ? null : (float) $amount );
+		if ( is_wp_error( $updated ) ) {
+			return $updated;
+		}
+
+		return new WP_REST_Response(
+			array(
+				'success' => true,
+				'message' => __( 'Refund sent to Stripe.', 'nemtly-booking' ),
+				'data'    => $this->prepare_item_for_response( $updated, $request ),
+			),
+			200
+		);
 	}
 
 	/**
@@ -432,6 +491,7 @@ class Payment_Controller extends WP_REST_Controller {
 				'attendee_phone' => $booking->get_attendee_phone(),
 				'booking_status' => $booking->get_booking_status(),
 				'booking_date'   => $booking->get_booking_date(),
+				'pricing'        => $booking->get_booking_meta()['pricing'] ?? null,
 			);
 
 			// Add event information if available.
@@ -478,7 +538,7 @@ class Payment_Controller extends WP_REST_Controller {
 	 * @return bool|WP_Error
 	 */
 	public function get_items_permissions_check( $request ) {
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( 'manage_options' ) && ! current_user_can( \NemtlyBooking\Services\Staff_Service::CAP_MANAGE_PAYMENTS ) ) {
 			return new WP_Error(
 				'rest_forbidden',
 				__( 'You do not have permission to view payments.', 'nemtly-booking' ),

@@ -113,11 +113,12 @@ class Booking_Module extends Module {
             'nemtly-admin-bookings',
             'nemtlyBookingAdmin',
             [
-                'ajax_url' => admin_url( 'admin-ajax.php' ),
-                'api_url'  => rest_url( 'nemtly-booking/v1/' ),
-				'nonce'    => wp_create_nonce( 'nemtly_booking_admin' ),
-				'version'  => NEMTLY_BOOKING_VERSION,
-                'strings'  => [
+                'ajax_url'       => admin_url( 'admin-ajax.php' ),
+                'api_url'        => rest_url( 'nemtly-booking/v1/' ),
+				'nonce'          => wp_create_nonce( 'nemtly_booking_admin' ),
+				'version'        => NEMTLY_BOOKING_VERSION,
+                'currencySymbol' => get_option( 'nemtly_currency_symbol', '$' ),
+                'strings'        => [
                     'loading'        => esc_html__( 'Loading...', 'nemtly-booking' ),
                     'processing'     => esc_html__( 'Processing...', 'nemtly-booking' ),
                     'error'          => esc_html__( 'An error occurred. Please try again.', 'nemtly-booking' ),

@@ -87,6 +87,13 @@ class Booking_Service {
         $staff = $this->staff_service->get_event_staff( $event );
 
         if ( empty( $staff ) ) {
+            // Recheck the site's Google busy times; the slot list may be a few minutes old.
+            $start = ! empty( $data['booking_start'] ) ? substr( sanitize_text_field( $data['booking_start'] ), 0, 5 ) : '';
+            if ( '' !== $start && $this->slot_service->is_slot_based( $event->get_event_type() )
+                && ! $this->slot_service->is_site_free( $event, sanitize_text_field( $data['booking_date'] ?? $event->get_date() ), $start ) ) {
+                throw new \Exception( esc_html__( 'That time is no longer available.', 'nemtly-booking' ) );
+            }
+
             return [
                 'staff_id'   => null,
                 'staff_name' => '',
@@ -121,6 +128,19 @@ class Booking_Service {
         }
 
         throw new \Exception( esc_html__( 'No staff member is available at this time.', 'nemtly-booking' ) );
+    }
+
+    /**
+     * The event whose seats share one session with one instructor.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param Event $event The event.
+     *
+     * @return int The event ID for group classes and events, 0 for one-on-one.
+     */
+    private function shared_session_event_id( Event $event ): int {
+        return Status::EVENT_TYPE_ONE_ON_ONE === $event->get_event_type() ? 0 : $event->get_id();
     }
 
     /**
@@ -165,77 +185,84 @@ class Booking_Service {
             throw new \Exception( esc_html__( 'Event not found', 'nemtly-booking' ) );
         }
 
-        // Check availability
-        if ( ! $this->check_availability( $data['event_id'], $data['booking_date'] ?? null, $data['booking_start'] ?? null ) ) {
-            throw new \Exception( esc_html__( 'Event is fully booked', 'nemtly-booking' ) );
-        }
+        // Count and save under one lock, so two requests can't both take the last seat.
+        $capacity_lock = $this->booking_repository->acquire_capacity_lock( (int) $data['event_id'] );
+        try {
+            // Check availability
+            if ( ! $this->check_availability( $data['event_id'], $data['booking_date'] ?? null, $data['booking_start'] ?? null ) ) {
+                throw new \Exception( esc_html__( 'Event is fully booked', 'nemtly-booking' ) );
+            }
 
-        // Check booking cutoff time
-        if ( ! $this->is_booking_allowed( $event, $data['booking_date'] ?? null, $data['booking_start'] ?? null ) ) {
-            throw new \Exception( esc_html__( 'Booking deadline has passed', 'nemtly-booking' ) );
-        }
+            // Check booking cutoff time
+            if ( ! $this->is_booking_allowed( $event, $data['booking_date'] ?? null, $data['booking_start'] ?? null ) ) {
+                throw new \Exception( esc_html__( 'Booking deadline has passed', 'nemtly-booking' ) );
+            }
 
-        // Resolve who takes this booking, and on what terms. Price and duration
-        // come from here, never from the request.
-        $terms = $this->resolve_booking_terms( $event, $data );
+            // Resolve who takes this booking, and on what terms. Price and duration
+            // come from here, never from the request.
+            $terms = $this->resolve_booking_terms( $event, $data );
 
-        $booking_date  = sanitize_text_field( $data['booking_date'] ?? $event->get_date() );
-        $booking_start = $this->build_datetime( $booking_date, $data['booking_start'] ?? null );
+            $booking_date  = sanitize_text_field( $data['booking_date'] ?? $event->get_date() );
+            $booking_start = $this->build_datetime( $booking_date, $data['booking_start'] ?? null );
 
-        // With staff assigned the end time follows that person's duration, so a
-        // client-supplied end cannot stretch or shrink the slot they occupy.
-        if ( null !== $terms['staff_id'] && ! empty( $booking_start ) ) {
-            $booking_end = gmdate( 'Y-m-d H:i:s', strtotime( $booking_start ) + ( $terms['duration'] * 60 ) );
-        } else {
-            $booking_end = $this->build_datetime( $booking_date, $data['booking_end'] ?? null );
-        }
+            // With staff assigned the end time follows that person's duration, so a
+            // client-supplied end cannot stretch or shrink the slot they occupy.
+            if ( null !== $terms['staff_id'] && ! empty( $booking_start ) ) {
+                $booking_end = gmdate( 'Y-m-d H:i:s', strtotime( $booking_start ) + ( $terms['duration'] * 60 ) );
+            } else {
+                $booking_end = $this->build_datetime( $booking_date, $data['booking_end'] ?? null );
+            }
 
-        $booking_meta = $this->sanitize_booking_meta( $data['booking_meta'] ?? [], $data );
-        if ( null !== $terms['staff_id'] ) {
-            $booking_meta['staff_name'] = $terms['staff_name'];
-        }
+            $booking_meta = $this->sanitize_booking_meta( $data['booking_meta'] ?? [], $data );
+            if ( null !== $terms['staff_id'] ) {
+                $booking_meta['staff_name'] = $terms['staff_name'];
+            }
 
-        $initial_status = Status::BOOKING_CONFIRMED === ( $data['booking_status'] ?? '' )
-            ? Status::BOOKING_CONFIRMED
-            : Status::BOOKING_PENDING;
+            $initial_status = Status::BOOKING_CONFIRMED === ( $data['booking_status'] ?? '' )
+                ? Status::BOOKING_CONFIRMED
+                : Status::BOOKING_PENDING;
 
-        // Create booking object
-        $booking = new Booking(
-            [
-                'event_id'       => (int) $data['event_id'],
-                'user_id'        => empty( $data['user_id'] ) ? get_current_user_id() : null,
-                'staff_id'       => $terms['staff_id'],
-                'attendee_name'  => sanitize_text_field( $data['attendee_name'] ),
-                'attendee_email' => sanitize_email( $data['attendee_email'] ),
-                'attendee_phone' => ! empty( $data['attendee_phone'] ) ? sanitize_text_field( $data['attendee_phone'] ) : null,
-                'booking_date'   => $booking_date,
-                'booking_start'  => $booking_start,
-                'booking_end'    => $booking_end,
-                'booking_meta'   => $booking_meta,
-                'booking_status' => $initial_status,
-            ]
-        );
-
-        // Dispatch before create booking event
-        $this->event_manager->dispatch( 'booking.before_create', $booking->to_array() );
-
-        // Save booking. With staff assigned the conflict test runs inside the
-        // INSERT, so two concurrent requests cannot both claim the same person.
-        if ( null !== $terms['staff_id'] && ! empty( $booking_start ) && ! empty( $booking_end ) ) {
-            $saved_booking = $this->booking_repository->create_if_staff_free(
-                $booking,
-                gmdate( 'Y-m-d H:i:s', strtotime( $booking_start ) - ( $event->get_buffer_before() * 60 ) ),
-                gmdate( 'Y-m-d H:i:s', strtotime( $booking_end ) + ( $event->get_buffer_after() * 60 ) )
+            // Create booking object
+            $booking = new Booking(
+                [
+                    'event_id'       => (int) $data['event_id'],
+                    'user_id'        => empty( $data['user_id'] ) ? get_current_user_id() : null,
+                    'staff_id'       => $terms['staff_id'],
+                    'attendee_name'  => sanitize_text_field( $data['attendee_name'] ),
+                    'attendee_email' => sanitize_email( $data['attendee_email'] ),
+                    'attendee_phone' => ! empty( $data['attendee_phone'] ) ? sanitize_text_field( $data['attendee_phone'] ) : null,
+                    'booking_date'   => $booking_date,
+                    'booking_start'  => $booking_start,
+                    'booking_end'    => $booking_end,
+                    'booking_meta'   => $booking_meta,
+                    'booking_status' => $initial_status,
+                ]
             );
 
-            if ( ! $saved_booking ) {
-                throw new \Exception( esc_html__( 'That time was just taken. Please pick another slot.', 'nemtly-booking' ) );
+            // Dispatch before create booking event
+            $this->event_manager->dispatch( 'booking.before_create', $booking->to_array() );
+
+            // Save booking. With staff assigned the conflict test runs inside the
+            // INSERT, so two concurrent requests cannot both claim the same person.
+            if ( null !== $terms['staff_id'] && ! empty( $booking_start ) && ! empty( $booking_end ) ) {
+                $saved_booking = $this->booking_repository->create_if_staff_free(
+                    $booking,
+                    gmdate( 'Y-m-d H:i:s', strtotime( $booking_start ) - ( $event->get_buffer_before() * 60 ) ),
+                    gmdate( 'Y-m-d H:i:s', strtotime( $booking_end ) + ( $event->get_buffer_after() * 60 ) ),
+                    $this->shared_session_event_id( $event )
+                );
+
+                if ( ! $saved_booking ) {
+                    throw new \Exception( esc_html__( 'That time was just taken. Please pick another slot.', 'nemtly-booking' ) );
+                }
+            } else {
+                $saved_booking = $this->booking_repository->create( $booking );
+                if ( ! $saved_booking ) {
+                    throw new \Exception( esc_html__( 'Failed to create booking', 'nemtly-booking' ) );
+                }
             }
-        } else {
-            $saved_booking = $this->booking_repository->create( $booking );
-            if ( ! $saved_booking ) {
-                throw new \Exception( esc_html__( 'Failed to create booking', 'nemtly-booking' ) );
-            }
+        } finally {
+            $this->booking_repository->release_capacity_lock( $capacity_lock );
         }
 
         if ( null !== $terms['staff_id'] ) {
@@ -525,35 +552,45 @@ class Booking_Service {
             return $booking;
         }
 
-        $active = [ Status::BOOKING_PENDING, Status::BOOKING_CONFIRMED ];
-        if ( in_array( $to, $active, true ) && ! in_array( $from, $active, true ) ) {
-            $this->assert_time_free( $booking );
-        }
+        // Re-activating takes a seat again (a waitlist promotion, say): check and
+        // save under the capacity lock, like a new booking.
+        $active        = [ Status::BOOKING_PENDING, Status::BOOKING_CONFIRMED ];
+        $reactivating  = in_array( $to, $active, true ) && ! in_array( $from, $active, true );
+        $capacity_lock = $reactivating ? $this->booking_repository->acquire_capacity_lock( $booking->get_event_id() ) : '';
+        try {
+            if ( $reactivating ) {
+                $this->assert_time_free( $booking );
+            }
 
-        $booking->set_booking_status( $to );
-        if ( in_array( $to, [ Status::BOOKING_CANCELLED, Status::BOOKING_REJECTED ], true ) ) {
-            $this->bump_calendar_sequence( $booking );
-        }
+            $booking->set_booking_status( $to );
+            if ( in_array( $to, [ Status::BOOKING_CANCELLED, Status::BOOKING_REJECTED ], true ) ) {
+                $this->bump_calendar_sequence( $booking );
+            }
 
-        // Manual approval (spec 10): any decision ends the wait, and a rejection
-        // keeps its reason for the customer's email and the admin screens.
-        $meta = $booking->get_booking_meta();
-        unset( $meta['awaiting_approval'] );
-        $reason = trim( (string) ( $context['reason'] ?? '' ) );
-        if ( Status::BOOKING_REJECTED === $to && '' !== $reason ) {
-            $meta['rejection_reason'] = sanitize_textarea_field( $reason );
-        }
-        $booking->set_booking_meta( $meta );
+            // Manual approval (spec 10): any decision ends the wait, and a rejection
+            // keeps its reason for the customer's email and the admin screens.
+            $meta = $booking->get_booking_meta();
+            unset( $meta['awaiting_approval'] );
+            $reason = trim( (string) ( $context['reason'] ?? '' ) );
+            if ( Status::BOOKING_REJECTED === $to && '' !== $reason ) {
+                $meta['rejection_reason'] = sanitize_textarea_field( $reason );
+            }
+            $booking->set_booking_meta( $meta );
 
-        if ( Status::BOOKING_CONFIRMED === $to ) {
-            $this->event_manager->dispatch( 'booking.before_confirm', $booking->to_array() );
-        } elseif ( Status::BOOKING_CANCELLED === $to ) {
-            $this->event_manager->dispatch( 'booking.before_cancel', $booking->to_array() );
-        }
+            if ( Status::BOOKING_CONFIRMED === $to ) {
+                $this->event_manager->dispatch( 'booking.before_confirm', $booking->to_array() );
+            } elseif ( Status::BOOKING_CANCELLED === $to ) {
+                $this->event_manager->dispatch( 'booking.before_cancel', $booking->to_array() );
+            }
 
-        $saved = $this->booking_repository->update( $booking );
-        if ( ! $saved ) {
-            throw new \Exception( esc_html__( 'Failed to update booking status', 'nemtly-booking' ) );
+            $saved = $this->booking_repository->update( $booking );
+            if ( ! $saved ) {
+                throw new \Exception( esc_html__( 'Failed to update booking status', 'nemtly-booking' ) );
+            }
+        } finally {
+            if ( $reactivating ) {
+                $this->booking_repository->release_capacity_lock( $capacity_lock );
+            }
         }
 
         $this->fire_status_hooks( $saved, $from, $this->normalize_context( $context ) );
@@ -636,29 +673,38 @@ class Booking_Service {
 
         $occupies_time = in_array( $booking->get_booking_status(), [ Status::BOOKING_PENDING, Status::BOOKING_CONFIRMED ], true );
 
-        if ( $occupies_time && $booking->get_staff_id() && $new_start && $new_end ) {
-            if ( ! $this->slot_service->is_staff_free( $event, $booking->get_staff_id(), $date, substr( $new_start, 11, 5 ), $id ) ) {
-                throw new \Exception( esc_html__( 'That staff member is not free at this time.', 'nemtly-booking' ) );
-            }
-
-            $saved = $this->booking_repository->move_if_staff_free(
-                $booking,
-                gmdate( 'Y-m-d H:i:s', strtotime( $new_start ) - ( $event->get_buffer_before() * 60 ) ),
-                gmdate( 'Y-m-d H:i:s', strtotime( $new_end ) + ( $event->get_buffer_after() * 60 ) )
-            );
-
-            if ( ! $saved ) {
-                throw new \Exception( esc_html__( 'That time was just taken. Please pick another slot.', 'nemtly-booking' ) );
-            }
-        } else {
+        $capacity_lock = $this->booking_repository->acquire_capacity_lock( $event->get_id() );
+        try {
+            // Capacity first, staffed or not: a group class's instructor no longer
+            // blocks its own session, so the seat count is what stops overbooking.
+            // Staffed one-on-one events always pass here and are held per person below.
             if ( $occupies_time && ! $this->check_availability( $event->get_id(), $date, $new_start ? substr( $new_start, 11, 5 ) : null ) ) {
                 throw new \Exception( esc_html__( 'That time is fully booked.', 'nemtly-booking' ) );
             }
 
-            $saved = $this->booking_repository->update( $booking );
-            if ( ! $saved ) {
-                throw new \Exception( esc_html__( 'Failed to reschedule booking', 'nemtly-booking' ) );
+            if ( $occupies_time && $booking->get_staff_id() && $new_start && $new_end ) {
+                if ( ! $this->slot_service->is_staff_free( $event, $booking->get_staff_id(), $date, substr( $new_start, 11, 5 ), $id ) ) {
+                    throw new \Exception( esc_html__( 'That staff member is not free at this time.', 'nemtly-booking' ) );
+                }
+
+                $saved = $this->booking_repository->move_if_staff_free(
+                    $booking,
+                    gmdate( 'Y-m-d H:i:s', strtotime( $new_start ) - ( $event->get_buffer_before() * 60 ) ),
+                    gmdate( 'Y-m-d H:i:s', strtotime( $new_end ) + ( $event->get_buffer_after() * 60 ) ),
+                    $this->shared_session_event_id( $event )
+                );
+
+                if ( ! $saved ) {
+                    throw new \Exception( esc_html__( 'That time was just taken. Please pick another slot.', 'nemtly-booking' ) );
+                }
+            } else {
+                $saved = $this->booking_repository->update( $booking );
+                if ( ! $saved ) {
+                    throw new \Exception( esc_html__( 'Failed to reschedule booking', 'nemtly-booking' ) );
+                }
             }
+        } finally {
+            $this->booking_repository->release_capacity_lock( $capacity_lock );
         }
 
         $context = $this->normalize_context( $context );
@@ -836,9 +882,12 @@ class Booking_Service {
 
         $start = $booking->get_booking_start() ? substr( $booking->get_booking_start(), 11, 5 ) : null;
 
-        $free = $booking->get_staff_id() && $start
-            ? $this->slot_service->is_staff_free( $event, $booking->get_staff_id(), $booking->get_booking_date(), $start, $booking->get_id() )
-            : $this->check_availability( $event->get_id(), $booking->get_booking_date(), $start );
+        // Seats first: a group class's instructor doesn't block their own session,
+        // so the count is what stops a full class taking more. Staffed one-on-one
+        // events always pass the count and are held per person.
+        $free = $this->check_availability( $event->get_id(), $booking->get_booking_date(), $start )
+            && ( ! $booking->get_staff_id() || ! $start
+                || $this->slot_service->is_staff_free( $event, $booking->get_staff_id(), $booking->get_booking_date(), $start, $booking->get_id() ) );
 
         if ( ! $free ) {
             throw new \Exception( esc_html__( 'That time is no longer available.', 'nemtly-booking' ) );

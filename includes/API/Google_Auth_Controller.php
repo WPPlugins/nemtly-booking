@@ -12,6 +12,7 @@ use WP_REST_Request;
 use WP_REST_Response;
 use WP_Error;
 use NemtlyBooking\Integrations\Google\Google_OAuth_Provider;
+use NemtlyBooking\Services\Staff_Service;
 
 /**
  * Google Auth Controller
@@ -86,6 +87,33 @@ class Google_Auth_Controller extends Nemtly_API {
             ]
         );
 
+        // A staff member's own Google account: status, sign-in URL and disconnect.
+        register_rest_route(
+            $this->namespace,
+            '/staff/me/google',
+            [
+                [
+                    'methods'             => 'GET',
+                    'callback'            => [ $this, 'get_staff_status' ],
+                    'permission_callback' => [ $this, 'check_staff_permissions' ],
+                ],
+                [
+                    'methods'             => 'DELETE',
+                    'callback'            => [ $this, 'disconnect_staff' ],
+                    'permission_callback' => [ $this, 'check_staff_permissions' ],
+                ],
+            ]
+        );
+        register_rest_route(
+            $this->namespace,
+            '/staff/me/google/connect',
+            [
+                'methods'             => 'POST',
+                'callback'            => [ $this, 'get_staff_connect_url' ],
+                'permission_callback' => [ $this, 'check_staff_permissions' ],
+            ]
+        );
+
         // Disconnect: revoke token and remove stored credentials.
         register_rest_route(
             $this->namespace,
@@ -111,7 +139,7 @@ class Google_Auth_Controller extends Nemtly_API {
         $settings     = get_option( 'nemtly_booking_settings', [] );
         $has_creds    = ! empty( $settings['google_client_id'] ) && ! empty( $settings['google_client_secret'] );
         $is_connected = $has_creds && $this->oauth_provider->is_connected();
-        $calendar_id  = get_option( Google_OAuth_Provider::CALENDAR_ID_OPTION, 'primary' );
+        $calendar_id  = $this->oauth_provider->get_calendar_id();
 
         return new WP_REST_Response(
             [
@@ -173,14 +201,26 @@ class Google_Auth_Controller extends Nemtly_API {
     public function handle_callback( $request ) {
         $code  = sanitize_text_field( wp_unslash( $request->get_param( 'code' ) ?? '' ) );
         $error = sanitize_text_field( wp_unslash( $request->get_param( 'error' ) ?? '' ) );
+        $state = sanitize_text_field( wp_unslash( $request->get_param( 'state' ) ?? '' ) );
 
-        $settings_url = add_query_arg(
-            [
-                'page' => 'nemtly-booking-settings',
-                'tab'  => 'integrations',
-            ],
-            admin_url( 'admin.php' )
-        );
+        // Every sign-in carries a single-use state from the connect step; anything else is refused.
+        $state_user = Google_OAuth_Provider::consume_state( $state );
+        $user_id    = (int) $state_user;
+
+        $settings_url = $user_id
+            ? self::staff_return_url()
+            : add_query_arg(
+                [
+                    'page' => 'nemtly-booking-settings',
+                    'tab'  => 'integrations',
+                ],
+                admin_url( 'admin.php' )
+            );
+
+        // No state, or one that's unknown, used or expired, must never store a token.
+        if ( null === $state_user ) {
+            $error = 'invalid_state';
+        }
 
         if ( $error || empty( $code ) ) {
             wp_safe_redirect(
@@ -189,7 +229,7 @@ class Google_Auth_Controller extends Nemtly_API {
             exit;
         }
 
-        $success = $this->oauth_provider->exchange_code_for_token( $code );
+        $success = $this->oauth_provider->exchange_code_for_token( $code, $user_id );
 
         if ( ! $success ) {
             wp_safe_redirect(
@@ -223,6 +263,104 @@ class Google_Auth_Controller extends Nemtly_API {
             ],
             200
         );
+    }
+
+    /**
+     * The signed-in staff member's Google connection.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @return WP_REST_Response
+     */
+    public function get_staff_status() {
+        $settings = get_option( 'nemtly_booking_settings', [] );
+
+        return new WP_REST_Response(
+            [
+                'success' => true,
+                'data'    => [
+                    // The site owner has to set up Google first; staff can't sign in before that.
+                    'available' => ! empty( $settings['google_client_id'] ) && ! empty( $settings['google_client_secret'] ),
+                    'connected' => $this->oauth_provider->is_connected( get_current_user_id() ),
+                ],
+            ],
+            200
+        );
+    }
+
+    /**
+     * Google sign-in URL for the signed-in staff member's own account.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @return WP_REST_Response|WP_Error
+     */
+    public function get_staff_connect_url() {
+        $auth_url = $this->oauth_provider->get_authorization_url( get_current_user_id() );
+
+        if ( ! $auth_url ) {
+            return new WP_Error(
+                'google_missing_credentials',
+                __( 'Google isn\'t set up on this site yet. Ask your site owner to connect Google Calendar first.', 'nemtly-booking' ),
+                [ 'status' => 400 ]
+            );
+        }
+
+        return new WP_REST_Response(
+            [
+                'success' => true,
+                'data'    => [ 'auth_url' => $auth_url ],
+            ],
+            200
+        );
+    }
+
+    /**
+     * Disconnect the signed-in staff member's own Google account.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @return WP_REST_Response
+     */
+    public function disconnect_staff() {
+        $this->oauth_provider->disconnect( get_current_user_id() );
+
+        return new WP_REST_Response(
+            [
+                'success' => true,
+                'message' => __( 'Google Calendar disconnected.', 'nemtly-booking' ),
+            ],
+            200
+        );
+    }
+
+    /**
+     * Staff (and bookable admins) may manage their own Google connection.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @return bool
+     */
+    public function check_staff_permissions() {
+        $user_id = get_current_user_id();
+
+        return $user_id && ( '' !== Staff_Service::team_role() || '1' === (string) get_user_meta( $user_id, Staff_Service::META_ENABLED, true ) );
+    }
+
+    /**
+     * Where a staff member lands after signing in with Google.
+     *
+     * @return string
+     */
+    private static function staff_return_url(): string {
+        /**
+         * Filters where a staff member returns after connecting their own Google account.
+         *
+         * @since PBOOKING_SINCE
+         *
+         * @param string $url Defaults to the staff My Bookings screen.
+         */
+        return (string) apply_filters( 'nemtly_booking_staff_google_return_url', admin_url( 'admin.php?page=nemtly-staff-bookings' ) );
     }
 
     /**

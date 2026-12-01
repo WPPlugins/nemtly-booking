@@ -39,6 +39,11 @@ class Setup_Service {
             'shortcode' => 'nemtly_booking_dashboard',
             'personas'  => [ 'tutor', 'studio', 'professional', 'other' ],
         ],
+        'team'        => [
+            'title'     => 'Team',
+            'shortcode' => 'nemtly_team_panel',
+            'personas'  => [],
+        ],
     ];
 
     /**
@@ -57,6 +62,10 @@ class Setup_Service {
         'dashboard' => [
 			'slug'        => 'my-bookings',
 			'setting_key' => 'dashboard_page_id',
+		],
+        'team'      => [
+			'slug'        => 'team',
+			'setting_key' => 'team_panel_page_id',
 		],
     ];
 
@@ -228,7 +237,9 @@ class Setup_Service {
         $setting_key = self::$role_map[ $role ]['setting_key'];
         $definition  = $this->page_definitions[ $slug ];
 
-        $existing_id = $this->find_existing_page( $definition['title'] );
+        // The Team page takes over the whole screen, so only a page that already holds
+        // its shortcode is reused; many sites have an unrelated "Team" page.
+        $existing_id = $this->find_existing_page( $definition['title'], 'team' === $role ? $definition['shortcode'] : '' );
         $created     = false;
 
         if ( $existing_id ) {
@@ -324,21 +335,28 @@ class Setup_Service {
      *
      * @since PBOOKING_SINCE
      *
-     * @param string $title Page title.
+     * @param string $title     Page title.
+     * @param string $shortcode Only a page whose content holds this shortcode counts ('' for any).
      *
      * @return int|null Post ID or null.
      */
-    private function find_existing_page( $title ) {
+    private function find_existing_page( $title, $shortcode = '' ) {
         $query = new \WP_Query(
             [
                 'post_type'      => 'page',
                 'title'          => $title,
-                'posts_per_page' => 1,
+                'posts_per_page' => '' === $shortcode ? 1 : 20,
                 'no_found_rows'  => true,
                 'fields'         => 'ids',
             ]
         );
-        return $query->have_posts() ? (int) $query->posts[0] : null;
+        foreach ( $query->posts as $page_id ) {
+            if ( '' === $shortcode || has_shortcode( (string) get_post_field( 'post_content', $page_id ), $shortcode ) ) {
+                return (int) $page_id;
+            }
+        }
+
+        return null;
     }
 
     /**

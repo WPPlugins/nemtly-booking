@@ -199,7 +199,7 @@ class Booking_Repository {
      */
     public function find_all( array $args = [] ): array {
         global $wpdb;
-        $defaults = [
+        $defaults                        = [
             'per_page'       => 10,
             'page'           => 1,
             'orderby'        => 'created_at',
@@ -213,8 +213,9 @@ class Booking_Repository {
             'date_from'      => '',
             'date_to'        => '',
             'session_start'  => '',
+            'balance_due'    => false,
         ];
-        $args     = wp_parse_args( $args, $defaults );
+        $args                            = wp_parse_args( $args, $defaults );
         [ $where_clause, $where_values ] = $this->build_where( $args );
         // Build ORDER BY clause
         $allowed_orderby = [ 'id', 'created_at', 'updated_at', 'booking_date', 'attendee_name' ];
@@ -422,6 +423,45 @@ class Booking_Repository {
     }
 
     /**
+     * Find active bookings starting inside a time window, for reminder emails.
+     *
+     * Pending bookings count: an offline-paid booking stays pending until it is
+     * marked as paid, which is usually after the appointment. The caller decides
+     * which pending bookings are real appointments.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param string $from Window start (Y-m-d H:i:s, site timezone).
+     * @param string $to   Window end (Y-m-d H:i:s, site timezone).
+     *
+     * @return Booking[]
+     */
+    public function find_starting_between( string $from, string $to ): array {
+        global $wpdb;
+
+        // ponytail: a date-based booking has no start time, so it counts from midnight and its
+        // reminder can go out early. Read the event's time here if that ever matters.
+        $results = $wpdb->get_results(
+            $wpdb->prepare(
+                // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name is controlled by plugin, not user input
+                "SELECT * FROM {$this->table_name} WHERE booking_status IN ('pending', 'confirmed') AND booking_date BETWEEN %s AND %s AND COALESCE( booking_start, CAST( booking_date AS DATETIME ) ) BETWEEN %s AND %s ORDER BY booking_date ASC, booking_start ASC",
+                substr( $from, 0, 10 ),
+                substr( $to, 0, 10 ),
+                $from,
+                $to
+            ),
+            ARRAY_A
+        );
+
+        $bookings = [];
+        foreach ( $results as $result ) {
+            $bookings[] = $this->map_to_booking( $result );
+        }
+
+        return $bookings;
+    }
+
+    /**
      * Find busy intervals for a set of staff members on a date.
      *
      * Scoped by staff rather than by event: a staff member booked on one event
@@ -434,7 +474,7 @@ class Booking_Repository {
      * @param string $booking_date       Booking date (Y-m-d).
      * @param int    $exclude_booking_id Booking ID to ignore, used when rescheduling.
      *
-     * @return array Map of staff_id => list of [ 'start' => datetime, 'end' => datetime ].
+     * @return array Map of staff_id => list of [ 'event_id' => int, 'start' => datetime, 'end' => datetime ].
      */
     public function find_busy_intervals_for_staff( array $staff_ids, string $booking_date, int $exclude_booking_id = 0 ): array {
         global $wpdb;
@@ -457,7 +497,7 @@ class Booking_Repository {
         // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name is controlled by the plugin; the IN() placeholders are generated from a count, never from input.
         $results = $wpdb->get_results(
             $wpdb->prepare(
-                "SELECT staff_id, booking_start, booking_end FROM {$this->table_name}
+                "SELECT staff_id, event_id, booking_start, booking_end FROM {$this->table_name}
                  WHERE staff_id IN ( {$placeholders} )
                    AND booking_date = %s
                    AND booking_status IN ( 'pending', 'confirmed' )
@@ -476,12 +516,84 @@ class Booking_Repository {
                 $intervals[ $staff_id ] = [];
             }
             $intervals[ $staff_id ][] = [
-                'start' => $row['booking_start'],
-                'end'   => $row['booking_end'],
+                'event_id' => (int) $row['event_id'],
+                'start'    => $row['booking_start'],
+                'end'      => $row['booking_end'],
             ];
         }
 
         return $intervals;
+    }
+
+    /**
+     * Take the capacity lock for one event.
+     *
+     * Counting seats and saving a booking are separate queries, so two
+     * requests for the last seat could both pass the count. Whoever holds
+     * this lock is the only one counting and saving for that event.
+     * Always release it with release_capacity_lock(), in a finally block.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param int $event_id Event ID.
+     *
+     * @return string The lock name, for release_capacity_lock().
+     * @throws \Exception When another request holds the lock for 10 seconds.
+     */
+    public function acquire_capacity_lock( int $event_id ): string {
+        global $wpdb;
+
+        // ponytail: MySQL named locks are per server, so a multi-primary cluster
+        // (Galera) doesn't share them. Move to a transaction with SELECT ... FOR UPDATE
+        // on a per-session row if that ever matters. One lock per event, not per
+        // session: a single event may be booked with or without a date, and
+        // bookings hold it for milliseconds. Names are capped at 64 characters.
+        $name = 'nemtly_capacity_' . md5( $this->table_name . '|' . $event_id );
+
+        if ( 1 !== (int) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK( %s, %d )', $name, 10 ) ) ) {
+            throw new \Exception( esc_html__( 'Too many people are booking right now. Please try again.', 'nemtly-booking' ) );
+        }
+
+        return $name;
+    }
+
+    /**
+     * Release a lock taken with acquire_capacity_lock().
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param string $name The lock name.
+     *
+     * @return void
+     */
+    public function release_capacity_lock( string $name ): void {
+        global $wpdb;
+
+        $wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK( %s )', $name ) );
+    }
+
+    /**
+     * Take a named lock, for work that must not run twice at once (one meeting per session).
+     *
+     * Same MySQL named locks as acquire_capacity_lock(). Release with release_capacity_lock().
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param string $key Anything identifying the work; hashed into the lock name.
+     *
+     * @return string The lock name.
+     * @throws \Exception When another request holds the lock for 10 seconds.
+     */
+    public function acquire_lock( string $key ): string {
+        global $wpdb;
+
+        $name = 'nemtly_lock_' . md5( $this->table_name . '|' . $key );
+
+        if ( 1 !== (int) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK( %s, %d )', $name, 10 ) ) ) {
+            throw new \Exception( 'Lock timeout.' );
+        }
+
+        return $name;
     }
 
     /**
@@ -495,13 +607,15 @@ class Booking_Repository {
      *
      * @since PBOOKING_SINCE
      *
-     * @param Booking $booking      Booking to insert. Must have staff_id, booking_start and booking_end set.
-     * @param string  $window_start Conflict window start (Y-m-d H:i:s), including buffer before.
-     * @param string  $window_end   Conflict window end (Y-m-d H:i:s), including buffer after.
+     * @param Booking $booking         Booking to insert. Must have staff_id, booking_start and booking_end set.
+     * @param string  $window_start    Conflict window start (Y-m-d H:i:s), including buffer before.
+     * @param string  $window_end      Conflict window end (Y-m-d H:i:s), including buffer after.
+     * @param int     $shared_event_id Group or event whose seats share one session: its other bookings
+     *                                 at the same start are classmates, not conflicts. 0 for none.
      *
      * @return Booking|false The stored booking, or false when the staff member was taken.
      */
-    public function create_if_staff_free( Booking $booking, string $window_start, string $window_end ) {
+    public function create_if_staff_free( Booking $booking, string $window_start, string $window_end, int $shared_event_id = 0 ) {
         global $wpdb;
 
         $staff_id = $booking->get_staff_id();
@@ -528,6 +642,7 @@ class Booking_Repository {
                        AND conflicting.booking_end IS NOT NULL
                        AND conflicting.booking_start < %s
                        AND conflicting.booking_end > %s
+                       AND NOT ( conflicting.event_id = %d AND conflicting.booking_start = %s )
                  )",
                 [
                     $booking->get_event_id(),
@@ -548,6 +663,8 @@ class Booking_Repository {
                     $booking->get_booking_date(),
                     $window_end,
                     $window_start,
+                    $shared_event_id,
+                    $booking->get_booking_start(),
                 ]
             )
         );
@@ -569,13 +686,14 @@ class Booking_Repository {
      *
      * @since PBOOKING_SINCE
      *
-     * @param Booking $booking      Booking carrying its new booking_date/start/end and meta.
-     * @param string  $window_start Conflict window start (Y-m-d H:i:s), including buffer before.
-     * @param string  $window_end   Conflict window end (Y-m-d H:i:s), including buffer after.
+     * @param Booking $booking         Booking carrying its new booking_date/start/end and meta.
+     * @param string  $window_start    Conflict window start (Y-m-d H:i:s), including buffer before.
+     * @param string  $window_end      Conflict window end (Y-m-d H:i:s), including buffer after.
+     * @param int     $shared_event_id See create_if_staff_free(). 0 for none.
      *
      * @return Booking|false The stored booking, or false when the staff member was taken.
      */
-    public function move_if_staff_free( Booking $booking, string $window_start, string $window_end ) {
+    public function move_if_staff_free( Booking $booking, string $window_start, string $window_end, int $shared_event_id = 0 ) {
         global $wpdb;
 
         $staff_id = $booking->get_staff_id();
@@ -595,7 +713,7 @@ class Booking_Repository {
                  WHERE id = %d
                    AND NOT EXISTS (
                        SELECT 1 FROM (
-                           SELECT booking_start, booking_end FROM {$this->table_name}
+                           SELECT event_id, booking_start, booking_end FROM {$this->table_name}
                            WHERE staff_id = %d
                              AND booking_date = %s
                              AND id != %d
@@ -605,6 +723,7 @@ class Booking_Repository {
                        ) conflicting
                        WHERE conflicting.booking_start < %s
                          AND conflicting.booking_end > %s
+                         AND NOT ( conflicting.event_id = %d AND conflicting.booking_start = %s )
                    )",
                 [
                     $booking->get_booking_date(),
@@ -618,6 +737,8 @@ class Booking_Repository {
                     $booking->get_id(),
                     $window_end,
                     $window_start,
+                    $shared_event_id,
+                    $booking->get_booking_start(),
                 ]
             )
         );
@@ -712,6 +833,11 @@ class Booking_Repository {
         if ( ! empty( $args['session_start'] ) ) {
             $where_conditions[] = 'TIME(booking_start) = %s';
             $where_values[]     = $args['session_start'];
+        }
+        if ( ! empty( $args['balance_due'] ) ) {
+            // ponytail: LIKE on the JSON meta; add a real column if this list gets slow.
+            $where_conditions[] = "booking_status <> 'cancelled' AND booking_meta LIKE %s";
+            $where_values[]     = '%' . $wpdb->esc_like( '"balance_status":"due"' ) . '%';
         }
 
         $where_clause = ! empty( $where_conditions ) ? 'WHERE ' . implode( ' AND ', $where_conditions ) : '';

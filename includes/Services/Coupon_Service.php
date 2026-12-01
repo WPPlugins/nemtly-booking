@@ -28,6 +28,13 @@ class Coupon_Service {
 	public const GENERATED_CODE_LENGTH = 8;
 
 	/**
+	 * Unknown coupon codes one address may try per hour.
+	 *
+	 * @var int
+	 */
+	public const FAILED_ATTEMPT_LIMIT = 20;
+
+	/**
 	 * Coupon repository.
 	 *
 	 * @var Coupon_Repository
@@ -181,9 +188,32 @@ class Coupon_Service {
 	 * @return array|WP_Error {coupon, subtotal, discount, total} or an error whose message is attendee-facing.
 	 */
 	public function validate( $code, int $event_id, float $amount, string $email = '' ) {
+		// Every route that takes a code (validate, quote, booking) comes through here, so one lockout covers them all.
+		$attempts_key = self::failed_attempts_key();
+		$attempts     = (int) get_transient( $attempts_key );
+
+		/**
+		 * Filters how many unknown coupon codes one address may try per hour.
+		 *
+		 * Raise it on sites behind a proxy that hides visitors' addresses.
+		 *
+		 * @since PBOOKING_SINCE
+		 *
+		 * @param int $limit Failed attempts allowed per hour.
+		 */
+		if ( $attempts >= (int) apply_filters( 'nemtly_booking_coupon_failed_attempt_limit', self::FAILED_ATTEMPT_LIMIT ) ) {
+			return new WP_Error(
+				'coupon_too_many_attempts',
+				__( 'Too many incorrect coupon codes. Please try again later.', 'nemtly-booking' ),
+				[ 'status' => 429 ]
+			);
+		}
+
 		$coupon = $this->repository->find_by_code( $this->normalize_code( $code ) );
 
 		if ( ! $coupon ) {
+			set_transient( $attempts_key, $attempts + 1, HOUR_IN_SECONDS );
+
 			return $this->error( 'coupon_not_found', __( 'Invalid coupon code. Please check and try again.', 'nemtly-booking' ) );
 		}
 
@@ -295,6 +325,24 @@ class Coupon_Service {
 	 * @return bool False when a limit was reached or the row could not be written.
 	 */
 	public function record_usage( int $coupon_id, int $booking_id, string $email, float $discount ): bool {
+		return $this->reserve_use( $coupon_id, $email ) && $this->attach_use( $coupon_id, $booking_id, $email, $discount );
+	}
+
+	/**
+	 * Claim one use of a coupon before the booking exists.
+	 *
+	 * Booking creation sends emails, so the use is claimed first and the booking
+	 * only saved once it is held. Follow with attach_use() once the booking is
+	 * saved, or cancel_reservation() if it isn't.
+	 *
+	 * @since PBOOKING_SINCE
+	 *
+	 * @param int    $coupon_id Coupon ID.
+	 * @param string $email     Attendee email.
+	 *
+	 * @return bool False when the coupon is gone or a limit was reached.
+	 */
+	public function reserve_use( int $coupon_id, string $email ): bool {
 		$coupon = $this->repository->find( $coupon_id );
 		if ( ! $coupon ) {
 			return false;
@@ -306,16 +354,41 @@ class Coupon_Service {
 			return false;
 		}
 
-		if ( ! $this->repository->claim_use( $coupon_id ) ) {
-			return false;
-		}
+		return $this->repository->claim_use( $coupon_id );
+	}
 
+	/**
+	 * Tie a reserved use to its booking. Gives the use back if the row can't be written.
+	 *
+	 * @since PBOOKING_SINCE
+	 *
+	 * @param int    $coupon_id  Coupon ID.
+	 * @param int    $booking_id Booking ID.
+	 * @param string $email      Attendee email.
+	 * @param float  $discount   Discount applied.
+	 *
+	 * @return bool
+	 */
+	public function attach_use( int $coupon_id, int $booking_id, string $email, float $discount ): bool {
 		if ( ! $this->repository->insert_usage( $coupon_id, $booking_id, $email, $discount ) ) {
 			$this->repository->release_claim( $coupon_id );
 			return false;
 		}
 
 		return true;
+	}
+
+	/**
+	 * Give back a use reserved for a booking that was never saved.
+	 *
+	 * @since PBOOKING_SINCE
+	 *
+	 * @param int $coupon_id Coupon ID.
+	 *
+	 * @return void
+	 */
+	public function cancel_reservation( int $coupon_id ): void {
+		$this->repository->release_claim( $coupon_id );
 	}
 
 	/**
@@ -366,6 +439,18 @@ class Coupon_Service {
 	 */
 	private function fail( string $message, array $fields = [], string $code = 'validation_failed' ): void {
 		throw new Validation_Exception( $message, $fields, $code ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
+	}
+
+	/**
+	 * Transient key counting one address's unknown coupon codes.
+	 *
+	 * @return string
+	 */
+	private static function failed_attempts_key(): string {
+		// Connection address only: forwarded headers are client-set and could change on every guess.
+		$address = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+
+		return 'nemtly_coupon_attempts_' . md5( $address );
 	}
 
 	/**

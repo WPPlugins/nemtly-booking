@@ -86,7 +86,8 @@ class API_Service_Provider extends Service_Provider {
                 return new Payment_Controller(
                     $container->get( 'payment_repository' ),
                     $container->get( 'booking_repository' ),
-                    $container->get( 'booking_service' )
+                    $container->get( 'booking_service' ),
+                    $container->get( 'payment_service' )
                 );
             }
         );

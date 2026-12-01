@@ -15,6 +15,7 @@ use NemtlyBooking\Services\Settings_Service;
 use Stripe\Stripe;
 use Stripe\PaymentIntent;
 use Stripe\Refund;
+use Stripe\Checkout\Session;
 use Stripe\Webhook;
 
 /**
@@ -180,6 +181,83 @@ class Stripe_Gateway implements Payment_Gateway_Interface {
     }
 
     /**
+     * Start a Stripe Checkout page for one payment.
+     *
+     * The metadata goes on the PaymentIntent, so the payment arrives through
+     * the payment_intent.succeeded webhook like a booking-form payment.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param float  $amount      Amount.
+     * @param string $currency    Currency.
+     * @param array  $metadata    Metadata for the PaymentIntent.
+     * @param string $description Line item shown to the customer.
+     * @param string $success_url Where to send the customer after paying.
+     * @param string $cancel_url  Where to send the customer if they go back.
+     *
+     * @return array `{ id, url }`.
+     * @throws \Exception When Stripe isn't configured or refuses.
+     */
+    public function create_checkout( $amount, $currency, $metadata, $description, $success_url, $cancel_url ) {
+        if ( ! $this->secret_key ) {
+            throw new \Exception( __( 'Stripe is not configured', 'nemtly-booking' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
+        }
+
+        $session = Session::create(
+            [
+                'mode'                => 'payment',
+                'line_items'          => [
+                    [
+                        'quantity'   => 1,
+                        'price_data' => [
+                            'currency'     => strtolower( $currency ),
+                            'unit_amount'  => $this->calculate_amount( $amount, $currency ),
+                            'product_data' => [ 'name' => $description ],
+                        ],
+                    ],
+                ],
+                'payment_intent_data' => [ 'metadata' => $metadata ],
+                'metadata'            => $metadata,
+                'success_url'         => $success_url,
+                'cancel_url'          => $cancel_url,
+            ]
+        );
+
+        return [
+            'id'  => $session->id,
+            'url' => $session->url,
+        ];
+    }
+
+    /**
+     * Look up a Checkout Session.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param string $id Session ID.
+     *
+     * @return array|null `{ id, url, open, amount }`, or null when it can't be found.
+     */
+    public function get_checkout( $id ) {
+        if ( ! $this->secret_key || '' === (string) $id ) {
+            return null;
+        }
+
+        try {
+            $session = Session::retrieve( $id );
+        } catch ( \Exception $e ) {
+            return null;
+        }
+
+        return [
+            'id'     => $session->id,
+            'url'    => $session->url,
+            'open'   => 'open' === $session->status,
+            'amount' => self::from_minor_units( (int) $session->amount_total, (string) $session->currency ),
+        ];
+    }
+
+    /**
      * Verify webhook signature
      *
      * @param string $payload    Raw payload.
@@ -257,7 +335,7 @@ class Stripe_Gateway implements Payment_Gateway_Interface {
      *
      * @return bool
      */
-    private static function is_zero_decimal( $currency ) {
+    public static function is_zero_decimal( $currency ) {
         return in_array( strtoupper( $currency ), self::ZERO_DECIMAL_CURRENCIES, true );
     }
 }

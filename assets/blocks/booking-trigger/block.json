@@ -19,7 +19,8 @@
     },
     "color": {
       "text": true,
-      "background": true
+      "background": true,
+      "__experimentalSkipSerialization": true
     },
     "spacing": {
       "margin": true,

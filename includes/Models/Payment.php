@@ -82,6 +82,20 @@ class Payment {
     private $gateway_response;
 
     /**
+     * What the payment was for: `full`, `deposit` or `balance`.
+     *
+     * @var string
+     */
+    private $payment_type;
+
+    /**
+     * Amount already refunded (by hand or automatically).
+     *
+     * @var float
+     */
+    private $refunded_amount;
+
+    /**
      * Created at
      *
      * @var string
@@ -118,6 +132,8 @@ class Payment {
         $this->status           = ! empty( $args['status'] ) ? $args['status'] : 'pending';
         $this->gateway          = ! empty( $args['gateway'] ) ? $args['gateway'] : 'stripe';
         $this->gateway_response = ! empty( $args['gateway_response'] ) ? $args['gateway_response'] : '';
+        $this->payment_type     = ! empty( $args['payment_type'] ) ? $args['payment_type'] : 'full';
+        $this->refunded_amount  = isset( $args['refunded_amount'] ) ? (float) $args['refunded_amount'] : 0.0;
         $this->created_at       = ! empty( $args['created_at'] ) ? $args['created_at'] : current_time( 'mysql' );
         $this->updated_at       = ! empty( $args['updated_at'] ) ? $args['updated_at'] : current_time( 'mysql' );
     }
@@ -213,6 +229,28 @@ class Payment {
     }
 
     /**
+     * What the payment was for: `full`, `deposit` or `balance`.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @return string
+     */
+    public function get_payment_type() {
+        return $this->payment_type;
+    }
+
+    /**
+     * Amount refunded so far.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @return float
+     */
+    public function get_refunded_amount() {
+        return $this->refunded_amount;
+    }
+
+    /**
      * Get created at
      *
      * @return string
@@ -247,6 +285,8 @@ class Payment {
             'status'           => $this->status,
             'gateway'          => $this->gateway,
             'gateway_response' => $this->gateway_response,
+            'payment_type'     => $this->payment_type,
+            'refunded_amount'  => $this->refunded_amount,
             'created_at'       => $this->created_at,
             'updated_at'       => $this->updated_at,
         ];

@@ -51,6 +51,21 @@ class Query_Loop_Variation extends Abstract_Block {
 			}
 		);
 
+		// WordPress 5.9+. On 5.8 the designs still work, without equal-height cards or dotted leaders.
+		if ( function_exists( 'wp_enqueue_block_style' ) ) {
+			$designs_css = 'assets/js/blocks/events-loop.css';
+
+			wp_enqueue_block_style(
+				'core/query',
+				[
+					'handle' => 'nemtly-events-loop-designs',
+					'src'    => NEMTLY_BOOKING_URL . $designs_css,
+					'path'   => NEMTLY_BOOKING_PATH . $designs_css,
+					'ver'    => $script_asset_file['version'],
+				]
+			);
+		}
+
 		add_filter( 'query_loop_block_query_vars', [ $this, 'modify_query_vars' ], 10, 3 );
 		add_filter( 'rest_nemtly_event_collection_params', [ $this, 'add_rest_orderby_params' ] );
 		add_filter( 'rest_nemtly_event_query', [ $this, 'handle_rest_orderby' ], 10, 2 );

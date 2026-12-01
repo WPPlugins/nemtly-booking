@@ -327,7 +327,26 @@ class Plugin {
         }
 
         $this->create_tables();
+        // Roles and the Team page are new in 2.7.0; updates don't run activation.
+        \NemtlyBooking\Services\Staff_Service::register_role();
+        $this->ensure_team_page();
         update_option( 'nemtly_booking_db_version', NEMTLY_BOOKING_VERSION );
+    }
+
+    /**
+     * Create the Team panel page unless one is already chosen.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @return void
+     */
+    private function ensure_team_page()
+    {
+        $settings = get_option( 'nemtly_booking_settings', [] );
+        $page_id  = (int) ( $settings['team_panel_page_id'] ?? 0 );
+        if ( ! $page_id || 'page' !== get_post_type( $page_id ) ) {
+            ( new \NemtlyBooking\Services\Setup_Service() )->create_page_for_role( 'team' );
+        }
     }
 
     /**
@@ -356,6 +375,7 @@ class Plugin {
 
         // Ensure the customer dashboard page exists (idempotent — reused by title).
         ( new \NemtlyBooking\Services\Setup_Service() )->create_page_for_role( 'dashboard' );
+        $this->ensure_team_page();
 
         // Flag a one-shot redirect to the setup wizard. Skipped on multisite
         // network activation and bulk activation so we don't hijack those flows.
@@ -446,6 +466,8 @@ class Plugin {
             status varchar(20) NOT NULL DEFAULT 'pending',
             gateway varchar(50) NOT NULL DEFAULT 'stripe',
             gateway_response longtext DEFAULT NULL,
+            payment_type varchar(20) NOT NULL DEFAULT 'full',
+            refunded_amount decimal(10,2) NOT NULL DEFAULT 0,
             created_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
             updated_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
             PRIMARY KEY  (id),
@@ -548,6 +570,7 @@ class Plugin {
             Event_Creator::META_EVENT_DATE_UTC => 'string',
             Event_Creator::META_EVENT_TIME_UTC => 'string',
             Event_Creator::META_PRICE          => 'string',
+            Event_Creator::META_EVENT_DURATION => 'integer',
         ];
 
         foreach ( $meta_fields as $meta_key => $type ) {

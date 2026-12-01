@@ -33,6 +33,24 @@ defined( 'ABSPATH' ) || exit;
         </div>
     <?php endif; ?>
 
+    <?php if ( isset( $_GET['balance_paid'] ) ) : // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display-only flag from the Stripe return URL. ?>
+        <div class="nb-alert nb-alert-success">
+            <?php esc_html_e( 'Thank you! Your payment was received. It can take a minute to show below.', 'nemtly-booking' ); ?>
+        </div>
+    <?php endif; ?>
+
+    <?php if ( isset( $_GET['balance_error'] ) ) : // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display-only flag. ?>
+        <div class="nb-alert nb-alert-error">
+            <?php
+            echo esc_html(
+                'nothing_due' === sanitize_key( wp_unslash( $_GET['balance_error'] ) ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+                    ? __( 'There is nothing left to pay on this booking.', 'nemtly-booking' )
+                    : __( 'The payment page could not be opened. Please try again, or contact us.', 'nemtly-booking' )
+            );
+            ?>
+        </div>
+    <?php endif; ?>
+
     <?php if ( isset( $_GET['booking_rescheduled'] ) ) : ?>
         <div class="nb-alert nb-alert-success">
             <?php esc_html_e( 'Booking rescheduled successfully.', 'nemtly-booking' ); ?>
@@ -74,6 +92,19 @@ defined( 'ABSPATH' ) || exit;
                                 </span>
                             </td>
                             <td>
+                                <?php
+                                $booking_meta = $booking->get_booking_meta();
+                                if ( 'due' === ( $booking_meta['balance_status'] ?? '' ) && ! $booking->is_cancelled() ) :
+                                    ?>
+                                    <a class="nb-btn nb-btn-small nb-btn-outline" href="<?php echo esc_url( \NemtlyBooking\Services\Payment_Service::balance_url( $booking->get_booking_uuid() ) ); ?>">
+                                        <?php esc_html_e( 'Pay balance', 'nemtly-booking' ); ?>
+                                    </a>
+                                <?php endif; ?>
+                                <?php if ( $invoice_service->has_invoice( $booking ) ) : ?>
+                                    <a class="nb-btn nb-btn-small nb-btn-outline" href="<?php echo esc_url( \NemtlyBooking\Services\Invoice_Service::download_url( $booking->get_booking_uuid() ) ); ?>" target="_blank" rel="noopener">
+                                        <?php esc_html_e( 'Download invoice', 'nemtly-booking' ); ?>
+                                    </a>
+                                <?php endif; ?>
                                 <?php if ( '' !== $meeting_url ) : ?>
                                     <a class="nb-btn nb-btn-small nb-btn-outline" href="<?php echo esc_url( $meeting_url ); ?>" target="_blank" rel="noopener noreferrer">
                                         <?php esc_html_e( 'Join meeting', 'nemtly-booking' ); ?>

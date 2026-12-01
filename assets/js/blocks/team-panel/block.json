@@ -1,0 +1,17 @@
+{
+    "$schema": "https://schemas.wp.org/trunk/block.json",
+    "apiVersion": 3,
+    "name": "nemtly/team-panel",
+    "version": "1.0.0",
+    "title": "Team Panel",
+    "category": "nemtly-blocks",
+    "icon": "groups",
+    "description": "Where your staff and managers sign in and run bookings. Shows full screen on the page chosen under Settings → Pages.",
+    "keywords": [ "staff", "team", "manager", "panel" ],
+    "supports": {
+        "html": false,
+        "multiple": false
+    },
+    "textdomain": "nemtly-booking",
+    "editorScript": "file:./index.js"
+}

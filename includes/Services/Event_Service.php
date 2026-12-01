@@ -93,6 +93,8 @@ class Event_Service {
                 'location'              => sanitize_text_field( $data['location'] ?? '' ),
                 'virtual_url'           => esc_url_raw( $data['virtual_url'] ?? '' ),
                 'approval_required_for' => $data['approval_required_for'] ?? null,
+                'deposit'               => $data['deposit'] ?? null,
+                'meeting_provider'      => (string) ( $data['meeting_provider'] ?? '' ),
                 'max_attendees'         => intval( $data['max_attendees'] ?? 0 ),
                 'booking_cutoff'        => intval( $data['booking_cutoff'] ?? 0 ),
                 'allow_waitlist'        => (bool) ( $data['allow_waitlist'] ?? false ),
@@ -210,6 +212,12 @@ class Event_Service {
         // array_key_exists, not isset: null is a real value (use the site default).
         if ( array_key_exists( 'approval_required_for', $data ) ) {
             $event->set_approval_required_for( $data['approval_required_for'] );
+        }
+        if ( array_key_exists( 'deposit', $data ) ) {
+            $event->set_deposit( $data['deposit'] );
+        }
+        if ( isset( $data['meeting_provider'] ) ) {
+            $event->set_meeting_provider( (string) $data['meeting_provider'] );
         }
         if ( isset( $data['max_attendees'] ) ) {
             $event->set_max_attendees( intval( $data['max_attendees'] ) );

@@ -61,6 +61,12 @@ class Email_Notification_Service {
         add_action( 'nemtly_booking_event_booking_rescheduled', [ $this, 'send_booking_rescheduled' ], 10, 2 );
         add_action( 'nemtly_booking_event_booking_waitlisted', [ $this, 'send_waitlist_confirmation' ] );
         add_action( 'nemtly_booking_event_booking_rejected', [ $this, 'send_booking_rejected' ] );
+        // Deposits and refunds (Payment_Service).
+        add_action( 'nemtly_booking_balance_due', [ $this, 'send_balance_due' ] );
+        add_action( 'nemtly_booking_balance_paid', [ $this, 'send_balance_paid' ] );
+        add_action( 'nemtly_booking_refund_needed', [ $this, 'send_refund_needed' ] );
+        // Resend invoice (Invoice_Service attaches the PDF).
+        add_action( 'nemtly_booking_invoice_requested', [ $this, 'send_invoice' ] );
         // Admin notifications
         add_action( 'nemtly_booking_event_booking_created', [ $this, 'send_admin_notification' ] );
         // A held card booking only starts waiting for approval once it is paid.
@@ -78,8 +84,8 @@ class Email_Notification_Service {
      */
     public function process_reminders() {
         // Called by WP-Cron via the 'nemtly_booking_hourly_reminder' hook.
-        // Runs once per hour to find upcoming confirmed bookings that haven't
-        // received a reminder email yet and sends one within the configured
+        // Runs once per hour to find upcoming pending and confirmed bookings that
+        // haven't received a reminder email yet and sends one within the configured
         // reminder window (e.g., 24 hours before the event).
 
         // Read reminder settings directly from options to avoid circular dependency.
@@ -88,7 +94,7 @@ class Email_Notification_Service {
         // Settings_Service dispatches events that this service listens to.
         $options = get_option( 'nemtly_booking_settings', [] );
         $enabled = isset( $options['reminder_enabled'] ) ? (bool) $options['reminder_enabled'] : false;
-        if ( ! $enabled ) {
+        if ( ! $enabled || empty( $options['email_notifications_enabled'] ?? true ) ) {
             return;
         }
         $hours = isset( $options['reminder_hours'] ) ? intval( $options['reminder_hours'] ) : 24;
@@ -97,13 +103,39 @@ class Email_Notification_Service {
         // constructor only receives Event_Repository (for looking up event details).
         // TODO: Refactor constructor to accept Booking_Repository as a dependency.
         $booking_repo = new \NemtlyBooking\Repositories\Booking_Repository();
-        $bookings     = $booking_repo->find_upcoming_confirmed_bookings( $hours );
+        $now          = current_datetime();
+        $bookings     = $booking_repo->find_starting_between(
+            $now->format( 'Y-m-d H:i:s' ),
+            $now->modify( "+{$hours} hours" )->format( 'Y-m-d H:i:s' )
+        );
+        $payments     = ( new \NemtlyBooking\Repositories\Payment_Repository() )->find_latest_by_booking_ids(
+            array_map(
+                function ( $booking ) {
+                    return $booking->get_id();
+                },
+                $bookings
+            )
+        );
         foreach ( $bookings as $booking ) {
+            // Pending and paying offline is still coming. Pending for any other reason, such
+            // as an abandoned card checkout, stays pending forever and isn't a real appointment.
+            $payment = $payments[ $booking->get_id() ] ?? null;
+            if ( $booking->is_pending() && ( ! $payment || 'manual' !== $payment->get_gateway() ) ) {
+                continue;
+            }
             $meta = $booking->get_booking_meta();
             // Use booking_meta to track reminder state instead of a separate table.
             // This keeps the reminder logic self-contained within the booking record
             // and avoids needing a dedicated notifications-sent table.
             if ( ! empty( $meta['reminder_sent'] ) ) {
+                continue;
+            }
+            // Not accepted yet, so it may never happen. Once approved, the next run picks it up.
+            if ( ! empty( $meta['awaiting_approval'] ) ) {
+                continue;
+            }
+            // The customer switched off "Email me a reminder" on the booking form.
+            if ( isset( $meta['reminder'] ) && ! filter_var( $meta['reminder'], FILTER_VALIDATE_BOOLEAN ) ) {
                 continue;
             }
             $this->send_booking_reminder( $booking );
@@ -187,8 +219,12 @@ class Email_Notification_Service {
      * @param array $booking_data Booking data from event.
      */
     public function send_booking_confirmed( $booking_data ) {
-        $booking = new Booking( $booking_data );
-        $event   = $this->event_repository->find( $booking->get_event_id() );
+        // Reloaded: the meeting link (Meeting_Service, priority 5) is stored first.
+        $booking = ( new \NemtlyBooking\Repositories\Booking_Repository() )->find( (int) ( $booking_data['id'] ?? 0 ) );
+        if ( ! $booking ) {
+            $booking = new Booking( $booking_data );
+        }
+        $event = $this->event_repository->find( $booking->get_event_id() );
         if ( ! $event ) {
             return;
         }
@@ -215,8 +251,12 @@ class Email_Notification_Service {
      * @param array $booking_data Booking data from event.
      */
     public function send_booking_cancelled( $booking_data ) {
-        $booking = new Booking( $booking_data );
-        $event   = $this->event_repository->find( $booking->get_event_id() );
+        // Reloaded: the refund (priority 5) records its outcome in the meta first.
+        $booking = ( new \NemtlyBooking\Repositories\Booking_Repository() )->find( (int) ( $booking_data['id'] ?? 0 ) );
+        if ( ! $booking ) {
+            $booking = new Booking( $booking_data );
+        }
+        $event = $this->event_repository->find( $booking->get_event_id() );
         if ( ! $event ) {
             return;
         }
@@ -277,8 +317,12 @@ class Email_Notification_Service {
      * @param array $previous     The old booking_date, booking_start, booking_end and staff_id.
      */
     public function send_booking_rescheduled( $booking_data, $previous ) {
-        $booking = new Booking( $booking_data );
-        $event   = $this->event_repository->find( $booking->get_event_id() );
+        // Reloaded: a moved booking's new meeting link (Meeting_Service, priority 5) is stored first.
+        $booking = ( new \NemtlyBooking\Repositories\Booking_Repository() )->find( (int) ( $booking_data['id'] ?? 0 ) );
+        if ( ! $booking ) {
+            $booking = new Booking( $booking_data );
+        }
+        $event = $this->event_repository->find( $booking->get_event_id() );
         if ( ! $event ) {
             return;
         }
@@ -303,6 +347,101 @@ class Email_Notification_Service {
                 $to,
                 $this->get_email_subject( $type, $event, $booking ),
                 $this->get_email_message( $type, $event, $booking, $extra ),
+                $booking,
+                $event
+            );
+            $this->event_manager->dispatch(
+                'email.' . $type . '_sent',
+                [
+                    'booking_id' => $booking->get_id(),
+                    'email'      => $to,
+                    'sent'       => $sent,
+                ]
+            );
+        }
+    }
+
+    /**
+     * Email the customer the link to pay their balance.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param array $booking_data The booking, as an array.
+     *
+     * @return void
+     */
+    public function send_balance_due( $booking_data ) {
+        $this->send_typed( 'balance_due', [ 'customer' ], $booking_data );
+    }
+
+    /**
+     * Tell the customer and the admin the balance is paid.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param array $booking_data The booking, as an array.
+     *
+     * @return void
+     */
+    public function send_balance_paid( $booking_data ) {
+        $this->send_typed( 'balance_paid', [ 'customer' ], $booking_data );
+        $this->send_typed( 'admin_balance_paid', [ 'admin' ], $booking_data );
+    }
+
+    /**
+     * Email the customer their invoice.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param array $booking_data The booking, as an array.
+     *
+     * @return void
+     */
+    public function send_invoice( $booking_data ) {
+        $this->send_typed( 'invoice', [ 'customer' ], $booking_data );
+    }
+
+    /**
+     * Tell the admin a cancelled booking needs a refund made by hand.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param array $booking_data The booking, as an array.
+     *
+     * @return void
+     */
+    public function send_refund_needed( $booking_data ) {
+        $this->send_typed( 'admin_refund_needed', [ 'admin' ], $booking_data );
+    }
+
+    /**
+     * Send one email type to the customer and/or the admin.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param string   $type         Email type.
+     * @param string[] $who          `customer` and/or `admin`.
+     * @param array    $booking_data The booking, as an array.
+     *
+     * @return void
+     */
+    private function send_typed( string $type, array $who, $booking_data ): void {
+        $booking = new Booking( $booking_data );
+        $event   = $this->event_repository->find( $booking->get_event_id() );
+        if ( ! $event ) {
+            return;
+        }
+
+        foreach ( $who as $recipient ) {
+            $to = 'admin' === $recipient ? get_option( 'admin_email' ) : $booking->get_attendee_email();
+            if ( ! $to ) {
+                continue;
+            }
+            $sent = $this->send(
+                $type,
+                $to,
+                $this->get_email_subject( $type, $event, $booking ),
+                $this->get_email_message( $type, $event, $booking ),
                 $booking,
                 $event
             );
@@ -585,6 +724,39 @@ class Email_Notification_Service {
                     $event->get_title()
                 );
                 break;
+            case 'balance_due':
+                $subject = sprintf(
+                    /* translators: %1$s: Site name, %2$s: Event title */
+                    __( '[%1$s] Balance due - %2$s', 'nemtly-booking' ),
+                    $site_name,
+                    $event->get_title()
+                );
+                break;
+            case 'balance_paid':
+            case 'admin_balance_paid':
+                $subject = sprintf(
+                    /* translators: %1$s: Site name, %2$s: Event title */
+                    __( '[%1$s] Balance paid - %2$s', 'nemtly-booking' ),
+                    $site_name,
+                    $event->get_title()
+                );
+                break;
+            case 'invoice':
+                $subject = sprintf(
+                    /* translators: %1$s: Site name, %2$s: Event title */
+                    __( '[%1$s] Your invoice - %2$s', 'nemtly-booking' ),
+                    $site_name,
+                    $event->get_title()
+                );
+                break;
+            case 'admin_refund_needed':
+                $subject = sprintf(
+                    /* translators: %1$s: Site name, %2$s: Event title */
+                    __( '[%1$s] Refund needed for a cancelled booking - %2$s', 'nemtly-booking' ),
+                    $site_name,
+                    $event->get_title()
+                );
+                break;
             case 'reminder':
                 $settings_service = new \NemtlyBooking\Services\Settings_Service();
                 $email_settings   = $settings_service->get_email_settings();
@@ -659,6 +831,92 @@ class Email_Notification_Service {
                 return $this->get_admin_awaiting_approval_template();
             case 'booking_rejected':
                 return $this->get_booking_rejected_template();
+            case 'balance_due':
+                return __(
+                    'Hello {attendee_name},
+
+Your booking is coming up, and there is a balance to pay:
+
+Event: {event_title}
+Date: {event_date}
+Time: {event_time}
+
+Paid so far: {amount_paid}
+Balance due: {balance_due}
+
+Pay online: {balance_payment_link}
+
+You can also pay from My Bookings.
+
+Best regards,
+{site_name}',
+                    'nemtly-booking'
+                );
+            case 'balance_paid':
+                return __(
+                    'Hello {attendee_name},
+
+Thank you! Your booking is now paid in full:
+
+Event: {event_title}
+Date: {event_date}
+Time: {event_time}
+
+{payment_summary}
+
+Best regards,
+{site_name}',
+                    'nemtly-booking'
+                );
+            case 'invoice':
+                return __(
+                    'Hello {attendee_name},
+
+Your invoice for this booking is attached:
+
+Event: {event_title}
+Date: {event_date}
+Time: {event_time}
+
+{payment_summary}
+
+Best regards,
+{site_name}',
+                    'nemtly-booking'
+                );
+            case 'admin_balance_paid':
+                return __(
+                    'A booking has been paid in full.
+
+Event: {event_title}
+Date: {event_date}
+Time: {event_time}
+Attendee: {attendee_name} ({attendee_email})
+Booking Reference: {booking_uuid}
+
+{payment_summary}
+
+{site_name}',
+                    'nemtly-booking'
+                );
+            case 'admin_refund_needed':
+                return __(
+                    'A customer cancelled a paid booking and it was not refunded automatically: either refunds are set to "Handle it myself", or Stripe refused the refund.
+
+Event: {event_title}
+Date: {event_date}
+Time: {event_time}
+Attendee: {attendee_name} ({attendee_email})
+Booking Reference: {booking_uuid}
+
+Amount you could refund: {refund_amount}
+
+Refund it from your Stripe dashboard if you wish:
+{admin_booking_url}
+
+{site_name}',
+                    'nemtly-booking'
+                );
             case 'reminder':
                 $settings_service = new \NemtlyBooking\Services\Settings_Service();
                 $email_settings   = $settings_service->get_email_settings();
@@ -689,6 +947,8 @@ Location: {event_location}
 Booking Details:
 - Booking Reference: {booking_uuid}
 - Status: {booking_status}
+
+{payment_summary}
 
 Your booking is currently pending confirmation. We will send you another email once it has been confirmed.
 
@@ -722,6 +982,8 @@ Booking Details:
 - Booking Reference: {booking_uuid}
 - Status: Confirmed
 
+{payment_summary}
+
 We look forward to seeing you at the event!
 
 Best regards,
@@ -750,6 +1012,8 @@ Time: {event_time}
 Booking Details:
 - Booking Reference: {booking_uuid}
 - Status: Cancelled
+
+{refund_note}
 
 If you have any questions or would like to make a new booking, please feel free to contact us.
 
@@ -845,6 +1109,8 @@ Booking Details:
 - Booking Reference: {booking_uuid}
 - Status: {booking_status}
 - Booking Date: {booking_date}
+
+{payment_summary}
 
 Please log in to your admin dashboard to review and confirm this booking.
 
@@ -980,7 +1246,51 @@ Best regards,
             'booking_date'    => $booking->get_booking_date(),
             'booking_created' => $booking->get_created_at(),
             'custom_fields'   => ( new Booking_Form_Service() )->format_answers( $booking_meta['custom_fields'] ?? [] ),
-        ] + $this->get_approval_placeholders( $booking_meta, $booking );
+        ] + $this->get_payment_placeholders( $booking_meta, $booking ) + $this->get_approval_placeholders( $booking_meta, $booking );
+    }
+
+    /**
+     * Placeholders for prices, deposits and refunds.
+     *
+     * @since PBOOKING_SINCE
+     *
+     * @param array   $booking_meta The booking's meta.
+     * @param Booking $booking      Booking object.
+     *
+     * @return array Placeholders array.
+     */
+    private function get_payment_placeholders( array $booking_meta, Booking $booking ) {
+        $pricing  = (array) ( $booking_meta['pricing'] ?? [] );
+        $symbol   = (string) get_option( 'nemtly_currency_symbol', '$' );
+        $decimals = \NemtlyBooking\Gateways\Stripe_Gateway::is_zero_decimal( (string) ( $pricing['currency'] ?? '' ) ) ? 0 : 2;
+        $money    = static function ( $amount ) use ( $symbol, $decimals ) {
+            return $symbol . number_format_i18n( (float) $amount, $decimals );
+        };
+
+        $balance = $pricing
+            ? Payment_Service::balance_of( $pricing, (array) ( new \NemtlyBooking\Repositories\Payment_Repository() )->find_by_booking_id( $booking->get_id() ) )
+            : [
+                'paid' => 0,
+                'due'  => 0,
+            ];
+        $link    = $balance['due'] > 0 && 'due' === ( $booking_meta['balance_status'] ?? '' ) ? Payment_Service::balance_url( $booking->get_booking_uuid() ) : '';
+
+        $summary = Pricing_Service::format_summary( $pricing, $symbol );
+        if ( '' !== $link ) {
+            /* translators: 1: amount paid, 2: balance due, 3: payment link */
+            $summary .= "\n" . sprintf( __( "- Paid so far: %1\$s\n- Balance due: %2\$s\n  Pay online: %3\$s", 'nemtly-booking' ), $money( $balance['paid'] ), $money( $balance['due'] ), $link );
+        }
+        if ( '' !== $summary && ! empty( $pricing['deposit_non_refundable'] ) && 'deposit' === ( $pricing['pay_mode'] ?? '' ) ) {
+            $summary .= "\n" . __( 'The deposit is non-refundable.', 'nemtly-booking' );
+        }
+
+        return [
+            'payment_summary'      => $summary,
+            'amount_paid'          => $money( $balance['paid'] ),
+            'balance_due'          => $money( $balance['due'] ),
+            'balance_payment_link' => $link,
+            'refund_amount'        => $money( $booking_meta['refund_amount'] ?? 0 ),
+        ];
     }
 
     /**
@@ -1019,11 +1329,19 @@ Best regards,
         $reason = trim( (string) ( $booking_meta['rejection_reason'] ?? '' ) );
         $refund = $booking_meta['refund'] ?? '';
 
+        $refund_amount = number_format_i18n( (float) ( $booking_meta['refund_amount'] ?? 0 ), 2 );
+        $symbol        = (string) get_option( 'nemtly_currency_symbol', '$' );
+
         $refund_note = '';
         if ( 'refunded' === $refund ) {
             $refund_note = __( 'Your payment has been refunded in full.', 'nemtly-booking' );
         } elseif ( 'failed' === $refund ) {
             $refund_note = __( 'Your payment will be refunded in full.', 'nemtly-booking' );
+        } elseif ( 'partial' === $refund ) {
+            /* translators: %s: amount refunded with currency symbol */
+            $refund_note = sprintf( __( 'We have refunded %s. The deposit is non-refundable.', 'nemtly-booking' ), $symbol . $refund_amount );
+        } elseif ( 'none' === $refund ) {
+            $refund_note = __( 'This booking is not refunded.', 'nemtly-booking' );
         }
 
         return [
@@ -1063,7 +1381,8 @@ Best regards,
          * @param string[] $attachments Absolute file paths. Empty by default.
          * @param string   $type        Email type key: booking_confirmation, booking_awaiting_approval, booking_confirmed,
          *                              booking_cancelled, booking_rejected, booking_rescheduled, waitlist_confirmation,
-         *                              admin_notification, admin_awaiting_approval, admin_booking_rescheduled or reminder.
+         *                              admin_notification, admin_awaiting_approval, admin_booking_rescheduled, reminder,
+         *                              balance_due, balance_paid, admin_balance_paid, admin_refund_needed or invoice.
          * @param Booking  $booking     The booking the email is about.
          * @param Event    $event       The booked event.
          */

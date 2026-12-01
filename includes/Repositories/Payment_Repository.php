@@ -184,6 +184,8 @@ class Payment_Repository implements Payment_Repository_Interface {
             'status'           => $payment->get_status(),
             'gateway'          => $payment->get_gateway(),
             'gateway_response' => $payment->get_gateway_response(),
+            'payment_type'     => $payment->get_payment_type(),
+            'refunded_amount'  => $payment->get_refunded_amount(),
             'created_at'       => $payment->get_created_at(),
             'updated_at'       => $payment->get_updated_at(), // Initial insert needs updated_at too
         ];
@@ -198,6 +200,8 @@ class Payment_Repository implements Payment_Repository_Interface {
             '%s', // status
             '%s', // gateway
             '%s', // gateway_response
+            '%s', // payment_type
+            '%f', // refunded_amount
             '%s', // created_at
             '%s', // updated_at
         ];
@@ -208,6 +212,9 @@ class Payment_Repository implements Payment_Repository_Interface {
             $payment_id = $wpdb->insert_id;
             return $this->find( $payment_id );
         }
+
+        // Most callers carry on without the record, so say why it's missing.
+        error_log( sprintf( 'Nemtly Booking: payment for booking %d was not saved: %s', $payment->get_booking_id(), $wpdb->last_error ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
 
         return false;
     }
@@ -242,6 +249,8 @@ class Payment_Repository implements Payment_Repository_Interface {
             'status'           => $payment->get_status(),
             'gateway'          => $payment->get_gateway(),
             'gateway_response' => $payment->get_gateway_response(),
+            'payment_type'     => $payment->get_payment_type(),
+            'refunded_amount'  => $payment->get_refunded_amount(),
             'updated_at'       => current_time( 'mysql' ),
         ];
 
@@ -255,6 +264,8 @@ class Payment_Repository implements Payment_Repository_Interface {
             '%s', // status
             '%s', // gateway
             '%s', // gateway_response
+            '%s', // payment_type
+            '%f', // refunded_amount
             '%s', // updated_at
         ];
 
